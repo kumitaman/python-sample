@@ -36,6 +36,101 @@
   if (wideMq.addEventListener) wideMq.addEventListener("change", function () { showPanel("explain"); });
   showPanel("explain");
 
+  /* ---------- パネルの配置カスタマイズ（広い画面） ----------
+     見出しの ⠿ をドラッグで並び替え、右端のドラッグで幅変更。配置は保存される */
+  var LAYOUT_KEY = "py-layout-v1";
+  function loadLayout() {
+    try { return JSON.parse(localStorage.getItem(LAYOUT_KEY) || "{}"); } catch (e) { return {}; }
+  }
+  function saveLayout() {
+    var wrap = $("panels");
+    if (!wrap) return;
+    var data = { order: [], widths: {} };
+    wrap.querySelectorAll(".panel").forEach(function (el) {
+      data.order.push(el.id);
+      if (el.style.flexBasis) data.widths[el.id] = el.style.flexBasis;
+    });
+    try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  function applyLayout() {
+    var wrap = $("panels");
+    if (!wrap) return;
+    var data = loadLayout();
+    (data.order || []).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && el.parentNode === wrap) wrap.appendChild(el);
+    });
+    Object.keys(data.widths || {}).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.style.flexBasis = data.widths[id];
+    });
+  }
+  function initLayoutCustomize() {
+    var wrap = $("panels");
+    if (!wrap) return;
+    applyLayout();
+    wrap.querySelectorAll(".panel").forEach(function (panel) {
+      var h2 = panel.querySelector("h2");
+      if (h2) {
+        var handle = document.createElement("span");
+        handle.className = "drag-handle";
+        handle.textContent = "⠿";
+        handle.title = "ドラッグで並び替え";
+        h2.insertBefore(handle, h2.firstChild);
+        handle.addEventListener("pointerdown", function (ev) {
+          if (!wideMq.matches) return;
+          ev.preventDefault();
+          panel.classList.add("dragging");
+          var startX = ev.clientX;
+          function onMove(e) {
+            var siblings = Array.prototype.slice.call(wrap.querySelectorAll(".panel:not(.dragging)"));
+            var after = null;
+            for (var i = 0; i < siblings.length; i++) {
+              var r = siblings[i].getBoundingClientRect();
+              if (e.clientX < r.left + r.width / 2) { after = siblings[i]; break; }
+            }
+            if (after) wrap.insertBefore(panel, after); else wrap.appendChild(panel);
+          }
+          function onUp() {
+            panel.classList.remove("dragging");
+            window.removeEventListener("pointermove", onMove);
+            window.removeEventListener("pointerup", onUp);
+            saveLayout();
+          }
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+        });
+      }
+      var rz = document.createElement("div");
+      rz.className = "resize-handle";
+      rz.title = "ドラッグで幅を変更";
+      panel.appendChild(rz);
+      rz.addEventListener("pointerdown", function (ev) {
+        if (!wideMq.matches) return;
+        ev.preventDefault();
+        var startX = ev.clientX;
+        var startW = panel.getBoundingClientRect().width;
+        function onMove(e) {
+          var w = Math.max(300, Math.min(760, startW + (e.clientX - startX)));
+          panel.style.flexBasis = w + "px";
+        }
+        function onUp() {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          saveLayout();
+        }
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      });
+    });
+    var reset = $("btn-layout-reset");
+    if (reset) reset.addEventListener("click", function () {
+      try { localStorage.removeItem(LAYOUT_KEY); } catch (e) {}
+      location.reload();
+    });
+  }
+  initLayoutCustomize();
+
   /* ---------- Canvasステップ ---------- */
   var steps = L.steps || [];
   var idx = 0, timer = null;
