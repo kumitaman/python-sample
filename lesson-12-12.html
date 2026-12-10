@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-12 マージソート — 分けて、合わせる | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-12 マージソート — 分けて、合わせる</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>「分けて、合わせる」という考え方（分割統治）の入口です。第5章で学んだ再帰の、本格的な応用になります。中心は3点です。① データを<strong>半分に分ける</strong>、② <strong>1つになるまで分け続ける</strong>、③ 並んだ2つの山を1つに<strong>合わせる（マージする）</strong>。題材は <code>[38, 27, 43, 3, 9, 82, 10]</code> の7件で、比べた回数は13回です。</p>
+      <p>マージの動きが心臓部です。2つの並んだ山があったら、先頭どうしを比べて小さい方を取る、を繰り返すだけで、並んだ1つの山になります。たとえば <code>merge([1, 4, 7], [2, 3, 6, 8])</code> は6回比べるだけで統合できます。これは「2つの並んだ成績表を1つにまとめる」という実務の作業、そのものです。マージソートは、この統合を小さな山から順に積み上げていく手順です。</p>
+      <p>比べた回数を 12-3 の物差しで見ると、7件で13回です。バブルソート・選択ソートなら7件で21回かかります。同じ9要素 <code>[5, 2, 9, 1, 7, 6, 3, 8, 4]</code> では、マージソートは20回、バブルと選択は36回でした。「分ける」手間をかけても、合わせるときの比べ方が効率的なので、全体では少なく済むのです。</p>
+      <p>分ける側は、関数が自分自身を呼ぶ再帰で書きます。<code>mid = len(a) // 2</code> で真ん中を求め、<code>a[:mid]</code> と <code>a[mid:]</code> の2つに分けて、それぞれをまた <code>merge_sort</code> に任せます。スライスは元のリストのコピーを作るので、呼ぶ側のリストは壊れません。</p>
+      <p>⚠ 先回り1（中心）：<strong>終了条件 <code>if len(a) &lt;= 1</code> を忘れると、RecursionError になります。</strong>1要素のリストをさらに半分に分け続け、自分を呼び出す回数が上限を超えて止まってしまいます。再帰では「これ以上分けられない」という止まる条件が必須です。</p>
+      <p>⚠ 先回り2：<strong>マージの最後に、残りを付け足すのを忘れると要素が消えます。</strong>ループは片方の山が空になった時点で終わるので、もう片方に残った要素は <code>out + left[i:] + right[j:]</code> と、比べずにそのまま後ろへ付け足します。残りはすでに並んでいるので、比べて取る必要はありません。</p>
+      <p>⚠ 先回り3：<strong>スライスはコピーを作る、という点。</strong>半分に分けるたびに新しいリストができるので、元のリストが壊れない代わりに、メモリは余分に使います。速さとメモリの交換になっている、という見方をしておいてください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">半分に分ける</div><div class="arrow">↓</div>
+        <div class="node">1つになるまで分け続ける</div><div class="arrow">↓</div>
+        <div class="node">2つの山の先頭を比べて、小さい方を取る</div><div class="arrow">↓</div>
+        <div class="node">合わせた山を上に返す</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">分ける段では並びは変わりません。並べ替えが実際に進むのは、合わせる（マージする）段です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のマージ（2つの並んだリストの統合）をそのまま実行して、「([1, 2, 3, 4, 6, 7, 8], 6)」——6回比べて統合——と出ることを確認しましょう。</p>
+      <p><strong>② 穴埋め：</strong>残りの付け足しを補います。最後の行を <code>return out + left[___] + right[___]</code> の形に書き換え、2つのスライスを埋め直して、同じ結果になることを確認しましょう。</p>
+      <p><strong>③ 自力：</strong><code>merge_sort()</code> の完成形を書いてください。<code>[38, 27, 43, 3, 9, 82, 10]</code> が「([3, 9, 10, 27, 38, 43, 82], 13)」になれば成功です。ヒント：半分に分けて左右を自分自身で並べ替え、写経の <code>merge</code> で合わせます。終了条件 <code>if len(a) &lt;= 1</code> を忘れずに。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def merge(left, right):
+    out, comps = [], 0
+    i = j = 0
+    while i &lt; len(left) and j &lt; len(right):
+        comps += 1
+        if left[i] &lt;= right[j]:
+            out.append(left[i])
+            i += 1
+        else:
+            out.append(right[j])
+            j += 1
+    return out + left[i:] + right[j:], comps
+
+print(merge([1, 4, 7], [2, 3, 6, 8]))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 終了条件 <code>if len(a) &lt;= 1</code> を忘れると、どうなる？</p>
+        <div class="opts">
+          <button data-opt="0">速くなる</button><button data-opt="1">要素が消える</button><button data-opt="2">1要素のリストを分け続け、RecursionError になる</button><button data-opt="3">何も変わらない</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>merge([1, 4, 7], [2, 3, 6, 8])</code> で比べた回数は？</p>
+        <div class="opts">
+          <button data-opt="0">6回</button><button data-opt="1">7回</button><button data-opt="2">12回</button><button data-opt="3">3回</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>mid = len(a) // 2</code> が決めているのは？</p>
+        <div class="opts">
+          <button data-opt="0">比べた回数</button><button data-opt="1">半分に分ける境目の位置</button><button data-opt="2">終了条件</button><button data-opt="3">マージの順番</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. マージの最後に残った部分を付け足す（<code>out + left[i:] + right[j:]</code>）のはなぜ？</p>
+        <div class="opts">
+          <button data-opt="0">Python の決まりだから</button><button data-opt="1">比べた回数を数えるため</button><button data-opt="2">片方の山が先に空になっても、もう片方に残った要素を捨てずに済むから</button><button data-opt="3">付け足さないと速すぎるから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>比べ回数の増え方：</strong>データが増えても、マージソートの比べ回数は増えにくいのが強みです。1000件でもおよそ1万回ほどで済みます。バブルソート・選択ソートなら1000件で約50万回ですから、その差は歴然です。式ではなく、数で見るのがこの章の物差しでした。</p>
+      <p><strong>安定ソートである理由：</strong>マージソートは安定ソートです。鍵は <code>left[i] &lt;= right[j]</code> の等号で、値が等しいときは左の山（元の並びで先にあった側）を先に取ります。この「等しいときは左優先」が、元の順序を保つ仕組みです。</p>
+      <p><strong>実務のマージ：</strong>標準ライブラリの <code>heapq.merge()</code> は、複数のソート済みデータを1つのソート済みデータにマージする公式の道具です。すでに並んでいるデータを統合する場面では、このレッスンのマージの考え方がそのまま実務になります。また、<code>sorted</code> の中身である Timsort も、「並んだ部分をマージする」という考え方を使っています。</p>
+      <p>まとめ：マージソートは「分けてから、合わせるときに並べる」ソートです。対象バージョンは Python 3.15 です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/heapq.html" target="_blank" rel="noopener">heapq（Python公式ドキュメント）</a></p>
+      <p>公式HOWTO: <a href="https://docs.python.org/ja/3/howto/sorting.html" target="_blank" rel="noopener">ソート（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-12 マージソート — 分けて、合わせる（読むだけ版）</h2>
+    <p><strong>マージソート</strong>は、データを半分に分け続け、1つずつになったところから、並んだ山どうしを合わせていく並べ替えです。合わせるときは、2つの山の先頭どうしを比べて小さい方を取っていきます。</p>
+    <p>比べた回数は、7件のデータで13回でした。バブルソートや選択ソートなら21回かかります。データが1000件になっても、マージソートはおよそ1万回ほどで済み、増えにくいのが強みです。</p>
+    <p>気をつけるのは、自分を呼び出す再帰の「止まる条件」と、合わせるときに残った要素を付け足し忘れないことです。パソコンでは、分けて、合わせる様子を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'if left[i] <= right[j]:',
+  tokens: ["if ", "left[i]", " <= ", "right[j]", ":"],
+  steps: [
+    { hl: [1, 3], focus: "半分に分ける", note: "7件のデータを半分に分けます。左が [38, 27, 43]、右が [3, 9, 82, 10] です。", code: "mid = len(a) // 2", bubble: "[38, 27, 43] | [3, 9, 82, 10]" },
+    { hl: [1, 3], focus: "1つになるまで分ける", note: "さらに半分ずつに分け、1つだけの山になるまで繰り返します。ここが再帰の出番です。", code: "merge_sort(a[:mid])", bubble: "38 | 27 | 43 | 3 | 9 | 82 | 10" },
+    { hl: [0, 1, 2, 3, 4], focus: "左の山を合わせる", note: "小さい山から合わせます。[27] と [43] を比べて [27, 43]（1回）、[38] と合わせて [27, 38, 43] になります（さらに2回、累計3回）。", code: "if left[i] <= right[j]:", bubble: "[27, 38, 43]" },
+    { hl: [0, 1, 2, 3, 4], focus: "右の山を合わせる", note: "右側も同じです。[3, 9] と [10, 82] を作ってから合わせ、[3, 9, 10, 82] になります（累計7回）。", code: "if left[i] <= right[j]:", bubble: "[3, 9, 10, 82]" },
+    { hl: [0, 1, 2, 3, 4], focus: "最後のマージ：先頭どうしを比べる", note: "2つの並んだ山の先頭どうしを比べ、小さい方を取っていきます。27 と 3 なら 3、27 と 9 なら 9、という具合に6回比べて統合完了です（累計13回）。", code: "if left[i] <= right[j]:", bubble: "[3, 9, 10, 27, 38, 43, 82]" },
+    { hl: [1, 3], focus: "完成！ バブルとの対比", note: "完成です。比べた回数は13回。バブルソート・選択ソートなら7件で21回かかります。「分けて、合わせる」工夫の効果です。", code: "merge_sort([38, 27, 43, 3, 9, 82, 10])", bubble: "[3, 9, 10, 27, 38, 43, 82]" }
+  ],
+  quiz: [
+    { answer: 2, why: "分ける処理が止まらず、自分を呼び続けます。再帰では「止まる条件」が必須です。" },
+    { answer: 0, why: "先頭どうしを比べて小さい方を取るので、片方の山が空になるまでの6回で統合できます。残りは比べずに付け足します。" },
+    { answer: 1, why: "リストの真ん中の位置を計算し、a[:mid] と a[mid:] に分けるための境目です。" },
+    { answer: 2, why: "ループは片方の山が空になった時点で終わります。残った要素はすでに並んでいるので、比べずにそのまま後ろへ付け足します。" }
+  ],
+  answerCode: 'def merge(left, right):\n    out, comps = [], 0\n    i = j = 0\n    while i < len(left) and j < len(right):\n        comps += 1\n        if left[i] <= right[j]:\n            out.append(left[i])\n            i += 1\n        else:\n            out.append(right[j])\n            j += 1\n    return out + left[i:] + right[j:], comps\n\ndef merge_sort(a):\n    if len(a) <= 1:\n        return a[:], 0\n    mid = len(a) // 2\n    left, c1 = merge_sort(a[:mid])\n    right, c2 = merge_sort(a[mid:])\n    merged, c3 = merge(left, right)\n    return merged, c1 + c2 + c3\n\nprint(merge_sort([38, 27, 43, 3, 9, 82, 10]))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "分けて、合わせる、という考え方の並べ替えが、マージソートです。データを半分に分けて、さらに半分に分けて、ひとつになるまで分けます。次に、並んだ、ふたつの山の先頭どうしを比べて、小さい方から取っていくと、並んだ山に戻ります。これを繰り返すと、全体が並びます。比べた回数を数えると、なな件のデータで、じゅうさん回でした。バブルソートなら、にじゅういち回かかります。データが増えても、比べる回数が増えにくいのが、この手順の強さです。気をつける点は、自分を呼び出すときに、止まる条件を忘れないことです。左のステージで、分けて、合わせる様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

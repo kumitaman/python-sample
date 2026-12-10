@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-11 挿入ソート — トランプの手札を差し込む | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-11 挿入ソート — トランプの手札を差し込む</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>12-3 のバブルソートに続く、並べ替えの2つ目です。題材はトランプの手札を並べる要領で、中心は3点です。① 左側はいつも<strong>並び済み</strong>にしておく、② 次の1枚を取り出して、左へたどりながら<strong>正しい位置に差し込む</strong>、③ 並び具合によって比べる回数が変わる。手札 <code>[7, 2, 9, 4, 5]</code> で、比べた回数は8回、ずらした回数は5回です。</p>
+      <p>取り出した1枚は、まず <code>key = a[i]</code> と別の変数に退避します。左側の大きいものを <code>a[j + 1] = a[j]</code> と右へずらしていき、空いた場所に <code>a[j + 1] = key</code> と差し込むのが1回の差し込みです。退避が必要なのは、ずらす代入で元の場所が上書きされてしまうからで、退避しないと差し込む値そのものが消えてしまいます。</p>
+      <p>12-3 の物差し——比べた回数を数える——で見ると、挿入ソートの特徴がはっきりします。同じ9要素 <code>[5, 2, 9, 1, 7, 6, 3, 8, 4]</code> では、バブルソートと選択ソートが36回比べるのに対して、挿入ソートは23回でした。バブルと選択の比べ回数は入力の並びによらず決まっていますが、挿入ソートは並び具合で変わります。ほぼ並んだ <code>[1, 2, 3, 5, 4]</code> なら比べる回数は5回だけ（並び済みなら n-1 回）で済みます。並んでいる部分では、1回比べただけで「ここが正しい位置だ」と止まれるからです。</p>
+      <p>⚠ 先回り1（中心）：<strong><code>while j &gt;= 0</code> の条件を忘れるのが、このレッスン最大の罠です。</strong>先頭までたどりきったあと j が -1 になると、<code>a[-1]</code> は「最後尾の要素」という意味になってしまいます。エラーにはならず、間違った動きをするので気づきにくいのです。「左端まで来たら止まる」という条件が、差し込みの安全装置です。</p>
+      <p>⚠ 先回り2：<strong><code>break</code> を忘れると、比べる回数が増えます。</strong>結果は同じになりますが、並び済みの左側を最後まで比べ続けてしまい、「ほぼ並んでいれば速い」という長所が消えてしまいます。</p>
+      <p>⚠ 先回り3：<strong>差し込む位置 <code>a[j + 1] = key</code> を間違えないこと。</strong>ずらし終わった場所の「1つ右」が空き場所です。ここを間違うと、取り出したカードが消えたり、別の値が上書きされたりします。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">次の1枚を key に取り出す</div><div class="arrow">↓</div>
+        <div class="node">左と比べて、大きいものを右へずらす</div><div class="arrow">↓</div>
+        <div class="node">空いた場所に key を差し込む</div><div class="arrow">↓</div>
+        <div class="node">次の1枚へ進む（繰り返す）</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">左側はつねに並び済みです。1枚差し込むごとに、並び済みの部分が1枚ずつ右へ広がっていきます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄の挿入ソートをそのまま実行して、「([2, 4, 5, 7, 9], 8, 5)」——比べた回数8回、ずらした回数5回——と出ることを確認しましょう。</p>
+      <p><strong>② 穴埋め：</strong>退避と差し込みを補います。写経のコードを書き換えて、退避の行を <code>key = a[___]</code>、最後の差し込みの行を <code>a[j + 1] = ___</code> と空欄にし、自分で埋め直して同じ結果になることを確認しましょう。</p>
+      <p><strong>③ 自力：</strong>ことばのリスト <code>["りんご", "みかん", "ぶどう", "もも"]</code> を、あいうえお順に並べ替えてください（比べ回数の数えなしで構いません）。<code>['ぶどう', 'みかん', 'もも', 'りんご']</code> と出れば成功です。文字列どうしも <code>&gt;</code> で比べられることを使うのがポイントです。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def insertion_sort(a):
+    a = a[:]
+    comps = moves = 0
+    for i in range(1, len(a)):
+        key = a[i]
+        j = i - 1
+        while j &gt;= 0:
+            comps += 1
+            if a[j] &gt; key:
+                a[j + 1] = a[j]
+                moves += 1
+                j -= 1
+            else:
+                break
+        a[j + 1] = key
+    return a, comps, moves
+
+print(insertion_sort([7, 2, 9, 4, 5]))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. ほぼ並んだ手札 <code>[1, 2, 3, 5, 4]</code> を挿入ソートで並べ替えると、比べた回数は？</p>
+        <div class="opts">
+          <button data-opt="0">10回</button><button data-opt="1">5回</button><button data-opt="2">8回</button><button data-opt="3">15回</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>key = a[i]</code> と、取り出した値を別の変数に退避するのはなぜ？</p>
+        <div class="opts">
+          <button data-opt="0">実行を速くするため</button><button data-opt="1">ずらすときに元の場所が上書きされ、値が消えてしまうから</button><button data-opt="2">Python の決まりだから</button><button data-opt="3">比べた回数を数えるため</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>while j &gt;= 0</code> の条件を忘れると、どうなる？</p>
+        <div class="opts">
+          <button data-opt="0">必ずエラーで止まる</button><button data-opt="1">速くなる</button><button data-opt="2">a[-1]（最後尾の要素）を見てしまい、エラーにならず間違った動きになる</button><button data-opt="3">何も変わらない</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 同じ9要素のデータで、挿入ソート（23回）がバブルソート・選択ソート（36回）より比べた回数が少ないのはなぜ？</p>
+        <div class="opts">
+          <button data-opt="0">挿入ソートは比べる相手を毎回ランダムに選ぶから</button><button data-opt="1">要素が9個だから</button><button data-opt="2">挿入ソートは並んでいる部分で早めに止まれるが、バブルと選択は入力によらず全部比べるから</button><button data-opt="3">バブルと選択の方が速いから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>安定ソート：</strong>挿入ソートは、等しい要素の元の順序を保つ「安定ソート」です。12-3 で見た <code>sorted</code> と同じ性質で、二段並べ替え（名前で並べたあと年齢で並べるなど）が意図通りになります。</p>
+      <p><strong>二分探索との組み合わせ：</strong>標準ライブラリの <code>bisect.insort()</code> は、並んだリストへ並びを保ったまま1件差し込む道具です。「差し込む位置を探すのは 12-2 の二分探索、差し込む操作そのものはこのレッスンの挿入ソート」という組み合わせになっています。</p>
+      <p><strong>Timsort の中でも使われている：</strong>Python の <code>sorted</code> の中身である Timsort では、小さい部分の並べ替えに挿入ソートの考え方が使われています。データが少ない場面では、二重ループの単純な手順の方がかえって速いからです。</p>
+      <p>まとめ：挿入ソートは「並び具合で仕事が減る」ソートです。対象バージョンは Python 3.15 です。</p>
+      <p>公式HOWTO: <a href="https://docs.python.org/ja/3/howto/sorting.html" target="_blank" rel="noopener">ソート（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/tutorial/datastructures.html" target="_blank" rel="noopener">チュートリアル データ構造 — リスト型（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/bisect.html" target="_blank" rel="noopener">bisect（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-11 挿入ソート — トランプの手札を差し込む（読むだけ版）</h2>
+    <p><strong>挿入ソート</strong>は、トランプの手札を並べる要領の並べ替えです。左側をいつも並び済みにしておき、次の1枚を取り出して、左へたどりながら正しい位置に差し込みます。</p>
+    <p>比べた回数を数えると特徴が見えます。同じ9要素のデータでは、バブルソートと選択ソートが36回比べるのに対し、挿入ソートは23回。ほぼ並んだデータなら5回ほどで済みます。並び具合によって仕事の量が変わるソートです。</p>
+    <p>気をつけるのは、左端までたどったときに範囲の外を見ないことです。パソコンでは、カードが1枚ずつ差し込まれていく様子を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'a[j + 1] = key',
+  tokens: ["a[j + 1]", " = ", "key"],
+  steps: [
+    { hl: [0, 1, 2], focus: "手札は [7, 2, 9, 4, 5]", note: "トランプの手札を小さい順に並べ替えます。「左側はいつも並び済み」という考え方で進めます。", code: "[7, 2, 9, 4, 5]", bubble: "[7, 2, 9, 4, 5]" },
+    { hl: [2], focus: "2 を取り出して差し込む", note: "2枚目の 2 を取り出し（key）、左の 7 と比べて（比べた回数：累計1回）、7 を右へずらして 2 を差し込みます。", code: "key = a[i]", bubble: "[2, 7, 9, 4, 5]" },
+    { hl: [2], focus: "9 は比べるだけで済む", note: "9 は左の 7 と1回比べるだけで、その場で確定します（累計2回）。並んでいる部分は、すぐに止まれます。", code: "while j >= 0:", bubble: "[2, 7, 9, 4, 5]" },
+    { hl: [0, 1, 2], focus: "4 を差し込む", note: "4 を取り出し、9 と 7 を右へずらして（累計5回）、2 の右に差し込みます。", code: "a[j + 1] = key", bubble: "[2, 4, 7, 9, 5]" },
+    { hl: [0, 1, 2], focus: "5 を差し込んで完成", note: "最後の 5 も同じように差し込みます（累計8回）。完成です。比べた回数は8回、ずらした回数は5回でした。", code: "a[j + 1] = key", bubble: "[2, 4, 5, 7, 9]" },
+    { hl: [2], focus: "ほぼ並んだ手札なら", note: "ほぼ並んだ [1, 2, 3, 5, 4] では、最後の 4 は1回比べるだけで差し込めます。全体でも比べた回数は5回だけ。並び具合で仕事が減るのが、挿入ソートの特徴です。", code: "[1, 2, 3, 5, 4]", bubble: "[1, 2, 3, 4, 5]" }
+  ],
+  quiz: [
+    { answer: 1, why: "並んでいる部分は1回比べるだけで止まれるので、最後の 4 の差し込みも含めて5回で済みます。" },
+    { answer: 1, why: "右へずらす代入で a[i] の中身は上書きされます。退避しておかないと、差し込む値そのものが消えてしまいます。" },
+    { answer: 2, why: "先頭までたどったあと j が -1 になると、a[-1] は「最後尾の要素」という意味になります。エラーにならない分、気づきにくい罠です。" },
+    { answer: 2, why: "バブルと選択の比べ回数は、入力の並びによらず決まった回数です。挿入ソートは並び具合で変わり、並んでいるほど少なくなります。" }
+  ],
+  answerCode: 'def insertion_sort(a):\n    a = a[:]\n    for i in range(1, len(a)):\n        key = a[i]\n        j = i - 1\n        while j >= 0:\n            if a[j] > key:\n                a[j + 1] = a[j]\n                j -= 1\n            else:\n                break\n        a[j + 1] = key\n    return a\n\nprint(insertion_sort(["りんご", "みかん", "ぶどう", "もも"]))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "トランプの手札を並べ替えるような手順が、挿入ソートです。左側は、いつも並び済みにしておいて、次のいち枚を取り出して、左へたどりながら、正しい位置に差し込みます。比べた回数を数えると、この手順の特徴が、見えてきます。ほぼ並んでいる手札では、比べる回数は、わずかで済みます。同じ、きゅう件のデータでも、バブルソートや選択ソートが、さんじゅうろっ回比べるのに、挿入ソートは、にじゅうさん回でした。並び具合によって、仕事の量が変わるのです。気をつける点は、先頭までたどったときに、範囲の外を見ないことです。左のステージで、カードが差し込まれていく様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

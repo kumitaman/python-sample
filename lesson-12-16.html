@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-16 再帰の応用 — ハノイの塔とメモ化 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-16 再帰の応用 — ハノイの塔とメモ化</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>このレッスンは、第5章の再帰入門の「次に進む」レッスンです。終了条件と <code>RecursionError</code>、階乗やフィボナッチは前提として、新しい問題を3つ解きます。① 再帰でしか素直に書けない<strong>ハノイの塔</strong>、② 同じ計算を繰り返さない<strong>メモ化</strong>、③ 短い再帰の実用品<strong>ユークリッドの互除法</strong>です。メモ化は、後の動的計画法のレッスンへの橋渡しにもなります。</p>
+      <p><strong>ハノイの塔</strong>は、3本の棒と大きさの違う円盤のパズルです。ルールは「1回に1枚だけ動かす」「大きい円盤の上に小さい円盤しか置けない」の2つ。全部の円盤を別の棒へ移すのが目標です。解き方のコツは、問題を小さくすることです。「上の n-1 枚を脇へ退ける → 一番下の1枚を目的地へ動かす → 退けた n-1 枚を上に重ねる」。この「退ける」と「重ねる」が、どちらも同じ問題の小さい版なので、再帰でそのまま書けます。</p>
+      <p>コードの引数は <code>hanoi(n, src, dst, tmp, moves)</code> で、<code>src</code> が出発の棒、<code>dst</code> が目的地、<code>tmp</code> が退け先です。再帰で呼ぶたびに、この3つの役割が入れ替わります。3段なら答えは7手で、<code>[('A', 'C'), ('A', 'B'), ('C', 'B'), ('A', 'C'), ('B', 'A'), ('B', 'C'), ('A', 'C')]</code> となります。手数は 2 の n 乗引く 1 で、3段で7手、4段で15手、5段で31手と倍々に増えます。</p>
+      <p><strong>メモ化</strong>は「一度計算した結果を辞書に覚えておき、同じ計算が来たら使い回す」工夫です。素朴なフィボナッチは、同じ値を何度も計算し直します。<code>fib(20)</code> でも関数が呼ばれるのは 21,891 回です。ところがメモ化すると、<code>fib(30)</code> でも呼び出しは 59 回で済みます。「比べる回数」ならぬ「呼ばれる回数」で見ると、工夫の効果が数字で分かります。</p>
+      <p><strong>ユークリッドの互除法</strong>は、最大公約数を求める古典的な再帰です。<code>gcd(48, 18)</code> は「48 を 18 で割った余り 12」を使って <code>gcd(18, 12)</code> になり、次は <code>gcd(12, 6)</code>、余りが 0 になったところで答えは 6 です。大きい数でも <code>gcd(1071, 462)</code> が 21 と、あっという間に求まります。</p>
+      <p>⚠ 先回り1（中心）：<strong>ハノイの引数の渡し間違いが一番の事故です。</strong>再帰呼び出しでは <code>src</code> / <code>dst</code> / <code>tmp</code> の役割が入れ替わります。たとえば「退ける」呼び出しは <code>hanoi(n - 1, src, tmp, dst, moves)</code> で、目的地と退け先が入れ替わっています。順番を間違えると、大きい円盤の上に小さい円盤を置けないはずの場所へ動かすような、ルール違反の手順が静かに出来上がります。引数の役割を図で確認しながら書いてください。</p>
+      <p>⚠ 先回り2：<strong>メモ化の辞書をデフォルト引数に直書きしないこと。</strong><code>def fib(n, memo={})</code> と書くと、第5章で学んだ「可変デフォルト引数の罠」と同じ構造になり、辞書が呼び出しをまたいで残り続けます。<code>memo=None</code> で受けて、関数の内側で <code>if memo is None: memo = {}</code> と作るのが安全な型です。</p>
+      <p>⚠ 先回り3：<strong>素朴な fib を大きな数で呼ばないこと。</strong>メモ化なしの <code>fib(30)</code> は呼び出しが約269万回になり、体感できるほど遅くなります。実験は <code>fib(20)</code>（21,891回）までに留め、それ以上はメモ化版で試してください。また終了条件を忘れた再帰は、第5章のとおり上限を超えて <code>RecursionError</code> になります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">終了条件に当たったか確認</div><div class="arrow">↓</div>
+        <div class="node">小さい問題として自分を呼ぶ</div><div class="arrow">↓</div>
+        <div class="node">残りの仕事をする</div><div class="arrow">↓</div>
+        <div class="node">小さい答えを組み立てて返す</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">再帰の型は「終了条件 → 小さい問題に帰着 → 組み立て」です。ハノイも互除法もメモ化も、この型の上で動いています。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のハノイの塔をそのまま実行して、7手の手順「[('A', 'C'), ('A', 'B'), ('C', 'B'), ('A', 'C'), ('B', 'A'), ('B', 'C'), ('A', 'C')]」と、手数「7」が出ることを確認しましょう。</p>
+      <p><strong>② 穴埋め：</strong>再帰呼び出しの引き渡しを補います。「退ける」呼び出しは <code>hanoi(n - 1, src, ___, dst, moves)</code> です。<code>___</code> に入るのは、出発・目的地・退け先のうち、まだ名前が出ていない1つです。正しく埋めて、①と同じ7手になることを確かめてください。</p>
+      <p><strong>③ 自力：</strong>4段のハノイに挑戦しましょう。まず手数を予想してから、<code>n</code> を 4 に変えて実行してください。手数の増え方の型（2 の n 乗引く 1）どおりなら、15手になるはずです。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def hanoi(n, src, dst, tmp, moves):
+    if n == 1:
+        moves.append((src, dst))
+        return
+    hanoi(n - 1, src, tmp, dst, moves)
+    moves.append((src, dst))
+    hanoi(n - 1, tmp, dst, src, moves)
+
+moves = []
+hanoi(3, "A", "C", "B", moves)
+print(moves)
+print(len(moves))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. ハノイの塔、円盤3段の手数は？</p>
+        <div class="opts">
+          <button data-opt="0">3手</button><button data-opt="1">6手</button><button data-opt="2">7手</button><button data-opt="3">9手</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. メモ化でフィボナッチが速くなるのはなぜ？</p>
+        <div class="opts">
+          <button data-opt="0">計算結果を覚えておき、同じ計算を使い回すから</button><button data-opt="1">再帰をループに自動で変えるから</button><button data-opt="2">小さい数から計算しなくなるから</button><button data-opt="3">答えを推測するから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 再帰で終了条件を書き忘れるとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">自動で止まる</button><button data-opt="1">0 が返る</button><button data-opt="2">速く終わる</button><button data-opt="3">呼び出しが上限を超えて RecursionError になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>gcd(48, 18)</code> の次の一手は？</p>
+        <div class="opts">
+          <button data-opt="0">gcd(48, 12)</button><button data-opt="1">gcd(18, 12)</button><button data-opt="2">gcd(30, 18)</button><button data-opt="3">gcd(18, 6)</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>公式のメモ化道具 lru_cache：</strong>標準ライブラリ <code>functools</code> の <code>@lru_cache(maxsize=None)</code> を関数の上に付けると、このレッスンのメモ化を自動でやってくれます。第11章で学んだデコレータの実例です。自作の辞書版で仕組みを体験したあと、実務ではこちらを使います。</p>
+      <p><strong>末尾再帰は最適化されません：</strong>言語によっては「最後に再帰呼び出しだけをする形」を自動でループに変える最適化がありますが、Python はこれを行いません。深い再帰は上限（既定で1000）に当たります。上限は <code>sys.setrecursionlimit()</code> で変えられますが、むやみに上げるのではなく、深さが本当に必要か、ループで書けないかを先に考えます。</p>
+      <p><strong>64段のハノイ：</strong>手数は 2 の n 乗引く 1 なので、伝説どおり64段だと約1845京手になります。1手に1秒かけても、終わるまで約5850億年です。「増え方の型」が指数になると、コンピュータでも手が届かなくなる好例です。</p>
+      <p>まとめ：再帰の応用は「小さい問題に帰着させる」発想と、「覚えて使い回す」メモ化の2本柱です。対象バージョンは Python 3.15 です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functools.html#functools.lru_cache" target="_blank" rel="noopener">functools.lru_cache（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/sys.html#sys.getrecursionlimit" target="_blank" rel="noopener">sys.getrecursionlimit（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-16 再帰の応用 — ハノイの塔とメモ化（読むだけ版）</h2>
+    <p><strong>ハノイの塔</strong>は「上の n-1 枚を退ける → 一番下を動かす → 上に重ねる」という、小さい問題への帰着で解けるパズルです。3段なら7手で、手数は 2 の n 乗引く 1 と倍々に増えます。</p>
+    <p><strong>メモ化</strong>は、一度計算した結果を辞書に覚えて使い回す工夫です。素朴なフィボナッチは <code>fib(20)</code> でも 21,891 回も関数が呼ばれますが、メモ化すれば <code>fib(30)</code> でも 59 回で済みます。</p>
+    <p>最大公約数を求める<strong>ユークリッドの互除法</strong>も、余りを使った短い再帰の実用品です。パソコンでは、円盤が1枚ずつ移動する様子を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'hanoi(n - 1, src, tmp, dst, moves)',
+  tokens: ["hanoi", "(", "n - 1", ", ", "src", ", ", "tmp", ", ", "dst", ", ", "moves", ")"],
+  steps: [
+    { hl: [0, 2, 4, 6, 8, 10], focus: "3枚を A から C へ", note: "棒Aの3枚の円盤を、棒Cへ移します。ルールは「1回に1枚」「大きい円盤の上に小さい円盤しか置けない」です。", code: "hanoi(3, \"A\", \"C\", \"B\", moves)" },
+    { hl: [2, 4, 6, 8], focus: "上の2枚を B へ退ける", note: "一番下を動かすために、上の2枚を退け先Bへ移します。(A,C) (A,B) (C,B) の3手で、2枚がBに揃いました。ここが再帰です。", code: "hanoi(2, \"A\", \"B\", \"C\", moves)", bubble: "3手" },
+    { hl: [4, 6], focus: "一番大きい円盤を C へ", note: "4手目。空いた一番大きい円盤を、目的地Cへ動かします。", code: "moves.append((\"A\", \"C\"))", bubble: "A → C" },
+    { hl: [2, 4, 6, 8], focus: "B の2枚を C へ重ねる", note: "残りは「Bの2枚をCへ移す」小さい問題です。(B,A) (B,C) (A,C) の3手で重ねます。ここも再帰です。", code: "hanoi(2, \"B\", \"C\", \"A\", moves)", bubble: "6手" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], focus: "完成！ 全部で7手", note: "完成です。3手＋1手＋3手で全部で7手。手数は 2 の n 乗引く 1 で増えます。", code: "len(moves)", bubble: "7" }
+  ],
+  quiz: [
+    { answer: 2, why: "手数は 2 の n 乗引く 1 です。3段なら 8 引く 1 で 7手になります。" },
+    { answer: 0, why: "素朴な再帰は同じ値を何度も計算し直します。結果を辞書に覚えて使い回すと、fib(30) でも呼び出しは59回で済みます。" },
+    { answer: 3, why: "終了条件がないと呼び出しが止まらず、上限を超えて RecursionError になります。第5章で体験したエラーです。" },
+    { answer: 1, why: "48 を 18 で割った余りは 12 です。互除法は gcd(18, 12) と、小さい組へ進みます。" }
+  ],
+  answerCode: 'def hanoi(n, src, dst, tmp, moves):\n    if n == 1:\n        moves.append((src, dst))\n        return\n    hanoi(n - 1, src, tmp, dst, moves)\n    moves.append((src, dst))\n    hanoi(n - 1, tmp, dst, src, moves)\n\nmoves = []\nhanoi(4, "A", "C", "B", moves)\nprint(len(moves))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "再帰の応用です。ハノイの塔は、円盤を別の棒へ移すパズルで、上の円盤を退けてから、一番下を動かし、その上に重ねる、という考え方で解けます。小さい問題に分けるのが、再帰の力です。段が、ひとつ増えるごとに、手数は、およそ倍になります。さん段で、なな手、よん段で、じゅうご手です。もうひとつの応用が、メモ化です。一度計算した結果を、覚えておいて、使い回します。何度も同じ計算をし直していたフィボナッチが、メモ化すると、呼び出しの回数が、桁違いに減ります。左のステージで、円盤が一枚ずつ移動する様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

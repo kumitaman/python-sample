@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-14 スタックとキュー — 戻るボタンと順番待ち | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-14 スタックとキュー — 戻るボタンと順番待ち</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>今回はアルゴリズムではなく「データを入れる器」の話です。中心は3点です。① 最後に入れたものから出る<strong>スタック</strong>（後入れ先出し）、② 最初に入れたものから出る<strong>キュー</strong>（先入れ先出し）、③ キューにはリストではなく <code>deque</code> を使う理由。題材はブラウザの「戻る」と、印刷の順番待ちです。この2つの器は、後の探索のレッスン（幅優先・深さ優先）の本体になるので、ここでしっかり手に馴染ませます。</p>
+      <p><strong>スタックはお皿の積み重ね</strong>です。第3章で学んだリストの <code>append()</code> で積み、<code>pop()</code> で一番上から取ります。ブラウザの履歴がまさにこれです。トップ → 商品一覧 → 商品詳細 → カートと開いたら、「戻る」で最初に戻るのは最後に開いた「カート」で、次が「商品詳細」です。入れた順の<strong>逆順</strong>に出てくるのがスタックの約束です。</p>
+      <p><strong>キューはレジの行列</strong>です。入れるのは <code>append()</code>、出すのは先頭から取り出す <code>popleft()</code>。印刷ジョブを資料A・資料B・資料Cの順に受けたら、印刷されるのも資料A・資料B・資料Cの順です。入れた順<strong>そのまま</strong>に出てくるのがキューの約束です。使う道具は <code>collections</code> の <code>deque</code>（デック）です。</p>
+      <p>なぜキューにリストを使わないのか。「何回ずらすか」で見てみましょう。リストの先頭を取り出す <code>pop(0)</code> は、先頭が空くので残りを全部1つずつ前にずらします。1000件の待ち行列なら、1回取り出すたびに999個をずらす仕事が発生します。対して <code>deque</code> は両端の出し入れが速い作りで、このずらしが起きません。公式チュートリアルでも、リストでキューを作るのは効率が悪いので <code>deque</code> を使う、と案内されています。</p>
+      <p>⚠ 先回り1（中心）：<strong>空の器から取り出すと IndexError です。</strong>空のリストで <code>pop()</code> すると <code>IndexError: pop from empty list</code>、空の <code>deque</code> で <code>popleft()</code> しても <code>IndexError</code> になります。「戻る」ボタンは、履歴が何もないときは押せないのが本物と同じです。取り出す前に <code>if history:</code> で中身があるか確かめるのが型です。</p>
+      <p>⚠ 先回り2：<strong>キューに pop(0) を使わないこと。</strong>動くには動きますが、上で見たとおり毎回残り全部をずらすので、件数が多いと目に見えて遅くなります。キューは <code>deque</code> の <code>popleft()</code> が正解です。</p>
+      <p>⚠ 先回り3：<strong>pop() と popleft() の取り違え。</strong><code>deque</code> にも <code>pop()</code> はあり、こちらは<strong>末尾</strong>（最後に入れたもの）を取り出します。キューとして使っているつもりで <code>pop()</code> を書くと、順番待ちが逆順に処理される事故になります。先頭からなら <code>popleft()</code>、と左（left）の字で覚えてください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">append で入れる</div><div class="arrow">↓</div>
+        <div class="node">取り出す前に「空でないか」確認</div><div class="arrow">↓</div>
+        <div class="node">スタック：最後に入れたものが出る</div><div class="arrow">↓</div>
+        <div class="node">キュー：最初に入れたものが出る</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">入れる操作はどちらも <code>append</code> です。違うのは「どちら側から出るか」だけ。この1点の違いが、戻るボタンと順番待ちという全く違う働きを生みます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行して、スタックは「カート」「商品詳細」の逆順に、キューは「['資料A', '資料B', '資料C']」の入れた順に出ることを確認しましょう。</p>
+      <p><strong>② 穴埋め：</strong>取り出す側の使い分けを補います。印刷待ちを取り出す行は <code>queue.___()</code>、履歴を取り出す行は <code>history.___()</code> です。<code>___</code> にそれぞれ入る名前は、先頭から取る <code>popleft</code> と、末尾から取る <code>pop</code> のどちらでしょう。両方を正しく埋めて、①と同じ出力になることを確かめてください。</p>
+      <p><strong>③ 自力：</strong>「やり直し（redo）」を作りましょう。スタックをもう1つ用意し、「元に戻す（undo）」で取り出したものをそちらへ積み、「やり直し」で戻せるようにしてください。解答例では、文字を書く → 戻す → やり直す、で「クミとアク」「クミ」「クミとアク」と表示されます。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false"># スタック（リスト）: ブラウザの「戻る」
+history = []
+for page in ["トップ", "商品一覧", "商品詳細", "カート"]:
+    history.append(page)
+print(history.pop())
+print(history.pop())
+print(history)
+
+# キュー（deque）: 印刷の順番待ち
+from collections import deque
+queue = deque()
+for job in ["資料A", "資料B", "資料C"]:
+    queue.append(job)
+print([queue.popleft(), queue.popleft(), queue.popleft()])</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. スタックに「トップ」「商品一覧」「カート」の順で積んだ。<code>pop()</code> で最初に出てくるのは？</p>
+        <div class="opts">
+          <button data-opt="0">トップ</button><button data-opt="1">商品一覧</button><button data-opt="2">カート</button><button data-opt="3">3つ同時に出る</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 空のリストで <code>pop()</code> するとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">None が返る</button><button data-opt="1">IndexError になる</button><button data-opt="2">0 が返る</button><button data-opt="3">何も起きずに進む</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. リストの <code>pop(0)</code> でキューを作ると遅いのはなぜ？</p>
+        <div class="opts">
+          <button data-opt="0">pop(0) は1回しか使えないため</button><button data-opt="1">先頭を取るたびに、残りの要素を全部前にずらすため</button><button data-opt="2">リストは100件までしか入らないため</button><button data-opt="3">pop(0) は文字列にしか使えないため</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 優先度付きキューに (3, 風邪) (1, 骨折) (2, 発熱) を入れた。最初に出てくるのは？</p>
+        <div class="opts">
+          <button data-opt="0">風邪（入れた順）</button><button data-opt="1">発熱</button><button data-opt="2">ランダムに決まる</button><button data-opt="3">骨折（数字が一番小さいもの）</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>優先度付きキュー（heapq）：</strong>「入れた順」でも「逆順」でもなく「優先度順」に出したいときは、標準ライブラリ <code>heapq</code> を使います。<code>(優先度, 内容)</code> のタプルを入れておくと、取り出すときは常に一番小さい優先度から出ます。救急の受付のように「急ぐものから処理する」場面の道具です。ただし、優先度が同じだと内容どうしが比べられるので、比べられない型（辞書など）を内容に入れると <code>TypeError</code> になる点には注意してください。</p>
+      <p><strong>長さ制限つきの deque：</strong><code>deque(maxlen=3)</code> のように上限を決めると、いっぱいの状態で追加したとき、反対側から古いものが自動で落ちます。「直近3件だけの履歴」のような仕組みがこれで作れます。</p>
+      <p><strong>探索への橋渡し：</strong>後のレッスンの幅優先探索はキュー、深さ優先探索はスタックが本体です。「器に何を入れるか」が変わるだけで、出し入れの約束はこのレッスンのままです。また、第5章で学んだ関数の呼び出しと戻りも、内側ではスタックの構造（コールスタック）で管理されています。</p>
+      <p>まとめ：器の約束は「どちら側から出るか」です。スタックは逆順、キューは順番通り。対象バージョンは Python 3.15 です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/tutorial/datastructures.html" target="_blank" rel="noopener">データ構造（Python公式チュートリアル）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/collections.html#collections.deque" target="_blank" rel="noopener">collections.deque（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/heapq.html" target="_blank" rel="noopener">heapq（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-14 スタックとキュー — 戻るボタンと順番待ち（読むだけ版）</h2>
+    <p>データを入れる器には、出る順番の約束が違う2種類があります。<strong>スタック</strong>は最後に入れたものから出る（後入れ先出し）器で、ブラウザの「戻る」がその代表です。<strong>キュー</strong>は最初に入れたものから出る（先入れ先出し）器で、印刷の順番待ちが代表です。</p>
+    <p>スタックはリストの <code>append()</code> と <code>pop()</code> で作れます。キューは <code>collections</code> の <code>deque</code> を使い、<code>append()</code> と <code>popleft()</code> で出し入れします。リストの <code>pop(0)</code> でキューを作ると、先頭を取るたびに残り全部をずらすことになり、遅くなります。</p>
+    <p>空の器から取り出そうとすると <code>IndexError</code> になるので、取り出す前に中身があるか確かめるのが型です。パソコンでは、お皿の積み重ねとレジの行列の動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'history.append(page)',
+  tokens: ["history", ".", "append", "(", "page", ")"],
+  steps: [
+    { hl: [0, 2, 4], focus: "ページを開くと積まれる", note: "ブラウザでページを開くたびに、履歴のスタックへ append で積まれます。最初は「トップ」です。", code: "history.append(\"トップ\")", bubble: "[トップ]" },
+    { hl: [0, 2, 4], focus: "上に積み重なっていく", note: "商品一覧、商品詳細と開くと、上へ上へと積み重なります。お皿を重ねるのと同じです。", code: "history.append(\"商品詳細\")", bubble: "[トップ, 商品一覧, 商品詳細]" },
+    { hl: [0, 2, 4], focus: "カートまで積んだ", note: "カートを開いて、積み重ねは4枚になりました。一番上にあるのは最後に開いたカートです。", code: "history.append(\"カート\")", bubble: "[トップ, 商品一覧, 商品詳細, カート]" },
+    { hl: [0], focus: "「戻る」は一番上から", note: "pop() は一番上を取り出します。最初に戻るのは、最後に開いたカートです。", code: "history.pop()", bubble: "カート" },
+    { hl: [0], focus: "逆順に出ていく", note: "もう一度 pop() すると商品詳細です。スタックは入れた順の逆順に出ます。これが後入れ先出しです。", code: "history.pop()", bubble: "商品詳細" }
+  ],
+  quiz: [
+    { answer: 2, why: "スタックは後入れ先出しです。最後に積んだ「カート」が一番上にあるので、最初に出てきます。" },
+    { answer: 1, why: "空のリストの pop() は IndexError: pop from empty list になります。取り出す前に if history: で確かめるのが型です。" },
+    { answer: 1, why: "先頭が空くので残りを全部前にずらします。1000件なら1回で999個をずらす仕事が発生します。だからキューには deque を使います。" },
+    { answer: 3, why: "優先度付きキューは入れた順ではなく、優先度の数字が小さいものから出ます。(1, 骨折) が最初です。" }
+  ],
+  answerCode: 'history = []\nfuture = []\ndoc = ""\n\ndef write(s):\n    global doc\n    history.append(doc)\n    doc += s\n    future.clear()\n\ndef undo():\n    global doc\n    if history:\n        future.append(doc)\n        doc = history.pop()\n\ndef redo():\n    global doc\n    if future:\n        history.append(doc)\n        doc = future.pop()\n\nwrite("クミ")\nwrite("とアク")\nprint(doc)\nundo()\nprint(doc)\nredo()\nprint(doc)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "データの入れ物には、出る順番の約束が違う、二種類があります。スタックは、お皿の積み重ねです。最後に入れたものが、一番上にあり、取り出すときは、そこから出てきます。ブラウザの、戻るボタンが、まさにこの仕組みです。キューは、レジの行列です。最初に入れたものから、順番に出ていきます。印刷の順番待ちが、この仕組みです。キューには、リストではなく、専用の道具を使います。リストの先頭を取り出すと、残り全部を、ずらす仕事が起きて、遅くなるためです。また、空の入れ物から取り出そうとすると、エラーになります。取り出す前に、中身が、あるか確かめるのが型です。左のステージで、ページが積み重なって、逆順に出ていく様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

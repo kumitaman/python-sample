@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-15 ハッシュと辞書の仕組み — 辞書はなぜ速いか | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-15 ハッシュと辞書の仕組み — 辞書はなぜ速いか</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第3章から使い続けてきた辞書の「中身」を開けるレッスンです。中心は3点です。① キーから計算される数<strong>ハッシュ値</strong>で、しまう場所（引き出し）を決める、② 違うキーが同じ引き出しに入る<strong>衝突</strong>が起きる、③ だから辞書は「引き出し1つだけ開ける」探し方ができる。本物の辞書の実装そのものではなく、「ハッシュ値で引き出しを決める」という考え方を、小さな自作の表で体験します。</p>
+      <p>実験の道具は2つです。<code>my_hash(word)</code> は単語の各文字の文字コード（<code>ord</code>）を合計したものを返します。たとえば「りんご」は 37233 になります。<code>buckets(words)</code> は引き出しを7個用意し、各単語を <code>my_hash(w) % 7</code> ——ハッシュ値を引き出しの数で割った余り——の番号の引き出しへ入れます。余りを使うので、どんな大きなハッシュ値でも 0〜6 のどれかになります。</p>
+      <p>7つの単語を振り分けると、引き出し0に「りんご」と「もも」、引き出し1に「みかん」と「ぶどう」のように、違う単語が同じ引き出しに入ることがあります。これが<strong>衝突</strong>です。衝突した引き出しの中だけを順に探せば目当ては見つかるので、全体を端から探すよりずっと速い、というのが辞書の速さの正体です。</p>
+      <p>速さを「比べる回数」で並べてみましょう。1000件のデータから1件を探すとき、リストの線形探索は最大1000回、二分探索は最大10回、そして辞書は<strong>1回</strong>です。キーをハッシュ値に変えて引き出しの番号を計算し、その引き出しだけを開けるので、データが何件に増えても仕事はほぼ増えません。探索のレッスンで作った対比が、ここで完成します。</p>
+      <p>⚠ 先回り1（中心）：<strong>リストは辞書のキーにできません。</strong>リストをキーにしようとすると <code>TypeError: unhashable type: 'list'</code> になります。キーは「変わらないもの」でなければならず、キーにできるのは文字列・数値・タプルなどです。リストは中身を後から変えられるので、ハッシュ値が変わってしまい、しまった場所が分からなくなるためです。</p>
+      <p>⚠ 先回り2：<strong>ないキーを読むと KeyError です。</strong>辞書にないキーを <code>d["ないキー"]</code> と読むと <code>KeyError</code> になります。第3章で学んだとおり、<code>get()</code> で読むか、<code>in</code> で先に確かめるのが安全です。速い代わりに「無いときの扱い」を決めておくのが辞書の作法です。</p>
+      <p>⚠ 先回り3：<strong>組み込みの hash() の数値は当てにしないこと。</strong>Python の <code>hash()</code> が返す文字列のハッシュ値は、実行するたびに変わる仕組み（ランダム化）になっています。変わるのが正常なので、「hash の値はいくつになるか」を前提にしたプログラムや期待値の書き方はしません。このレッスンの実験で自作の <code>my_hash</code> を使うのは、そのためでもあります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">キーをハッシュ値に変える</div><div class="arrow">↓</div>
+        <div class="node">引き出しの数で割って余りを取る</div><div class="arrow">↓</div>
+        <div class="node">その番号の引き出しだけ開ける</div><div class="arrow">↓</div>
+        <div class="node">引き出しの中で値を見つける</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">探すときも入れるときも、手順は同じです。キーから引き出しの番号を計算するので、全件を端から見る必要がありません。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄の引き出し実験をそのまま実行して、「[['りんご', 'もも'], ['みかん', 'ぶどう'], [], ['なし', 'すいか'], [], ['バナナ'], []]」と出ることを確認しましょう。引き出し0の「りんご」と「もも」が衝突です。</p>
+      <p><strong>② 穴埋め：</strong>振り分けの心臓部を補います。<code>table[my_hash(w) ___ size].append(w)</code> の <code>___</code> に、割り算の余りを取る演算子を入れて、①と同じ結果になることを確かめてください。引き出しの番号は「ハッシュ値を引き出しの数で割った余り」でした。</p>
+      <p><strong>③ 自力：</strong>単語リスト <code>["クミ", "アク", "ソラ", "ウミ", "ヤマ", "カワ"]</code> で引き出しを作り、衝突する組み合わせを探してください。解答例では引き出し1に「ソラ」と「ヤマ」、引き出し3に「ウミ」と「カワ」が衝突します。引き出しの数（<code>size</code>）を変えると衝突の様子がどう変わるかも試してみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def my_hash(word):
+    return sum(ord(c) for c in word)
+
+def buckets(words, size=7):
+    table = [[] for _ in range(size)]
+    for w in words:
+        table[my_hash(w) % size].append(w)
+    return table
+
+words = ["りんご", "みかん", "バナナ", "ぶどう", "もも", "なし", "すいか"]
+print(buckets(words))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 辞書が速いのはなぜ？</p>
+        <div class="opts">
+          <button data-opt="0">中身が自動で並んでいるから</button><button data-opt="1">データが少ない前提だから</button><button data-opt="2">キーから引き出しの番号を計算して、そこだけを開けるから</button><button data-opt="3">リストより新しい型だから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. ハッシュの「衝突」とは？</p>
+        <div class="opts">
+          <button data-opt="0">違うキーが、同じ引き出しに入ってしまうこと</button><button data-opt="1">辞書が壊れること</button><button data-opt="2">同じキーを2回入れること</button><button data-opt="3">ハッシュ値が0になること</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. リストを辞書のキーにできない理由は？</p>
+        <div class="opts">
+          <button data-opt="0">リストは長いから</button><button data-opt="1">リストは数字しか入らないから</button><button data-opt="2">リストは後から中身が変わり、ハッシュ値が変わってしまうから</button><button data-opt="3">キーには1文字しか使えないから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>hash()</code> が返す文字列のハッシュ値が、実行するたびに変わるのはなぜ？</p>
+        <div class="opts">
+          <button data-opt="0">Python のバグのため</button><button data-opt="1">辞書が少しずつ壊れるため</button><button data-opt="2">辞書の作りが古いため</button><button data-opt="3">セキュリティのため、意図的にランダム化されているため</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>暗号学的ハッシュ（hashlib）：</strong>標準ライブラリ <code>hashlib</code> の <code>sha256</code> は、辞書のハッシュとは別物の「決まった入力からは決まった出力が出る」ハッシュです。<code>hashlib.sha256(b"abc").hexdigest()</code> は、誰がいつ実行しても <code>ba7816bf…</code> で始まる64桁の16進数になります。少しでも入力が変わると出力は全く別物になる性質があり、データが改ざんされていないかの確認などに使われます。</p>
+      <p><strong>辞書の順序は挿入順：</strong>現在の Python の辞書は、入れた順番を覚えています（公式に保証された仕様です）。だから「入れた順に取り出したい」場面でも辞書が使えます。第3章で辞書を学んだときの感覚は、この保証の上に成り立っています。</p>
+      <p><strong>集合もハッシュ表：</strong>第3章の集合（<code>set</code>）も、内側は同じハッシュ表の仕組みです。「重複を消す」「含まれているか一瞬で分かる」が集合の得意技なのは、この仕組みのおかげです。また、JSON のキーも文字列だけなのは、辞書のキーと同じ「変わらないもの」という考え方とつながっています。</p>
+      <p>まとめ：辞書の速さは「キーから場所を計算する」仕組みの速さです。対象バージョンは Python 3.15 です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/stdtypes.html#mapping-types-dict" target="_blank" rel="noopener">辞書型（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/hashlib.html" target="_blank" rel="noopener">hashlib（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-15 ハッシュと辞書の仕組み — 辞書はなぜ速いか（読むだけ版）</h2>
+    <p>辞書が速い理由は、キーから<strong>ハッシュ値</strong>という数を計算し、それで「引き出し」の番号を決めているからです。探すときはキーから番号を計算し、その引き出しだけを開けるので、全件を端から見る必要がありません。1000件から探しても、辞書は1回で見つけます。</p>
+    <p>違うキーが同じ引き出しに入ることもあり、これを<strong>衝突</strong>といいます。衝突しても引き出しの中だけを探せばよいので、速さは大きくは落ちません。</p>
+    <p>キーには文字列や数値など「変わらないもの」しか使えず、リストをキーにするとエラーになります。また、ないキーを読むと <code>KeyError</code> になるので、<code>get()</code> や <code>in</code> で確かめるのが作法です。パソコンでは、単語が引き出しへ振り分けられる様子を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'table[my_hash(w) % size]',
+  tokens: ["table", "[", "my_hash", "(", "w", ")", " % ", "size", "]"],
+  steps: [
+    { hl: [0, 1, 8], focus: "引き出しを7個用意", note: "空のリストを7個並べた表が「引き出し」です。単語はこのどれかに入ります。", code: "table = [[] for _ in range(7)]" },
+    { hl: [2, 3, 4, 5, 6, 7], focus: "りんご は引き出し0へ", note: "「りんご」のハッシュ値は 37233。7で割った余りは 0 なので、引き出し0に入ります。", code: "my_hash(\"りんご\") % 7", bubble: "0" },
+    { hl: [2, 3, 4, 5, 6, 7], focus: "みかん・バナナも振り分け", note: "みかんは引き出し1、バナナは引き出し5へ。単語ごとに計算で行き先が決まります。", code: "my_hash(w) % 7" },
+    { hl: [2, 3, 4, 5, 6, 7], focus: "もも が りんご と衝突！", note: "「もも」の余りも 0 でした。違う単語が同じ引き出しに入るのが「衝突」です。引き出し0には2つ入りました。", code: "my_hash(\"もも\") % 7", bubble: "衝突" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8], focus: "探すときは引き出し1つだけ", note: "探すときも同じ計算をします。開ける引き出しは1つだけ。だから辞書は1回で見つかります。", code: "d[\"生徒999\"]", bubble: "999" }
+  ],
+  quiz: [
+    { answer: 2, why: "キーをハッシュ値に変えて引き出しの番号を計算するので、全件を見ずに1か所だけ開けられます。1000件でも1回です。" },
+    { answer: 0, why: "ハッシュ値の余りが偶然同じになると、違うキーが同じ引き出しに入ります。その引き出しの中だけ探せば見つかります。" },
+    { answer: 2, why: "キーは変わらないものでなければなりません。リストは中身が変わりうるので TypeError: unhashable type: 'list' になります。" },
+    { answer: 3, why: "文字列のハッシュ値は、推測されにくくするために実行ごとにランダム化されています。変わるのが正常な動作です。" }
+  ],
+  answerCode: 'def my_hash(word):\n    return sum(ord(c) for c in word)\n\ndef buckets(words, size=7):\n    table = [[] for _ in range(size)]\n    for w in words:\n        table[my_hash(w) % size].append(w)\n    return table\n\nwords = ["クミ", "アク", "ソラ", "ウミ", "ヤマ", "カワ"]\nprint(buckets(words))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "辞書は、なぜ速いのでしょうか。鍵になるのは、キーから計算される数です。キーを数に変えて、その数で、しまう引き出しの番号を決めます。探すときも、同じ計算をして、その引き出しだけを開けるので、全件を端から見る必要が、ありません。せん件のデータから探しても、辞書は、いっ回で見つけます。違うキーが、同じ引き出しに入ることもあり、これを、衝突といいます。衝突しても、引き出しの中だけを探せばよいので、速さは大きく落ちません。キーには、変わらないものしか使えません。リストをキーにすると、エラーになります。左のステージで、単語が引き出しへ振り分けられる様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

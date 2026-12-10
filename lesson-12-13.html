@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-13 クイックソート — ピボットで分ける | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-13 クイックソート — ピボットで分ける</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>分割統治の2つ目です。12-12 のマージソートが「分けてから、合わせるときに並べる」のに対して、クイックソートは「<strong>分けるときに並べる</strong>」のが違いです。中心は3点です。① 基準の値（<strong>ピボット</strong>）を1つ選ぶ、② ピボットより小さいものを左、大きいものを右へ振り分ける、③ ピボットが正しい位置に収まったら、左右に同じことを繰り返す（再帰）。題材は <code>[33, 18, 45, 29, 51, 12, 40]</code> の7件で、比べた回数は12回です。</p>
+      <p>ピボットに先頭の 33 を選ぶと、残りを1つずつ比べて（6回）、小さい 18・29・12 が左へ、大きい 45・51・40 が右へ集まります。最後にピボットを左右の境目へ置くと、33 は最終位置（添字3）に確定します。あとは左側と右側に同じ操作を繰り返すだけです。マージソートと違い、合わせる段の作業がいらないのが、この手順の形です。</p>
+      <p>比べた回数を 12-3 の物差しで見ると、同じ9要素 <code>[5, 2, 9, 1, 7, 6, 3, 8, 4]</code> では20回で、マージソートと同じ「速い組」です。ところが、すでに並んだ9件の入力では36回に膨らみます。バブルソートと同じ回数です。「速いソートにも弱点がある」ことを、数で見られるのがこのレッスンの大事なところです。</p>
+      <p>⚠ 先回り1（中心）：<strong>並んだ入力で遅くなるのは、バグではなくピボットの選び方の問題です。</strong>ピボットに先頭を選ぶと、並んだ入力では毎回「一番小さい値」が選ばれて、左が空・右が残り全部、という偏った分け方になります。分割が1件ずつしか進まないので、比べた回数が膨らむのです。</p>
+      <p>⚠ 先回り2：<strong>再帰の範囲に、ピボット自身を含めないこと。</strong>分割のあとは、ピボットの左側 <code>sort(lo, i - 2)</code> と右側 <code>sort(i, hi)</code> だけを並べ替えます。ピボットはすでに確定済みなので、範囲の境界を間違うと、ピボットをもう一度並べ替えたり、要素を飛ばしたりします。</p>
+      <p>⚠ 先回り3：<strong>終了条件 <code>if lo &gt;= hi</code> を忘れると RecursionError になります。</strong>12-12 のマージソートと同じ罠です。再帰を使う手順では、止まる条件が常に安全装置になります。なお実務の並べ替えは <code>sorted</code> です。<code>sorted</code> は安定ソートであることが保証されていますが、自作のクイックソートは安定ではありません。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">ピボットを1つ選ぶ</div><div class="arrow">↓</div>
+        <div class="node">残りをピボットと比べて、左右に振り分ける</div><div class="arrow">↓</div>
+        <div class="node">ピボットを境目に置く（位置が確定）</div><div class="arrow">↓</div>
+        <div class="node">左と右に同じことを繰り返す</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">1回の分割で、ピボット1件の最終位置が確定します。残りの範囲が小さくなっていくのが、再帰の進み方です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄の分割（パーティション）だけを行う関数をそのまま実行して、「([12, 18, 29, 33, 51, 45, 40], 3, 6)」——ピボット33が添字3に収まり、比べた回数は6回——と出ることを確認しましょう。</p>
+      <p><strong>② 穴埋め：</strong>ピボットの配置を補います。最後の配置の行を <code>a[___], a[i - 1] = a[i - 1], a[___]</code> の形に書き換え、2つの空欄を埋め直して、同じ結果になることを確認しましょう。</p>
+      <p><strong>③ 自力：</strong><code>quick_sort()</code> の完成形を書いてください。<code>[33, 18, 45, 29, 51, 12, 40]</code> が「([12, 18, 29, 33, 40, 45, 51], 12)」になれば成功です。ヒント：分割のあと、ピボットの左側と右側に自分自身を呼びます。ピボット自身は範囲に含めません。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def partition(a):
+    a = a[:]
+    pivot = a[0]
+    i = 1
+    comps = 0
+    for j in range(1, len(a)):
+        comps += 1
+        if a[j] &lt; pivot:
+            a[i], a[j] = a[j], a[i]
+            i += 1
+    a[0], a[i - 1] = a[i - 1], a[0]
+    return a, i - 1, comps
+
+print(partition([33, 18, 45, 29, 51, 12, 40]))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. ピボットの役割は？</p>
+        <div class="opts">
+          <button data-opt="0">一番大きい値を探すこと</button><button data-opt="1">基準になって残りを左右に振り分け、自分の最終位置も決まること</button><button data-opt="2">比べた回数を数えること</button><button data-opt="3">リストをコピーすること</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. すでに並んだ入力で、クイックソートが遅くなるのはなぜ？</p>
+        <div class="opts">
+          <button data-opt="0">Python が遅いから</button><button data-opt="1">エラーになるから</button><button data-opt="2">先頭をピボットにすると毎回「左が空・右が全部」になり、分割が少しずつしか進まないから</button><button data-opt="3">比べるのをやめてしまうから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 分割のあと、再帰で並べ替える範囲は？</p>
+        <div class="opts">
+          <button data-opt="0">ピボットを含めた全体</button><button data-opt="1">ピボットより左と、ピボットより右（ピボット自身は含めない）</button><button data-opt="2">左側だけ</button><button data-opt="3">右側だけ</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>sorted()</code> と自作クイックソートの違いは？</p>
+        <div class="opts">
+          <button data-opt="0">sorted は並べ替えができない</button><button data-opt="1">クイックソートの方が常に速い</button><button data-opt="2">sorted は安定ソートだが、自作クイックソートは安定ではない</button><button data-opt="3">違いはない</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>ピボットの選び方を変える：</strong>弱点の対策は、ピボットを先頭ではなく真ん中やランダムに選ぶことです。並んだ入力でも偏りにくくなります。「速いはずなのに遅い」ときは、手順そのものではなく、基準の選び方を疑うのが、このレッスンの応用です。</p>
+      <p><strong>3つに分ける方法：</strong>同じ値が多いデータでは、「ピボットより小さい・ピボットと等しい・ピボットより大きい」の3組に分けると、等しい値をまとめて確定できて速くなります。</p>
+      <p><strong>実務の並べ替えは key 引数：</strong><code>sorted</code> では <code>key</code> 引数で「何を基準に並べるか」を指定できます。たとえば生徒のタプルのリストは <code>sorted(students, key=lambda s: s[2])</code> と書くと、3番目の要素（年齢など）を基準に並べ替えられます。仕組みを学んだあとの実務は、やはり <code>sorted</code> です。</p>
+      <p><strong>5つのソート、比べた回数のまとめ</strong>（同じ9要素 <code>[5, 2, 9, 1, 7, 6, 3, 8, 4]</code> で比べた回数）：<br>
+      バブルソート：36回<br>
+      選択ソート：36回<br>
+      挿入ソート：23回（並び具合で変わる）<br>
+      マージソート：20回<br>
+      クイックソート：20回（ただし並んだ入力では36回）</p>
+      <p>まとめ：ソートは「手順の工夫」と「比べた回数の増え方」、そして入力との相性で選びます。対象バージョンは Python 3.15 です。</p>
+      <p>公式HOWTO: <a href="https://docs.python.org/ja/3/howto/sorting.html" target="_blank" rel="noopener">ソート（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#sorted" target="_blank" rel="noopener">組み込み関数 sorted()（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-13 クイックソート — ピボットで分ける（読むだけ版）</h2>
+    <p><strong>クイックソート</strong>は、基準の値（ピボット）を1つ決めて、それより小さいものを左、大きいものを右へ振り分ける並べ替えです。ピボットは境目の正しい位置に収まり、あとは左と右に同じことを繰り返します。</p>
+    <p>比べた回数は、7件のデータで12回でした。速い手順ですが、弱点もあります。すでに並んだデータでは、先頭をピボットに選ぶと振り分けが偏り、比べる回数がバブルソートと同じくらいに増えてしまいます。</p>
+    <p>実際の並べ替えでは、安定ソートの <code>sorted</code> を使うのが正解です。パソコンでは、ピボットが境目に収まる様子を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'if a[j] < pivot:',
+  tokens: ["if ", "a[j]", " < ", "pivot", ":"],
+  steps: [
+    { hl: [3], focus: "ピボットは先頭の 33", note: "並べ替えの基準（ピボット）に、先頭の 33 を選びます。", code: "pivot = a[lo]", bubble: "[33, 18, 45, 29, 51, 12, 40]" },
+    { hl: [0, 1, 2, 3, 4], focus: "1つずつ比べて振り分ける", note: "残りを1つずつピボットと比べます（6回）。小さい 18・29・12 は左へ、大きい 45・51・40 は右へ集まります。", code: "if a[j] < pivot:", bubble: "18, 29, 12 | 33 | 45, 51, 40" },
+    { hl: [3], focus: "ピボットが正しい位置に収まる", note: "ピボット 33 を左右の境目に置きます。この瞬間、33 の最終位置が確定しました。", code: "a[lo], a[i - 1] = a[i - 1], a[lo]", bubble: "[12, 18, 29, 33, 51, 45, 40]" },
+    { hl: [0, 1, 2, 3, 4], focus: "左側を同じやり方で", note: "左側 [12, 18, 29] にも同じことをします。ピボット 12 で分けて（累計9回）、左側が並びます。", code: "sort(lo, i - 2)", bubble: "[12, 18, 29] 33 ..." },
+    { hl: [0, 1, 2, 3, 4], focus: "右側も分けて完成", note: "右側 [51, 45, 40] もピボットで分けていきます（累計12回）。全体が並びました。", code: "sort(i, hi)", bubble: "[12, 18, 29, 33, 40, 45, 51]" },
+    { hl: [3], focus: "弱点：並んだ入力では", note: "ただし、すでに並んだ9件の入力では、ピボット（先頭＝一番小さい値）が毎回「左は空、右は全部」になり、比べた回数は36回——バブルソートと同じになります。速い手順にも弱点があります。", code: "quick_sort([1, 2, 3, 4, 5, 6, 7, 8, 9])", bubble: "並んだ9件 → 36回" }
+  ],
+  quiz: [
+    { answer: 1, why: "ピボットと比べることで残りが「小さい組」と「大きい組」に分かれ、ピボット自身は境目の正しい位置に収まります。" },
+    { answer: 2, why: "バグではなく、ピボットの選び方の問題です。並んだ9件では比べた回数が36回と、バブルソートと同じになります。" },
+    { answer: 1, why: "ピボットはすでに最終位置に確定しています。含めてしまうと、もう一度並べ替えたり要素を飛ばしたりします。" },
+    { answer: 2, why: "sorted は等しい要素の元の順序を保つことが保証されています。自作クイックソートにはその保証がないので、実務では sorted を使います。" }
+  ],
+  answerCode: 'def quick_sort(a):\n    a = a[:]\n    comps = [0]\n    def sort(lo, hi):\n        if lo >= hi:\n            return\n        pivot = a[lo]\n        i = lo + 1\n        for j in range(lo + 1, hi + 1):\n            comps[0] += 1\n            if a[j] < pivot:\n                a[i], a[j] = a[j], a[i]\n                i += 1\n        a[lo], a[i - 1] = a[i - 1], a[lo]\n        sort(lo, i - 2)\n        sort(i, hi)\n    sort(0, len(a) - 1)\n    return a, comps[0]\n\nprint(quick_sort([33, 18, 45, 29, 51, 12, 40]))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "基準を決めて、左右に振り分ける並べ替えが、クイックソートです。基準の値のことを、ピボットといいます。残りの値を、ピボットと比べて、小さいものは左へ、大きいものは右へ集めます。すると、ピボットは、正しい位置に収まります。あとは、左と右に、同じことを繰り返すだけです。比べた回数は、なな件のデータで、じゅうに回でした。ただし、弱点が、あります。すでに並んでいるデータでは、先頭を選ぶと、振り分けが偏って、比べる回数が、バブルソートと同じくらいに増えてしまいます。速い手順にも、苦手な場面が、あるのです。左のステージで、ピボットが境目に収まる様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>
