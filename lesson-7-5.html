@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7-5 複数ファイルの一括処理 — glob でまとめて処理する | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第7章 ファイル ／ 7-5 複数ファイルの一括処理 — glob でまとめて処理する</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>7-4 で「1つのファイルを集計する」を学びました。実務のログは日ごとにファイルが分かれています。このレッスンは「<strong>たくさんのファイルをパターンで集めて、ループで回す</strong>」ための道具 <code>Path.glob()</code> です。</p>
+      <p>中心は3点です。① パターン言語：<code>*</code> は1つの要素（フォルダ区切り以外）にマッチ、<code>**</code> はサブフォルダまで再帰、<code>?</code> は1文字、<code>[seq]</code> は列に含まれる1文字です。<code>Path.glob("*.log")</code> は直下だけ、<code>"**/*.log"</code> と <code>rglob("*.log")</code> はサブフォルダまで探します。② glob が返す順序は決まっていない（公式の注釈）ので、日付順に処理したいときは <code>sorted()</code> で並べてから回します。③ ファイルごとに <code>Counter</code> を作り直すのではなく、1つの <code>Counter</code> に足し込んで合算します。7-4 の集計ロジックがそのまま使えます。</p>
+      <p>検証用の木（<code>logs/2026-12-07/access.log</code>・<code>error.log</code>、<code>logs/2026-12-08/access.log</code>・<code>access.log.bak</code>、<code>logs/notes/readme.txt</code>、<code>logs/top.txt</code>）では、<code>base.glob("*.log")</code> は <code>[]</code>（直下に .log は無い）、<code>base.glob("**/*.log")</code> と <code>base.rglob("*.log")</code> は3件、<code>base.glob("2026-12-0?/access.log")</code> は2件でした。</p>
+      <p>⚠ 先回り：① <code>glob("*.log")</code> はサブフォルダを見ません。例外にはならず、ただ空が返ります。「ファイルがあるのに見つからない」ときは、まずパターンを疑ってください。② 順序は不定なので <code>sorted()</code> を忘れないこと。③ <code>access*</code> は <code>access.log.bak</code> にもマッチします。拡張子まで絞るなら <code>suffix</code> で確認します。④ glob の結果はジェネレータで1回限りです。2回回すと2回目は空になります。何度も使うときは <code>list()</code> や <code>sorted()</code> でリスト化します。</p>
+      <p>なお、<code>pathlib</code> はサイト内の実行環境（Skulpt）では未実装のため、このレッスンの練習はすべて実環境（自分のパソコンの Python）で試してください。各コードには検証済みの期待出力を付けています。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">パターンでファイルを集める（glob / rglob）</div><div class="arrow">↓</div>
+        <div class="node">sorted() で並べる（日付順など）</div><div class="arrow">↓</div>
+        <div class="node">ファイルを1つ開く</div><div class="arrow">↓</div>
+        <div class="node">7-4 の集計を、1つの Counter に足し込む</div><div class="arrow">↓</div>
+        <div class="node">次のファイルへ（集めた分だけ繰り返す）</div><div class="arrow">↓</div>
+        <div class="node">おわり（合算結果を表示）</div>
+      </div>
+      <p style="margin-top:12px">「パターンで集めて、並べて、回す」が型です。集計の中身は 7-4 と同じで、増えるのは「開くファイルの数」だけです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>この練習は実環境で試してください。</strong><code>pathlib</code> はサイト内の実行環境では未実装のため、下の実行ボタンでは動きません。まず自分のパソコンで「準備コード」を実行して検証用の木（フォルダとファイル）を作り、そのあと各段階に進んでください。</p>
+      <p><strong>準備コード：</strong><code>logs</code> フォルダの中に、日付フォルダ2つと <code>notes</code> フォルダを作り、ログファイルを書き込みます（<code>mkdir(parents=True, exist_ok=True)</code> で親フォルダごと作成、<code>write_text</code> で書き込み）。</p>
+      <p><strong>① 写経：</strong>下の欄のコードを実環境で実行して、2ファイル・合計5行が合算されることを確認しましょう。「合計: 5」「ステータス別: {'200': 3, '404': 1, '500': 1}」「パス別: {'/a': 3, '/b': 1, '/c': 1}」と出れば成功です。<code>rglob("access.log")</code> は <code>access.log.bak</code> にはマッチしません（名前が完全一致するため）。間に <code>print(logfile)</code> を挟むと、<code>sorted()</code> で日付順に処理されていることも確かめられます。</p>
+      <p><strong>② 穴埋め：</strong><code>logs = ___(base.glob("___"))</code> の2か所を埋めて、サブフォルダを含む全 .log を集めてみましょう。<code>[p.name for p in logs]</code> が <code>['access.log', 'error.log', 'access.log']</code>（日付フォルダの順）になれば正解です（解答は深掘りではなく、この下の解答例ボタンで確認できます）。</p>
+      <p><strong>③ 自力：</strong>検証用の木で <code>base.glob("*.txt")</code> と <code>base.glob("**/*.txt")</code> の結果をそれぞれ表示し、件数の違い（1件と2件）を確認してみましょう。さらに <code>base.glob("[!t]*")</code> でフォルダだけが返る（3件）ことも確かめてください。解答例ボタンでは、②の解答を表示します。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">from pathlib import Path
+from collections import Counter
+
+base = Path("logs")
+status = Counter()
+paths = Counter()
+total = 0
+for logfile in sorted(base.rglob("access.log")):
+    for line in logfile.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        parts = line.split()
+        total += 1
+        status[parts[4]] += 1
+        paths[parts[3]] += 1
+print("合計:", total)                 # 合計: 5
+print("ステータス別:", dict(status))  # {'200': 3, '404': 1, '500': 1}
+print("パス別:", dict(paths))         # {'/a': 3, '/b': 1, '/c': 1}</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます（このレッスンは実環境で実行してください）</pre>
+      </div>
+      <p>準備コード（実環境で先に実行）：</p>
+      <p><code>from pathlib import Path</code> のあと、<code>base = Path("logs")</code> とし、<code>(base / "2026-12-07").mkdir(parents=True, exist_ok=True)</code>、<code>(base / "2026-12-08")</code>、<code>(base / "notes")</code> も同様に作ります。各フォルダに <code>write_text(..., encoding="utf-8")</code> で、2026-12-07 の <code>access.log</code>（3行：/a 200、/b 404、/a 200）と <code>error.log</code>（1行）、2026-12-08 の <code>access.log</code>（2行：/a 200、/c 500）と <code>access.log.bak</code>（1行）、<code>notes/readme.txt</code>（1行）、<code>top.txt</code>（1行）を書き込みます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. サブフォルダの中の .log まで集めるパターンは？</p>
+        <div class="opts">
+          <button data-opt="0">"*.log"</button><button data-opt="1">"**/*.log"（または rglob("*.log")）</button><button data-opt="2">"?.log"</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. glob の結果を日付順に処理したいときは？</p>
+        <div class="opts">
+          <button data-opt="0">sorted() で並べてから回す（順序は不定のため）</button><button data-opt="1">glob は常に日付順に返すので何もしなくてよい</button><button data-opt="2">reverse=True を glob に渡す</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. glob の結果を2回ループで回すと？</p>
+        <div class="opts">
+          <button data-opt="0">同じ結果が2回得られる</button><button data-opt="1">2回目は空になる（ジェネレータは1回限り）</button><button data-opt="2">RuntimeError になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>rglob("access*")</code> がマッチするものは？</p>
+        <div class="opts">
+          <button data-opt="0">access.log と access.log.bak の両方</button><button data-opt="1">access.log だけ</button><button data-opt="2">access で始まるフォルダだけ</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>Path.walk()。</strong>Python 3.12 で追加された、フォルダの木を歩くための仕組みです。<code>os.walk()</code> の pathlib 版で、<code>__pycache__</code> のようなフォルダを丸ごと飛ばす処理が書きやすくなります。</p>
+      <p><strong>glob モジュールとの違い。</strong>標準ライブラリには <code>glob</code> モジュールもあります。大きな違いは、pathlib の <code>**</code> は常に再帰的で、ドットで始まるファイルを特別扱いしない点です。このサイトでは pathlib の方に統一します。</p>
+      <p><strong>unlink(missing_ok=True)。</strong>ファイルの削除です。<code>missing_ok=True</code> を付けると、無くてもエラーになりません。消す処理は取り返しがつかないので、使うときは対象を print で確認してからにしてください。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/pathlib.html#pathlib.Path.glob" target="_blank" rel="noopener">Path.glob / Path.rglob（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/pathlib.html#pathlib.Path.iterdir" target="_blank" rel="noopener">Path.iterdir（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/pathlib.html#pathlib.Path.mkdir" target="_blank" rel="noopener">Path.mkdir（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>7-5 複数ファイルの一括処理 — glob でまとめて処理する（読むだけ版）</h2>
+    <p>たくさんのファイルは「パターンで集めて、並べて、回す」のが型です。<code>glob("*.log")</code> は直下だけ、サブフォルダまで探すなら <code>"**/*.log"</code> か <code>rglob("*.log")</code> を使います。</p>
+    <p>glob が返す順序は決まっていないので、<code>sorted()</code> で並べてから回します。集計は、ファイルごとに作り直さず、1つの <code>Counter</code> に足し込んで合算します。</p>
+    <p>このレッスンの練習は、自分のパソコンの Python（実環境）で試します。パソコンでは、フォルダの木の中でパターンに合うファイルだけが集まる様子を、ステージで見られます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'sorted(base.glob("**/*.log"))',
+  tokens: ["sorted", "(", "base", ".", "glob", "(", '"**/*.log"', ")", ")"],
+  steps: [
+    { hl: [2, 3, 4], focus: "起点のフォルダ", note: "base は logs フォルダを表す Path です。ここを起点にファイルを集めます。" },
+    { hl: [5, 6], focus: "パターンで集める", note: "\"**/*.log\" の ** はサブフォルダまで再帰します。直下だけの \"*.log\" では、この木では0件でした。" },
+    { hl: [0, 1, 8], focus: "並べる", note: "glob の順序は不定なので、sorted() で並べてから回します。日付入りの名前なら日付順になります。" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8], focus: "1つずつ処理", note: "集めたファイルを1つずつ開き、7-4 の集計を1つの Counter に足し込んで合算します。", bubble: "3件ヒット" }
+  ],
+  quiz: [
+    { answer: 1, why: "* は1つの要素にしかマッチしません。サブフォルダまで探すには \"**/*.log\" か rglob(\"*.log\") を使います。" },
+    { answer: 0, why: "公式の注釈どおり、glob が返す順序は決まっていません。特定の順序が必要なら sorted() で並べます。" },
+    { answer: 1, why: "Path.glob() の戻り値はジェネレータ（1回限り）です。何度も使うときは list() や sorted() でリスト化します。" },
+    { answer: 0, why: "* は「残り全部」にマッチするので、access.log.bak にもマッチします。名前を完全一致させたいときは access.log と書きます。" }
+  ],
+  answerCode: 'from pathlib import Path\n\nbase = Path("logs")\nlogs = sorted(base.glob("**/*.log"))\nprint([p.name for p in logs])  # [\'access.log\', \'error.log\', \'access.log\']',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンは、たくさんのファイルを、パターンで集めて、ループで回すための道具です。実務のログは、日ごとに、ファイルが分かれています。パターンの記号には、意味があります。アスタリスクひとつは、フォルダの区切りを除く、いち要素に合います。アスタリスクふたつは、サブフォルダまで、たどります。はてな記号は、いち文字だけに合います。集めた結果の順番は、決まっていません。日付順に処理したいときは、並べ替えてから、回してください。集計は、ファイルごとに作り直さず、ひとつの入れ物に、足し込んで合算します。前のレッスンの集計の仕組みが、そのまま使えます。注意点です。直下だけを探すパターンでは、サブフォルダの中は、見つかりません。エラーにはならず、ただ空が返ります。左のステージで、パターンに合うファイルだけが集まる様子を見てから、練習に進みましょう。練習は、自分のパソコンの、パイソンで試してください。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

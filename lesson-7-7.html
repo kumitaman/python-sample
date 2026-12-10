@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7-7 ファイルとモジュール — import と pip | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第7章 ファイル ／ 7-7 ファイルとモジュール — import と pip</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第7章の締めくくりに、この章で使ってきた言葉を短く復習します。詳しい仕組みは第8章で扱うので、ここでは「言葉の意味」だけを押さえます。</p>
+      <p><strong>モジュール</strong>とは、Pythonファイル1つのことです。<code>import</code> で、他のファイルやライブラリの機能を借りてきます。この章でも <code>import csv</code>、<code>from collections import Counter</code>、<code>from pathlib import Path</code> のように使ってきました。たとえば標準ライブラリの <code>random</code> を借りれば、<code>random.randint(1, 6)</code> でサイコロが作れます。</p>
+      <p><strong>pip</strong> は、外部ライブラリを入れる道具です。入っていないライブラリを import すると <code>ModuleNotFoundError</code> になります。その多くは「入れた pip と、実行している python が別物」が原因なので、まず <code>python -m pip install ...</code> の形を試すのが安全です。</p>
+      <p><strong>with 文</strong>は、使い終わったら自動でファイルを閉じる書き方です。例外が起きても閉じられます。この章のファイル操作は、すべてこの形が基本でした。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">import random と書く</div><div class="arrow">↓</div>
+        <div class="node">モジュールが読み込まれる</div><div class="arrow">↓</div>
+        <div class="node">random.randint(1, 6) のように借りた機能を使う</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">import は「機能を借りてくる」合図です。借りたあとは、モジュール名に続けて機能の名前を書きます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行して、サイコロの目（1〜6のどれか）が出ることを確認しましょう。実行するたびに変わります。</p>
+      <p><strong>② 穴埋め：</strong><code>____ random</code> と <code>random.____(1, 6)</code> の2か所を埋めて、同じサイコロにしてみましょう。</p>
+      <p><strong>③ 自力：</strong>サイコロを2つ振って、合計を表示してみましょう。解答例ボタンでは、③の解答を表示します。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">import random
+
+print(random.randint(1, 6))  # サイコロ</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 「モジュール」とは？</p>
+        <div class="opts">
+          <button data-opt="0">Pythonファイル1つのこと</button><button data-opt="1">エラーメッセージのこと</button><button data-opt="2">フォルダのこと</button><button data-opt="3">文字コードのこと</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>import</code> の役割は？</p>
+        <div class="opts">
+          <button data-opt="0">ファイルを削除する</button><button data-opt="1">他のファイルやライブラリの機能を借りる</button><button data-opt="2">画面に表示する</button><button data-opt="3">ファイルを保存する</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 入っていないライブラリを import したときに出るエラーと、その対策として安全な形は？</p>
+        <div class="opts">
+          <button data-opt="0">ModuleNotFoundError。python -m pip install ... の形を試す</button><button data-opt="1">SyntaxError。記号を半角に直す</button><button data-opt="2">FileNotFoundError。現在地を確認する</button><button data-opt="3">KeyError。get() を使う</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. ファイルを <code>with</code> で開く利点は？</p>
+        <div class="opts">
+          <button data-opt="0">読み込みが速くなる</button><button data-opt="1">文字化けしなくなる</button><button data-opt="2">使い終わったら自動で閉じられ、例外が起きても閉じられる</button><button data-opt="3">ファイル名を省略できる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p>この章では <code>import</code> を「おまじない1行」として使ってきました。モジュールの仕組み（どこを探すのか、自作ファイルをどう分けるのか）は第8章で正式に学びます。pip で入れる外部ライブラリも、そこで扱います。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/modules.html" target="_blank" rel="noopener">モジュール（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/inputoutput.html" target="_blank" rel="noopener">入力と出力（ファイルの読み書き）（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#open" target="_blank" rel="noopener">組み込み関数 open()（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>7-7 ファイルとモジュール — import と pip（読むだけ版）</h2>
+    <p>モジュールとは Pythonファイル1つのことで、<code>import</code> で他のファイルやライブラリの機能を借ります。pip は外部ライブラリを入れる道具です。</p>
+    <p>ファイルは <code>with</code> で開くと、使い終わったら自動で閉じられ、例外が起きても閉じられます。モジュールと import の詳しい仕組みは、第8章で学びます。</p>
+    <p>パソコンでは、<code>import</code> で機能を借りてくる様子をステージで見たり、サイコロの練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'import random',
+  tokens: ["import", " ", "random"],
+  steps: [
+    { hl: [0], focus: "借りる合図", note: "import は「他のファイルやライブラリの機能を借ります」という合図です。" },
+    { hl: [2], focus: "モジュールの名前", note: "random は標準ライブラリのモジュールです。Pythonファイル1つが1モジュールです。" },
+    { hl: [0, 1, 2], focus: "借りた機能を使う", note: "借りたあとは random.randint(1, 6) のように、モジュール名に続けて機能の名前を書きます。", code: "print(random.randint(1, 6))", bubble: "サイコロの目" }
+  ],
+  quiz: [
+    { answer: 0, why: "Pythonファイル1つが1モジュールです。import で、その機能を借ります。" },
+    { answer: 1, why: "import は、他のファイルやライブラリの機能を借りてくるための命令です。" },
+    { answer: 0, why: "入っていないライブラリは ModuleNotFoundError になります。入れた pip と実行する python が別物、という食い違いが多いので、python -m pip install の形が安全です。" },
+    { answer: 2, why: "with で開くと、ブロックを抜けたときに自動で閉じられます。例外が起きたときも閉じられます。" }
+  ],
+  answerCode: 'import random\n\ndice1 = random.randint(1, 6)\ndice2 = random.randint(1, 6)\nprint(dice1, "+", dice2, "=", dice1 + dice2)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンは、だいなな章の締めくくりとして、言葉の復習です。モジュールとは、パイソンのファイル、ひとつのことです。インポートは、他のファイルや、ライブラリの機能を、借りてくる合図です。この章でも、集計や、ファイル探しのために、使ってきました。ピップは、外のライブラリを、入れる道具です。入っていないライブラリを借りようとすると、エラーになります。入れた道具と、実行しているパイソンが、別物になっていることが、多いので、注意してください。ファイルを開くときの、ウィズという書き方は、使い終わったら、自動で閉じる書き方です。例外が起きても、閉じられます。詳しい仕組みは、次の章で学びます。左のステージで、機能を借りてくる様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

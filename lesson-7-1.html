@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7-1 ファイルを読む・書く — open と with、文字コード | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第7章 ファイル ／ 7-1 ファイルを読む・書く — open と with、文字コード</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第7章の始まりです。プログラムが終わっても残るデータ——ファイル——を、Pythonから読み書きできるようになります。開き方の型は1つだけ：<code>with open(..., encoding="utf-8") as f:</code> です。<code>with</code> のブロックを抜ければ、処理中に例外が起きてもファイルは<strong>確実に閉じます</strong>。閉じたかどうかは <code>f.closed</code> が <code>True</code> になることで確かめられます。</p>
+      <p><code>with</code> や <code>close()</code> なしで <code>f.write()</code> を呼ぶと、正常終了しても<strong>書き込まれないことがあります</strong>——公式が警告している事故なので、最初から <code>with</code> を型にします。</p>
+      <p>読み方は3種あります。<code>f.read()</code> はファイル全体を1つの文字列で読みます（終端では <code>''</code>＝空文字列を返します）。<code>f.readline()</code> は1行だけ読み、戻り値には<strong>行末の <code>\n</code> が含まれます</strong>。終端では <code>''</code>、空行は <code>'\n'</code>——この区別がループの終了条件で生きてきます。<code>for line in f:</code> は1行ずつ読む方法で、大きなファイルでもメモリを食わない公式推奨の形です。なお各行に <code>\n</code> が残っているので、<code>print(line)</code> すると改行が二重になります（<code>print(line, end="")</code> で回避）。</p>
+      <p><code>f.write(s)</code> は文字列を書き、<strong>書き込んだ文字数</strong>を返します（<code>"こんにちは\nPython\n"</code> なら 13）。数値を書くときは先に <code>str()</code> で変換してください（<code>f.write(42)</code> は <code>TypeError</code>）。閉じたファイルを触ると <code>ValueError: I/O operation on closed file.</code> になります——<code>with</code> の外で <code>f</code> を触ったときの合図です。</p>
+      <p>モードは4種です。<code>'r'</code> は読み込み（既定）で、ファイルが無ければ <code>FileNotFoundError</code>。<code>'w'</code> は書き込みで、<strong>既存ファイルは開いた瞬間に切り詰められ、中身が空になります</strong>。<code>'a'</code> は末尾への追記（ログのように積み増す用途向き）。<code>'x'</code> は新規作成専用で、既に存在すれば <code>FileExistsError</code> になる安全装置です。</p>
+      <p>後半のテーマは<strong>文字コード</strong>です。ファイルの中身は<strong>バイト列</strong>で、文字として読むには「どの文字コードで書かれたか」という<strong>読み方（encoding）</strong>が必要です。読み方が食い違うと、たまたま解釈できれば文字化け（utf-8 の「こんにちは」を cp932 で読むと <code>'縺薙ｓ縺ｫ縺｡縺ｯ'</code>）、解釈できなければ <code>UnicodeDecodeError</code> になります。原因はどちらも同じ「読み方の食い違い」です。</p>
+      <p>⚠ 先回り1：<code>UnicodeDecodeError: 'cp932' codec can't decode...</code> の <code>'cp932'</code> は、<strong>「Pythonが使った読み方」であって、ファイルの正体ではありません</strong>。「ファイルが cp932 だ」という意味ではないのです。直し方は、ファイルの本当の文字コードで読むか、書き手側の encoding を合わせるか。予防策が <code>encoding="utf-8"</code> を常に書く型です。</p>
+      <p>⚠ 先回り2：Excelが出す UTF-8 の CSV などには、先頭に BOM という目印バイトが付くことがあります。<code>encoding="utf-8"</code> で読むと BOM が <code>\ufeff</code> という文字として先頭に残ってしまいます。対策は <code>encoding="utf-8-sig"</code>（読むときは BOM を除去します）。なお Python 3.15 では <code>open()</code> の既定エンコーディングが UTF-8 になりましたが、それ以前は環境依存（日本語 Windows では cp932 になることがあります）なので、このサイトでは 3.15 でも明示を「型」として教えます。</p>
+      <p>なお、このレッスンの本物の <code>open</code> を使うコードは、サイト内の実行環境では動きません。練習では「仮想ファイル」で同じ動きを体験し、本物のコードは自分のパソコンの実環境で試してください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">開く：with open(..., encoding="utf-8")</div><div class="arrow">↓</div>
+        <div class="node">処理：read() / write() など</div><div class="arrow">↓</div>
+        <div class="node">例外は起きた？（どちらでも次へ進む）</div><div class="arrow">↓</div>
+        <div class="node">閉じる：自動（f.closed が True）</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px"><code>with</code> の本質は、処理の途中で例外が起きても「閉じる」工程を飛ばさないことです。自分で <code>close()</code> を書かなくて済みます。開けなければ、その時点で <code>FileNotFoundError</code> などのエラーになります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p>サイト内の実行環境では本物のファイルに触れないため、練習は「ファイルの中身を表す文字列・行のリスト」を仮想ファイルとして使い、読み書きの考え方を体験します。改行の扱いや終端の感覚は本物とそろえてあります。本物の <code>open</code> を使うコードは、自分のパソコンの実環境で試してください。</p>
+      <p><strong>① 写経：</strong>下の欄のコードを実行して、仮想ファイルを1行ずつ読む動き（<code>for line in f</code> の体験）を確認しましょう。各行に <code>\n</code> が残っているので <code>end=""</code> にしています。</p>
+      <p><strong>② 穴埋め：</strong><code>readline()</code> の再現に挑戦しましょう。行のリスト <code>["こんにちは\n", "\n", "Python\n"]</code> と読み位置を使って、呼ぶたびに次の行を返す関数を作り、<code>repr()</code> で4回分の戻り値を確かめてください。終端で返すのは、空行の <code>'\n'</code> ではなく <code>''</code>（空文字列）です——この区別がこのレッスンの肝です。</p>
+      <p><strong>③ 自力：</strong><code>write()</code> の戻り値を確かめましょう。文字列を受け取り、ためておく場所（storage）に足して、書き込んだ文字数を返す関数を作り、<code>"こんにちは\nPython\n"</code> を書いて戻り値が <strong>13</strong> になることと、読み戻した内容が一致することを表示してください。</p>
+      <p>実環境で試すこと：本物では <code>with open("memo.txt", encoding="utf-8") as f:</code> の中で <code>for line in f: print(line, end="")</code> と書きます。書いたあとは、メモ帳ではなく Python の <code>read()</code> で読み戻して確かめるのが確実です。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false"># 仮想ファイル memo.txt の中身（行のリスト。各行に \n が残るのが本物と同じ）
+virtual_file = ["こんにちは\n", "Python\n"]
+
+for line in virtual_file:
+    print(line, end="")   # \n が残っているので end="" にする
+
+print("--- 行数:", len(virtual_file))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 公式例 <code>with open('workfile') as f: read_data = f.read()</code> のあと、<code>f.closed</code> はどうなりますか？</p>
+        <div class="opts">
+          <button data-opt="0"><code>False</code>（自分で <code>close()</code> するまで開いたまま）</button><button data-opt="1"><code>True</code>（with を抜けた時点で自動で閉じている）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>f.write("こんにちは\nPython\n")</code> の戻り値は？</p>
+        <div class="opts">
+          <button data-opt="0">バイト数なので 25</button><button data-opt="1"><code>None</code>（write は何も返さない）</button><button data-opt="2">13（書き込んだ文字数）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>UnicodeDecodeError: 'cp932' codec can't decode...</code> の <code>'cp932'</code> が意味するのは？</p>
+        <div class="opts">
+          <button data-opt="0">Python が使った読み方（ファイルの正体ではない）</button><button data-opt="1">ファイルが cp932 で書かれているという証明</button><button data-opt="2">ファイルが壊れているという印</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. モード <code>'w'</code> で既存ファイルを開くとき、正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0">最初に write した時点で中身が消える</button><button data-opt="1">開いた瞬間に切り詰められ、中身が空になる</button><button data-opt="2">末尾に追記される</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p>ファイルオブジェクトには、読み位置を扱う <code>f.tell()</code>（現在位置を返す）と <code>f.seek(offset, whence)</code>（位置を移す）もあります。ただしテキストモードでは「先頭からの相対シーク」だけが基本で、任意の位置への移動はバイナリモードの話になることが多いため、ここでは名前の紹介にとどめます。</p>
+      <p>また、<code>open()</code> の <code>newline</code> 引数は 7-3 の CSV で本格的に使います。次の 7-2 で学ぶ <code>pathlib.Path</code> には <code>Path("memo.txt").read_text(encoding="utf-8")</code> のように「パスから直接読む」書き方もあります。なお、バイナリモード（<code>'b'</code>）では <code>encoding</code> は指定できません——バイト列をそのまま扱うモードだからです。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/inputoutput.html" target="_blank" rel="noopener">入出力（ファイルの読み書き）（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#open" target="_blank" rel="noopener">組み込み関数 open()（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>7-1 ファイルを読む・書く — open と with、文字コード（読むだけ版）</h2>
+    <p>ファイルは、プログラムが終わっても残るデータです。開き方の型は <code>with open(..., encoding="utf-8") as f:</code> で、ブロックを抜ければ例外が起きても確実に閉じます。</p>
+    <p>読み方は、全体を読む <code>read()</code>、1行ずつ読む <code>readline()</code> と <code>for</code> の3種。行の戻り値には行末の改行が含まれ、読み終わりの合図は空文字列です。書き込みモード <code>'w'</code> は、開いた瞬間に中身が空になるので注意してください。</p>
+    <p>ファイルの中身はバイト列で、文字として読むには文字コード（読み方）が必要です。書き手と読み手で読み方が食い違うと、文字化けやエラーになります。だから開くときは読み方の指定をいつも書くのが型です。パソコンでは、仮想ファイルを使った練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'with open("memo.txt", encoding="utf-8") as f:',
+  tokens: ["with", " open", "(", '"memo.txt"', ",", " encoding", "=", '"utf-8"', ")", " as f", ":"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], focus: "開く", note: "with open(\"memo.txt\", encoding=\"utf-8\") as f でファイルが開きます。いま f.closed は False です。", code: 'with open("memo.txt", encoding="utf-8") as f:' },
+    { hl: [], focus: "読み込む", note: "f.read() で文字の列がファイルからプログラムへ流れ込みます：'こんにちは\\nPython\\n'。", code: "data = f.read()", bubble: "こんにちは" },
+    { hl: [], focus: "1行ずつ読む", note: "1行ずつなら readline()（改行を含む）や for line in f。終端は ''、空行は '\\n' です。", code: "line = f.readline()" },
+    { hl: [], focus: "書き込む", note: "f.write(\"こんにちは\\nPython\\n\") は、書き込んだ文字数 13 を返します。", code: 'n = f.write("こんにちは\\nPython\\n")', bubble: "13" },
+    { hl: [], focus: "自動で閉じる", note: "with を抜けると自動で閉じ、f.closed は True に。閉じたファイルを使うと ValueError になります。", code: "print(f.closed)", bubble: "True" },
+    { hl: [5, 6, 7], focus: "文字コードの対比", note: "文字コードの対比 — utf-8 の「こんにちは」を cp932 で読むと文字化け、解釈できない並びは UnicodeDecodeError になります。", code: 'open("memo.txt", encoding="cp932")', bubble: "縺薙ｓ縺ｫ縺｡縺ｯ" }
+  ],
+  quiz: [
+    { answer: 1, why: "with を抜けた時点で自動で閉じているので、f.closed は True です。" },
+    { answer: 2, why: "write() は書き込んだ「文字数」を返します。こんにちは（5）＋改行（1）＋Python（6）＋改行（1）で 13 です。" },
+    { answer: 0, why: "'cp932' は Python が使った読み方です。ファイルの正体や、壊れている印ではありません。" },
+    { answer: 1, why: "切り詰めは「書いたとき」ではなく「開いたとき」に起きます。末尾に足すのは 'a' モードです。" }
+  ],
+  answerCode: 'storage = ""\n\ndef virtual_write(text):\n    global storage\n    storage += text\n    return len(text)\n\nn = virtual_write("こんにちは\\nPython\\n")\nprint("書き込んだ文字数:", n)\nprint("読み戻し:", repr(storage))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "ファイルは、プログラムが終わっても残るデータです。このレッスンでは、ファイルを開いて、読んで、書いて、閉じる、という一連の流れを学びます。決まった書き方で開くと、ブロックを抜けた時点で、ファイルは自動で閉じます。途中でエラーが起きても、閉じ忘れることはありません。読み方には、全体をまとめて読む方法と、いち行ずつ読む方法があります。いち行ずつ読むときは、行の終わりの改行が残っていること、そして、読み終わりの合図が、空の文字列であることに注意します。書き込む命令は、書き込んだ文字の数を返します。モードにも注意が必要です。書き込みモードで開くと、開いた瞬間に、中身が空になってしまいます。そして、日本語のファイルを扱うときに必ず出会うのが、文字コードです。ファイルの中身は、文字を数字で表した並びで、読むときの約束が、書き手と読み手で食い違うと、文字化けしたり、エラーになったりします。だから、開くときは、読み方の指定を、いつも書くのが決まりです。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

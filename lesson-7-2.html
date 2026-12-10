@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7-2 パスとカレントディレクトリ | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第7章 ファイル ／ 7-2 パスとカレントディレクトリ</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>7-1 で <code>open</code> できるようになると、次に必ず出会うのが <code>FileNotFoundError</code> です。「ファイルは確かにあるのに、見つからないと言われる」——その最大の原因は、<strong>相対パスは「スクリプトのある場所」ではなく「実行した場所（カレントディレクトリ）」からの相対</strong>だという誤解です。</p>
+      <p>現在地は <code>os.getcwd()</code> / <code>Path.cwd()</code> で確認できます。前者は文字列、後者は <code>Path</code> で返すだけで、指す場所は同じです。返るのは「スクリプトのある場所」ではなく<strong>実行した場所</strong>で、エディタの実行ボタンとターミナルで違うことがあります。「昨日は動いたのに今日は見つからない」の多くは、実行した場所が変わったことが原因です。</p>
+      <p>パスの組み立てには、現代の標準である <code>pathlib.Path</code> を使います。<code>Path("data") / "scores.csv"</code> の <code>/</code> は、<strong>割り算ではなく「パスをつなぐ」演算子</strong>で、区切りを自動で入れてくれます。対して文字列を <code>+</code> でつなぐと区切りが抜け、<code>"data" + "scores.csv"</code> → <code>'datascores.csv'</code> という別物の名前になってしまいます。</p>
+      <p><code>Path</code> は部品にも分解できます。対象が <code>Path("data") / "scores.csv"</code> なら、<code>parent</code> は <code>Path('data')</code>、<code>name</code> は <code>'scores.csv'</code>、<code>stem</code> は <code>'scores'</code>、<code>suffix</code> は <code>'.csv'</code> です。<code>stem</code> は「最後の拡張子だけを除いた部分」で、<code>grail.tar.gz</code> なら <code>stem</code> は <code>'grail.tar'</code>、<code>suffix</code> は <code>'.gz'</code>、<code>parent</code> はその上のフォルダになります。</p>
+      <p><code>q.resolve()</code> はパスを絶対パス化し、<code>..</code> の解消などを行います。ただし<strong>存在しないパスでも動く</strong>ので、「絶対パス化＝存在確認」ではありません。存在確認は <code>q.exists()</code> で別に行います。また <code>Path("/a/b/c/d").relative_to("/a/b")</code> は <code>Path('c/d')</code> を返しますが、範囲外（<code>Path("/a/b").relative_to("/x")</code>）では <code>ValueError</code> になります。</p>
+      <p>Windows のパス区切り <code>\</code> は、文字列のエスケープ（<code>\n</code> は改行、<code>\t</code> はタブ）と衝突します。<code>"C:\new\test.txt"</code> は中身が化けてしまうのです。解決策は raw 文字列 <code>r"C:\new\test.txt"</code> と、pathlib の <code>/</code>（Windows でも受け付けます）。このサイトの標準は後者です：<code>Path</code> を使えば、区切り文字を意識しなくて済みます。</p>
+      <p>⚠ 先回り：<code>FileNotFoundError</code> の原因はほぼ3択——(1) 現在地が違う、(2) 親フォルダが無い、(3) ファイル名・拡張子の綴り違い（Windows の拡張子非表示で <code>data.csv.txt</code> になっている事故を含む）——です。親フォルダが無くても、ファイルが無くても、同じ <code>FileNotFoundError</code> になるのが厄介なところで、切り分けはフローチャートの順番に固定します。</p>
+      <p>なお <code>from pathlib import Path</code> のような <code>import</code> 行は、この章では「道具を取り寄せるおまじない1行」として使います。意味の詳細は第8章で本格的に扱います。また pathlib を使うコードはサイト内の実行環境では動かない可能性があるため、練習ではパスを文字列として計算し、本体は自分のパソコンの実環境で試してください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">FileNotFoundError が出た</div><div class="arrow">↓</div>
+        <div class="node">① 現在地を確認する（print(os.getcwd()) / Path.cwd()）</div><div class="arrow">↓</div>
+        <div class="node">② 絶対パスに直して見る（print(target.resolve())）</div><div class="arrow">↓</div>
+        <div class="node">③ 親フォルダはある？（target.parent.exists()）— 無ければフォルダ自体が無い／場所違い</div><div class="arrow">↓</div>
+        <div class="node">④ 拡張子・名前は合っている？（同階層の一覧と見比べる）— 違えば綴り違い</div><div class="arrow">↓</div>
+        <div class="node">パスは正しい：中身の問題へ進む</div>
+      </div>
+      <p style="margin-top:12px">切り分けはこの順番に固定します。あちこちを闇雲に直すより、現在地→絶対パス化→親フォルダ→拡張子、と順に確かめるほうが早く原因に届きます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p>サイト内の実行環境では、パスを「文字列」として計算することで、<code>Path</code> の部品（<code>parent</code> / <code>name</code> / <code>stem</code> / <code>suffix</code>）と絶対パス化の感覚を体験します。pathlib 本体を使うコードは、自分のパソコンの実環境で試してください。</p>
+      <p><strong>① 写経：</strong>下の欄のコードを実行して、パス文字列を部品に分解する動き（<code>stem</code> / <code>suffix</code> の体験）を確認しましょう。<code>suffix</code> は「最後の <code>.</code> 以降」、<code>stem</code> は「それを除いた残り」です。</p>
+      <p><strong>② 穴埋め：</strong>相対パスを絶対パスに直す（<code>resolve()</code> の体験）課題です。現在地（仮想）<code>/home/user/project</code> と相対パス <code>data/scores.csv</code> を、区切り <code>/</code> を入れてつなぎ、<code>/home/user/project/data/scores.csv</code> と表示してみましょう。区切りを空にすると <code>datascores.csv</code> 型の事故が再現できます。</p>
+      <p><strong>③ 自力：</strong>切り分け手順をプログラムにしましょう。仮想のファイル一覧 <code>["memo.txt", "scores.CSV", "data.csv.txt"]</code> を使って、① 現在地の表示、② 絶対パスの表示、④ <code>scores.csv</code> が一覧にあるかの確認、を順に表示してください。一覧に無く、よく見ると <code>scores.CSV</code>（大文字）がある——という綴り違いを発見できれば成功です。</p>
+      <p>実環境で試すこと：本物では <code>print(Path.cwd())</code> で現在地を表示し、<code>(Path("data") / "scores.csv").resolve()</code> と <code>.exists()</code> を並べて、「絶対パス化は存在確認ではない」ことを確かめてください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">name = "grail.tar.gz"
+
+# suffix は「最後の . 以降」、stem は「それを除いた残り」
+dot = name.rfind(".")
+suffix = name[dot:]
+stem = name[:dot]
+
+print("name:", name)
+print("stem:", stem)      # grail.tar のはず
+print("suffix:", suffix)  # .gz のはず</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 相対パス <code>"data/scores.csv"</code> は、何を基準に解決されますか？</p>
+        <div class="opts">
+          <button data-opt="0">スクリプトファイルのある場所</button><button data-opt="1">実行した場所（カレントディレクトリ）</button><button data-opt="2">Python をインストールした場所</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>Path("data") / "scores.csv"</code> の <code>/</code> は何ですか？</p>
+        <div class="opts">
+          <button data-opt="0">割り算（パスを割る）</button><button data-opt="1">コメントの開始</button><button data-opt="2">パスをつなぐ演算子（区切りを自動で入れる）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>q.resolve()</code> が成功したら、ファイルは存在しますか？</p>
+        <div class="opts">
+          <button data-opt="0">分からない。resolve() は存在しないパスでも動くので、確認は exists() で行う</button><button data-opt="1">はい。絶対パス化できた時点で存在が保証される</button><button data-opt="2">resolve() は存在しないパスでは必ずエラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>Path("/a/b").relative_to("/x")</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0"><code>Path('../a/b')</code> のような相対パスが返る</button><button data-opt="1"><code>ValueError</code>（範囲外だから）</button><button data-opt="2">空のパスが返る</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p>範囲内かどうかを「例外ではなく <code>True</code> / <code>False</code> で知りたい」ときは <code>is_relative_to()</code>（Python 3.9 で追加）を使います。<code>relative_to</code> が「取り出せなければ <code>ValueError</code>」なのに対し、こちらは判定用です。</p>
+      <p>また、右側に絶対パスを置くと左側は無視されます（<code>Path('/etc') / '/an_absolute_path'</code> → <code>/an_absolute_path</code>）し、<code>PurePath('foo/../bar')</code> の <code>'..'</code> は自動では簡略化されません（シンボリックリンクのため）。そして <code>Path</code> は読み書きもできます：<code>Path("memo.txt").read_text(encoding="utf-8")</code> や <code>with Path("memo.txt").open(encoding="utf-8") as f:</code> は、7-1 の <code>open()</code> と同じファイルオブジェクトを扱います。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/pathlib.html" target="_blank" rel="noopener">pathlib（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/os.html#os.getcwd" target="_blank" rel="noopener">os.getcwd（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>7-2 パスとカレントディレクトリ（読むだけ版）</h2>
+    <p>「ファイルがあるのに見つからない」の最大の原因は、相対パスの基準の誤解です。相対パスは、スクリプトのある場所ではなく、実行した場所（カレントディレクトリ）からの相対です。現在地は <code>Path.cwd()</code> などで確認できます。</p>
+    <p>パスの組み立ては <code>Path("data") / "scores.csv"</code> のように <code>/</code> でつなぐのが型で、区切りが自動で入ります。文字列を <code>+</code> でつなぐと区切りが抜けて別物の名前になります。</p>
+    <p>絶対パスに直す <code>resolve()</code> は存在確認ではありません。あるかどうかは <code>exists()</code> で確かめます。見つからないときは、現在地→絶対パス化→親フォルダ→拡張子・名前、の順に切り分けます。パソコンでは、パスを文字列で計算する練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'p = Path("data") / "scores.csv"',
+  tokens: ["p", " = ", "Path", "(", '"data"', ")", " / ", '"scores.csv"'],
+  steps: [
+    { hl: [], focus: "階層地図と現在地", note: "フォルダの階層地図です。「今いる場所（カレントディレクトリ）」は /home/user/project にあります。", code: "print(Path.cwd())", bubble: "/home/user/project" },
+    { hl: [6], focus: "相対パスをたどる", note: "相対パス data/scores.csv を、今いる場所からたどります：data フォルダへ降りて scores.csv に到着しました。", code: 'Path("data") / "scores.csv"' },
+    { hl: [], focus: "現在地が違うと届かない", note: "実行した場所が /home/user に変わると、同じ相対パスでも data が見つからず FileNotFoundError になります。", code: 'open("data/scores.csv")', bubble: "FileNotFoundError" },
+    { hl: [], focus: "絶対パスに直す", note: "resolve() で絶対パスに直すと「どこを見に行ったか」が見えます：/home/user/data/scores.csv（存在確認ではありません）。", code: "target.resolve()", bubble: "/home/user/data/scores.csv" },
+    { hl: [4, 7], focus: "パスの部品", note: "パスの部品 — parent＝data、name＝scores.csv、stem＝scores、suffix＝.csv。grail.tar.gz なら stem は grail.tar です。", code: "print(p.stem, p.suffix)", bubble: "scores .csv" },
+    { hl: [6], focus: "まとめ", note: "まとめ — 相対パスは「実行した場所」からの相対。組み立ては Path の / で、現在地は Path.cwd() で確認します。", code: "print(Path.cwd())" }
+  ],
+  quiz: [
+    { answer: 1, why: "相対パスは、実行した場所（カレントディレクトリ）を基準に解決されます。スクリプトの保存場所は関係ありません。" },
+    { answer: 2, why: "/ は割り算ではなく、パスをつなぐ演算子です。区切りを自動で入れてくれます。" },
+    { answer: 0, why: "resolve() は存在しないパスでも動きます（絶対パス化は住所の正式表記であって、存在確認ではありません）。確認は exists() で行います。" },
+    { answer: 1, why: "基準の範囲外のパスは取り出せないので、ValueError になります。" }
+  ],
+  answerCode: 'files = ["memo.txt", "scores.CSV", "data.csv.txt"]\ntarget_name = "scores.csv"\ncwd = "/home/user/project"\nprint("現在地:", cwd)\nprint("絶対パス:", cwd + "/data/" + target_name)\nif target_name in files:\n    print("見つかりました")\nelse:\n    print("一覧にありません。一覧:", files)\n    print("→ scores.CSV（大文字）という綴り違いがあります")',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "ファイルがあるのに、見つからない、と言われる。その最大の原因は、相対パスの数え始めの誤解です。相対パスは、スクリプトのある場所からではなく、実行した場所から数えます。実行した場所のことを、カレントディレクトリ、つまり現在地と呼びます。現在地は、専用の命令でいつでも確認できます。パスの組み立てには、パス専用の道具を使います。スラッシュでつなぐと、区切りが自動で入ります。文字列をそのまま足し算でつなぐと、区切りが抜けて、別物の名前になってしまうので注意してください。パスは、部品に分解もできます。親フォルダ、名前、拡張子を除いた部分、拡張子、といった部品です。絶対パスに直す操作は、住所を正式な表記に直すようなもので、ファイルが存在するかどうかまでは教えてくれません。存在の確認は、別の命令で行います。見つからないときは、現在地、絶対パス、親フォルダ、名前の綴り、の順に確かめるのが、切り分けの決まった手順です。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

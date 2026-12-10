@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7-4 テキストファイルの実務パターン — ログ集計 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第7章 ファイル ／ 7-4 テキストファイルの実務パターン — ログ集計</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>7-1〜7-3 では「1つのファイルを開く・読む・書く」を学びました。このレッスンは、その次に来る「<strong>読んだ中身を数えて役立てる</strong>」ための実務パターンです。題材は、6-5 で「記録する側」を学んだログの、「読んで集計する側」です。</p>
+      <p>中心は3点セットです。① <code>for line in f</code> で1行ずつ読む（ファイル全体を一度に抱え込まない、公式が推す読み方）。② <code>strip()</code> で前後の空白と改行を取り、<code>split()</code> で行を部品に分ける。③ 辞書と <code>Counter</code> で数える。</p>
+      <p>ログの1行 <code>2026-12-07 10:15:23 GET /index.html 200</code> は、<code>split()</code> すると <code>['2026-12-07', '10:15:23', 'GET', '/index.html', '200']</code> になります。ステータスは5番目の部品 <code>parts[4]</code>、パスは4番目の部品 <code>parts[3]</code> です。<code>Counter</code> は「数える」専用の辞書の仲間で、まだ無いキーに <code>+= 1</code> しても <code>KeyError</code> になりません。辞書で書くなら <code>counts[key] = counts.get(key, 0) + 1</code> が同じ働きをします。</p>
+      <p>⚠ 先回り：① 空行を <code>split()</code> すると結果は <code>[]</code> で、そのまま <code>parts[4]</code> を読むと <code>IndexError</code> になります。<code>if not line.strip(): continue</code> を分解の前に置くのが定型です。② <code>for line in f</code> で届く行には行末の <code>\n</code> が残っているので、<code>'200\n' == '200'</code> は <code>False</code> です。比べるときは <code>strip()</code> が要ります。③ <code>read()</code> の2回目は <code>''</code> になります（読み取り位置は戻りません）。④ cp932 で書かれたログを <code>encoding="utf-8"</code> で読むと <code>UnicodeDecodeError</code> になります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">for line in f で1行読む</div><div class="arrow">↓</div>
+        <div class="node">line.strip() が空？（空行の判定）</div><div class="arrow">↓</div>
+        <div class="node">空なら continue で飛ばす／空でなければ parts = line.split() で分解</div><div class="arrow">↓</div>
+        <div class="node">status[parts[4]] と paths[parts[3]] を数える</div><div class="arrow">↓</div>
+        <div class="node">次の行へ（最後の行まで繰り返す）</div><div class="arrow">↓</div>
+        <div class="node">おわり（集計結果を表示）</div>
+      </div>
+      <p style="margin-top:12px">1行が集計表の数字になるまでの流れです。ポイントは「分解する前に、空行を弾く」順番です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p>サイト内の実行環境では実ファイルに触れないため、ここではログ全体を文字列として用意し、<code>splitlines()</code> で行に分けて集計します。<code>for line in f</code> と同じ集計ロジックがそのまま動きます。本物のファイルで試すときは、<code>log_text.splitlines()</code> の代わりに <code>with open("access.log", encoding="utf-8") as f:</code> ＋ <code>for line in f:</code> と書きます（集計部分は1文字も変わりません）。本物のファイルを使う練習は、自分のパソコンの Python で試すのがおすすめです。</p>
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行して、8行のログ（空行1行を含む）が集計されることを確認しましょう。「有効な行: 7」「ステータス別: {'200': 5, '404': 1, '500': 1}」「一番多いパス: [('/index.html', 3)]」と出れば成功です。</p>
+      <p><strong>② 穴埋め：</strong><code>Counter</code> を使わず、辞書と <code>get</code> で数える書き方に変えてみましょう。<code>if not line.____():</code>、<code>parts = line.____()</code>、<code>counts[key] = counts.____(key, 0) + 1</code> の3か所を埋めると、「{'200': 2, '404': 1, '500': 1}」と出ます。</p>
+      <p><strong>③ 自力：</strong>別の日のログについて、パス別に数え、<code>most_common(1)</code> で一番多いパスと件数を表示してみましょう。空行を飛ばす処理も忘れずに。「[('/products.html', 3)]」が答えです。解答例ボタンでは、この③の解答を表示します。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">from collections import Counter
+
+log_text = """2026-12-07 10:15:23 GET /index.html 200
+2026-12-07 10:16:01 GET /style.css 200
+2026-12-07 10:17:44 GET /index.html 200
+2026-12-07 10:18:02 GET /old.html 404
+2026-12-07 10:19:37 POST /login 200
+2026-12-07 10:20:15 GET /index.html 200
+2026-12-07 10:21:50 GET /admin 500"""
+
+status = Counter()
+paths = Counter()
+total = 0
+for line in log_text.splitlines():
+    if not line.strip():
+        continue
+    parts = line.split()
+    total += 1
+    status[parts[4]] += 1
+    paths[parts[3]] += 1
+print("有効な行:", total)
+print("ステータス別:", dict(status))
+print("一番多いパス:", paths.most_common(1))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 大きいログファイルを読むとき、公式が推す読み方は？</p>
+        <div class="opts">
+          <button data-opt="0">read() で全部を一度に読む</button><button data-opt="1">for line in f で1行ずつ読む（メモリ効率が良い）</button><button data-opt="2">readlines() で全行をリストにする</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 空行をそのまま <code>split()</code> するとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">[] になり、parts[4] で IndexError になる</button><button data-opt="1">空行は自動で読み飛ばされる</button><button data-opt="2">[''] になり、問題なく進む</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>'200\n' == '200'</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">True（改行は無視される）</button><button data-opt="1">False（行末の \n が残っている。strip() が要る）</button><button data-opt="2">TypeError になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>Counter</code> にまだ無いキーを読むとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">KeyError になる</button><button data-opt="1">0 が返る（数えるための辞書だから）</button><button data-opt="2">None が返る</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>seek / tell と read(size)。</strong>読み取り位置は <code>f.tell()</code> で分かり、<code>f.seek(0)</code> で先頭に戻せます。ただしテキストモードの seek は「tell() の戻り値か 0」だけが有効という公式の注意があります。もう一度読み直すだけなら、開き直す方が単純で安全です。<code>f.read(10)</code> のように文字数を指定すると、少しずつ読めます。大きなファイルを塊で処理する実務の入口です。</p>
+      <p><strong>splitlines() と split("\n") の違い。</strong><code>"a\nb\n".splitlines()</code> は <code>['a', 'b']</code>、<code>"a\nb\n".split("\n")</code> は <code>['a', 'b', '']</code>（末尾に空要素）になります。行数を数えるときに1つずれる罠なので、行の分割は <code>splitlines()</code> が無難です。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/inputoutput.html" target="_blank" rel="noopener">入力と出力（ファイルオブジェクトのメソッド）（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#open" target="_blank" rel="noopener">組み込み関数 open()（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/collections.html#collections.Counter" target="_blank" rel="noopener">collections.Counter（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>7-4 テキストファイルの実務パターン — ログ集計（読むだけ版）</h2>
+    <p>ファイルは「読んで終わり」ではなく、「数えて・集めて・比べる」材料です。ログ集計の型は、<code>for line in f</code> で1行ずつ読み、空行を弾き、<code>split()</code> で分解して、<code>Counter</code> で数える、という流れです。</p>
+    <p>空行を分解すると <code>IndexError</code> になるので、分解の前に <code>if not line.strip(): continue</code> を置きます。行末には改行が残っているので、比べるときは <code>strip()</code> が要ります。</p>
+    <p>パソコンでは、ログの行が1行ずつ流れて集計表の数字が増えていく動きを見ながら、文字列としてのログ行を集計する練習ができます。本物のファイルでの集計は、自分のパソコンの Python で試せます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'parts = line.split()',
+  tokens: ["parts", " = ", "line", ".", "split", "(", ")"],
+  steps: [
+    { hl: [2], focus: "1行が届く", note: "for line in f で、ログの行が1行ずつ届きます。行末には改行が残っています。", code: "for line in f:" },
+    { hl: [2], focus: "空行の判定", note: "まず strip() して、空行なら continue で飛ばします。分解より先に弾くのが定型です。", code: "if not line.strip(): continue" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "部品に分解", note: "split() で空白区切りの部品に分けます。ステータスは5番目、パスは4番目の部品です。", code: "parts = line.split()" },
+    { hl: [4, 5], focus: "数える", note: "Counter に足し込みます。まだ無いキーでも KeyError にならず、0から数え始めます。", code: "status[parts[4]] += 1" },
+    { hl: [0], focus: "集計結果", note: "全行を処理すると、有効な行7行、ステータス別は 200が5件・404が1件・500が1件になりました。", code: "print(paths.most_common(1))", bubble: "[('/index.html', 3)]" }
+  ],
+  quiz: [
+    { answer: 1, why: "for line in f は、ファイル全体を抱え込まず1行ずつ読める、公式が推す読み方です。" },
+    { answer: 0, why: "空行を split() すると [] になり、parts[4] を読むと IndexError になります。先に strip() で判定して飛ばします。" },
+    { answer: 1, why: "行末の改行が残っているので False になります。比べる前に strip() で取ります。" },
+    { answer: 1, why: "Counter は数えるための辞書なので、無いキーを読むと 0 が返ります。だから += 1 がそのまま使えます。" }
+  ],
+  answerCode: 'from collections import Counter\n\nlog_text = """2026-12-08 09:01:11 GET /products.html 200\n2026-12-08 09:02:03 GET /index.html 200\n2026-12-08 09:03:45 GET /products.html 200\n2026-12-08 09:04:12 GET /index.html 200\n2026-12-08 09:05:56 GET /products.html 200"""\n\npaths = Counter()\nfor line in log_text.splitlines():\n    if not line.strip():\n        continue\n    parts = line.split()\n    paths[parts[3]] += 1\nprint(paths.most_common(1))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンは、読んだ中身を、数えて役立てるための、実務パターンです。題材は、ログを、読んで集計する側です。中心は、みっつのセットです。まず、ファイルを、いち行ずつ読みます。全体を、一度に抱え込まない読み方です。次に、行の前後の空白と、改行を取り除き、行を部品に分けます。そして、数える専用の道具で、数えます。ログのいち行は、日付、時刻、メソッド、パス、ステータスという、部品に分かれます。ステータスは、ご番目の部品、パスは、よん番目の部品です。注意点が、あります。空行を、そのまま分解すると、エラーになります。分解の前に、空行を飛ばすのが、定型です。また、届いた行には、行末の改行が、残っています。比べるときは、取り除いてください。左のステージで、行が流れて、数字が増えていく様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

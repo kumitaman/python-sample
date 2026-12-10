@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>よくあるエラー集 — 第7章の逆引き表 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第7章 ファイル ／ よくあるエラー集</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第7章で出会うエラーと「エラーにならない誤動作」を1つの表に集約しました。症状が出たら、まずメッセージの<strong>最終行</strong>をこの表で引き、「意味」と「直し方」を確認してください。どの症状も、第7章のどこかのレッスンで一度は扱ったものばかりです。</p>
+      <table style="border-collapse:collapse;width:100%;font-size:14px">
+        <tr>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">症状・エラーメッセージ</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">意味（何が起きたか）</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">直し方</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">該当レッスン</th>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>FileNotFoundError: [Errno 2] No such file or directory: 'access.log'</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">ファイル名の綴り違いか、現在地（カレントディレクトリ）の違い</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">7-2 の切り分けフローで「名前」と「現在地」を順に確認する</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">7-4 ログ集計</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>UnicodeDecodeError: 'utf-8' codec can't decode byte 0x82</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">cp932 で書かれたファイルを <code>encoding="utf-8"</code> で読んだ</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>encoding="cp932"</code> で読む。BOM 付きなら <code>"utf-8-sig"</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">7-4 ログ集計</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>ValueError: I/O operation on closed file.</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">閉じたファイルを読もうとした。<code>with</code> の外で読んでいる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">読み書きは <code>with</code> ブロックの中で完結させる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">7-4 ログ集計</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>IndexError: list index out of range</code>（空行の集計で）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">空行を <code>split()</code> すると <code>[]</code> になる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">先に <code>strip()</code> して、空なら <code>continue</code> で飛ばす</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">7-4 ログ集計</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>'200\n' == '200'</code> が <code>False</code> になる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">行末の <code>\n</code> が残っている</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">比べる前に <code>strip()</code> で取る</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">7-4 ログ集計</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>read()</code> を2回呼んだら2回目が <code>''</code> になった</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">読み取り位置は進んだまま戻らない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">もう一度読むには開き直すか <code>seek(0)</code> を使う</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">7-4 ログ集計</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>'w'</code> で開いたら古い中身が消えた</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>'w'</code> は開いた瞬間に切り詰める</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">足したいときは <code>'a'</code>（追記）を使う</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">7-4 ログ集計</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>glob("*.log")</code> がサブフォルダのファイルを見つけない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>*</code> は1つの要素にしかマッチしない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">再帰は <code>"**/*.log"</code> か <code>rglob()</code> を使う</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">7-5 glob</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">glob の結果の順番が実行のたびに変わる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">glob の順序は不定（公式の注釈）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>sorted()</code> で並べてから回す</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">7-5 glob</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">行数が1つ多く数えられた</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>"a\nb\n".split("\n")</code> は <code>['a', 'b', '']</code>（末尾に空要素）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">行の分割は <code>splitlines()</code> を使う</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">7-4 ログ集計</td>
+        </tr>
+      </table>
+      <p>表にないエラーに出会ったら、基本手順（最終行 → 行番号 → 該当行を読む）で読み解くのが基本です。</p>
+      <p>⚠ 先回り：ファイルのエラーは「ファイルそのものが悪い」とは限りません。名前・現在地・文字コード・開き方——この4つの食い違いが大半です。左のステージでは、代表的な <code>FileNotFoundError</code> の出方と、メッセージの読み方を見せます。本物のファイルで試すときは、自分のパソコンの Python で確認してください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① エラーを体験：</strong>下の欄のコードをそのまま実行して、どんなエラーが出るか確認しましょう。ログの中に空行が1行混ざっていて、最終行に何と書かれているかを読むのがポイントです（サイト内では、ログの中身を文字列で用意しています）。</p>
+      <p><strong>② 直してみる：</strong>エラーの原因は、空行を <code>split()</code> すると <code>[]</code> になり、<code>parts[4]</code> が読めないことです。分解の前に <code>if not line.strip(): continue</code> を入れて、「{'200': 2, '404': 1}」と表示できるよう直しましょう。</p>
+      <p><strong>③ 自力：</strong>今度はパス別に数える形に書き換えて、「{'/index.html': 2, '/old.html': 1}」と表示してみましょう。解答例ボタンでは、②の直した形を表示します。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">from collections import Counter
+
+log_text = """2026-12-07 10:15:23 GET /index.html 200
+
+2026-12-07 10:18:02 GET /old.html 404
+2026-12-07 10:20:15 GET /index.html 200"""
+
+status = Counter()
+for line in log_text.splitlines():
+    parts = line.split()
+    status[parts[4]] += 1
+print(dict(status))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>FileNotFoundError: No such file or directory: 'access.log'</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">ファイル名の綴り違いか、現在地（カレントディレクトリ）の違い</button><button data-opt="1">文字コードの違い</button><button data-opt="2">0 で割ったから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>UnicodeDecodeError: 'utf-8' codec can't decode byte 0x82</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">閉じたファイルを読み直したから</button><button data-opt="1">cp932 で書かれたファイルを encoding="utf-8" で読んだから</button><button data-opt="2">空行を分解したから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>ValueError: I/O operation on closed file.</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">'w' で開いて中身が消えたから</button><button data-opt="1">glob の順序が不定だから</button><button data-opt="2">閉じたファイルを読もうとした（with の外で読んでいる）から</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>glob("*.log")</code> でサブフォルダのファイルが見つかりません。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">* は1つの要素にしかマッチしないから</button><button data-opt="1">ファイルが壊れているから</button><button data-opt="2">sorted() をしていないから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>トレースバックの読み方。</strong>エラーが出ると、Pythonは「トレースバック」という記録を表示します。読む順番は、まず<strong>最終行</strong>です。そこにエラーの名前（<code>FileNotFoundError</code> など）と理由が書かれています。次に、その少し上にある<strong>行番号</strong>を確認し、自分のコードのその行を読むと、原因の箇所が分かります。上から全部を読む必要はありません。</p>
+      <p>たとえば左のステージの例では、最終行が <code>FileNotFoundError: [Errno 2] No such file or directory: 'access.log'</code> です。「その名前のファイルが、探した場所に無い」という意味で、ファイル名の綴り違いか、現在地（カレントディレクトリ）の違いが原因だと分かります。直し方は、7-2 の切り分けフローで「名前」と「現在地」を順に確認することです。</p>
+      <p>公式ドキュメント: <a href="https://docs.python.org/ja/3/library/exceptions.html" target="_blank" rel="noopener">組み込み例外（Python公式ドキュメント）</a> — エラーの名前ごとの意味を引けます。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/errors.html" target="_blank" rel="noopener">エラーと例外（Python公式ドキュメント）</a> — トレースバックの読み方の公式解説です。</p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>よくあるエラー集 — 第7章の逆引き表（読むだけ版）</h2>
+    <p>第7章で出会うエラーと誤動作を集めた逆引き表です。エラーが出たら、まずメッセージの最終行を見て、エラーの名前を表で引いてください。</p>
+    <p>ファイルが見つからないときは名前か現在地の違い、読み取りの失敗は文字コードの違い、閉じたファイルを読むと値のエラー、空行の分解はインデックスのエラーになります。パターンで探して見つからないときは、探す範囲の指定を疑います。</p>
+    <p>直し方の代表例は、名前と現在地を確認すること、文字コードをファイルに合わせること、読み書きは with の中で完結させること、空行は先に飛ばすことです。パソコンでは、エラーが出る様子をステージで見たり、エラーになるコードを直す練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'open("access.log", encoding="utf-8")',
+  tokens: ["open", "(", '"', "access.log", '"', ", ", "encoding", "=", '"utf-8"', ")"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], focus: "プログラム全体", note: "access.log を開こうとするプログラムです。ファイル名も文字コードも、書き方自体は正しく見えます。", code: 'open("access.log", encoding="utf-8")' },
+    { hl: [2, 3, 4], focus: "探す名前", note: "Pythonは、現在地（カレントディレクトリ）の中から access.log という名前のファイルを探します。", code: 'open("access.log", encoding="utf-8")' },
+    { hl: [3], focus: "見つからない", note: "現在地にその名前のファイルが無い（または綴りが違う）と、開くことができません。", code: 'open("access.log", encoding="utf-8")' },
+    { hl: [0], focus: "エラー発生", note: "FileNotFoundError が発生し、プログラムはここで止まります。画面にはエラーメッセージ（トレースバック）が出ます。", code: 'open("access.log", encoding="utf-8")', bubble: "FileNotFoundError" },
+    { hl: [0], focus: "最終行から読む", note: "最終行には「その名前のファイルが無い」と書かれています。直し方は、ファイル名の綴りと現在地を順に確認することです。ファイルが別のフォルダにあるなら、パスを含めて書きます。", code: 'open("logs/access.log", encoding="utf-8")', bubble: "開けた" }
+  ],
+  quiz: [
+    { answer: 0, why: "FileNotFoundError の大半は、ファイル名の綴り違いか、現在地（カレントディレクトリ）の違いです。7-2 の切り分けフローで順に確認します。" },
+    { answer: 1, why: "読み方の食い違いが原因です。cp932 で書かれたファイルは encoding=\"cp932\" で読みます。BOM 付きなら \"utf-8-sig\" です。" },
+    { answer: 2, why: "with を抜けるとファイルは閉じられます。読み書きは with ブロックの中で完結させます。" },
+    { answer: 0, why: "* はフォルダ区切りを越えません。再帰で探すには \"**/*.log\" か rglob() を使います。" }
+  ],
+  answerCode: 'from collections import Counter\n\nlog_text = """2026-12-07 10:15:23 GET /index.html 200\n\n2026-12-07 10:18:02 GET /old.html 404\n2026-12-07 10:20:15 GET /index.html 200"""\n\nstatus = Counter()\nfor line in log_text.splitlines():\n    if not line.strip():\n        continue\n    parts = line.split()\n    status[parts[4]] += 1\nprint(dict(status))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このページは、だいなな章で出会うエラーと、誤動作を集めた、逆引き表です。症状が出たら、まず、メッセージの、最後の行を見てください。そこに、エラーの名前と、理由が書かれています。ファイルが見つからないときは、名前の綴り違いか、今いる場所の違いが、原因です。読み取りに失敗したときは、文字の読み方の、食い違いを疑ってください。閉じたファイルを読み直すと、値のエラーになります。読み書きは、自動で閉じる書き方の、中で完結させます。空行を分解すると、部品が無くなって、エラーになります。先に、空行を飛ばしてください。探す範囲のパターンが狭いと、サブフォルダの中は、見つかりません。エラーは、失敗ではなく、パイソンからの返事です。左のステージで、エラーが出る様子と、メッセージの読み方を確認してから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

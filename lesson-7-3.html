@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7-3 CSV と JSON — 表と構造化データを扱う | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第7章 ファイル ／ 7-3 CSV と JSON — 表と構造化データを扱う</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>ファイルの読み書きができるようになったら、次は「中身の形式」です。表形式の <strong>CSV</strong> と、階層のある構造を表す <strong>JSON</strong>。どちらも「テキストファイル＋約束事」で、Python のリスト・辞書と相互に変換できます。<code>import csv</code> / <code>import json</code> は、この章では「おまじない1行」として使います（詳細は第8章）。</p>
+      <p>CSV の読み書きは <code>csv.reader</code> / <code>csv.writer</code> が担当します。ファイルは <code>with open("scores.csv", "w", newline="", encoding="utf-8") as f:</code> のように <code>newline=""</code> で開くのが型です。読み戻した行は <code>[['名前', '国語', '数学'], ['クミ', '90', '80'], ['アク', '70', '95']]</code> のようなリストのリストになります。</p>
+      <p>ここで最初の関門：<strong>CSV から読んだ値は全て文字列</strong>です。数字の <code>'90'</code> も <code>str</code> で、型変換は自動では行われません（公式明記）。<code>'90' + 1</code> は <code>TypeError</code>、<code>'90' + '80'</code> は <code>'9080'</code> という連結事故になります。合計を出すなら <code>int('90') + int('80')</code>（＝170）のように、読んだ直後に <code>int()</code> / <code>float()</code> へ変換する場所を決めておくのが型です。</p>
+      <p>列名で扱いたいときは <code>csv.DictReader</code> / <code>csv.DictWriter</code> を使います。<code>DictReader</code> は <code>fieldnames</code> を省略すると<strong>1行目が見出し</strong>になり、各行が辞書になって <code>row['名前']</code> のように取り出せます（見出しが「消費される」ので、データの1行目が消えたように見える点に注意）。<code>DictWriter</code> は <code>fieldnames</code> が必須で、<code>writeheader()</code> で見出し行を書きます。余分なキーがあると <code>ValueError</code> になります。</p>
+      <p><code>newline=""</code> には理由があります。<code>writer</code> の行末は既定で <code>\r\n</code> で、Windows のテキストモードは <code>\n</code> を <code>\r\n</code> に変換するため、指定なしで書くと <code>\r\r\n</code> になり、読み戻すと<strong>空行 <code>[]</code> が混ざります</strong>。読むときも書くときも <code>newline=""</code> で統一してください。また Excel が出す CSV は多くの場合 cp932 なので <code>encoding="cp932"</code> で読み、BOM 付きの CSV は 7-1 の通り <code>encoding="utf-8-sig"</code> が対策です（BOM が列名に混ざると <code>row['名前']</code> が <code>KeyError</code> になります）。</p>
+      <p>JSON は <code>json.dumps</code>（Python の値→文字列）と <code>json.loads</code>（文字列→Python の値）で往復します。対応は、辞書↔オブジェクト、リスト・タプル↔配列、文字列↔文字列、数↔数、<code>True</code> / <code>False</code> ↔ <code>true</code> / <code>false</code>、<code>None</code> ↔ <code>null</code> です。ファイルへの保存は <code>json.dump(data, f, ensure_ascii=False, indent=2)</code>、読み戻しは <code>json.load(f)</code> で、<code>loaded == data</code> が <code>True</code> になる往復が確認の型です。</p>
+      <p>⚠ 先回り1：既定では <code>json.dumps</code> の日本語は <code>\uXXXX</code> に逃げますが、これは<strong>壊れたのではありません</strong>。<code>ensure_ascii=True</code>（既定）の仕様で、Python が読めば同じ値に戻ります。人が読むファイルでは <code>ensure_ascii=False</code> を「見やすくする指定」として選びます。</p>
+      <p>⚠ 先回り2：<strong>JSON にすると失われる情報</strong>があります。タプルは配列になり、戻すとリスト。辞書の int キーは文字列キーになります。そして <code>set</code> は変換できず <code>TypeError</code> です。また JSON のキー・文字列は<strong>ダブルクォート必須</strong>で、シングルクォートで書くと <code>JSONDecodeError</code> になります（Python の辞書の書き方と混同しないこと）。</p>
+      <p>使い分けはシンプルです。CSV は「表・Excel とのやり取り」、JSON は「階層のある構造・設定ファイル」が担当です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">CSV テキスト（カンマ区切りの表）</div><div class="arrow">↓</div>
+        <div class="node">csv.reader で読む → リストのリスト（値は全て文字列）</div><div class="arrow">↓</div>
+        <div class="node">int() / float() に変換してから計算する</div><div class="arrow">↓</div>
+        <div class="node">辞書・リスト（Python の値）</div><div class="arrow">↓</div>
+        <div class="node">json.dumps → JSON 文字列</div><div class="arrow">↓</div>
+        <div class="node">json.loads → 元の辞書・リストに戻る（往復）</div>
+      </div>
+      <p style="margin-top:12px">CSV は「表 ⇄ リスト」、JSON は「辞書・リスト ⇄ 文字列」の変換です。CSV の変換では型が自動で戻らないこと、JSON の往復では一部の情報が変わること、この2点が変換の注意点です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>⚠ 練習の前に：</strong><code>json</code> は、このサイト内の実行環境では動きません。②③の JSON の練習は、サイト内で実行するとエラーになることがあります。その場合は無理に追わず、自分のパソコンの実環境で試してください。①の CSV 文字列処理はサイト内で試せます。</p>
+      <p><strong>① 写経（サイト内で試せます）：</strong>下の欄のコードを実行して、CSV 文字列を読み、<code>int()</code> 変換して合計する動きを確認しましょう。「クミ の合計: 170」「アク の合計: 165」と出れば成功です。<code>int()</code> を外すと <code>'9080'</code> のような連結事故が再現できます。本物では <code>csv.reader</code> がこの区切り処理を（引用符内のカンマまで）正しく扱います。</p>
+      <p><strong>② 穴埋め（JSON：実環境推奨）：</strong><code>json.dumps</code> の指定を完成させましょう。辞書 <code>{"名前": "クミ", "点数": [90, 80], "合格": True, "備考": None}</code> を、日本語を <code>\uXXXX</code> に逃がさない指定と、改行して見やすくする指定で文字列にし、<code>json.loads</code> で戻して「往復一致: True」になることを確かめてください（サイト内では動かないため、実環境で試してください）。</p>
+      <p><strong>③ 自力（JSON：実環境推奨）：</strong>タプルと int キーを含む辞書 <code>{"t": (1, 2), 1: "a"}</code> を <code>json.dumps</code> → <code>json.loads</code> し、往復の前後で何がどう変わったか（タプル→リスト、キー→文字列）を表示してください。あわせて、CSV 形式の文字列（見出し＋2行）を自分で組み立てて表示する処理も書いてください。</p>
+      <p>実環境で試すこと：<code>json.dump(data, f, ensure_ascii=False, indent=2)</code> でファイルに保存し、<code>json.load(f)</code> で読み戻して <code>==</code> で比べる往復と、Excel で作った CSV を <code>encoding="cp932"</code> で読む体験は、実環境で試してください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">csv_text = "名前,国語,数学\nクミ,90,80\nアク,70,95"
+
+lines = csv_text.split("\n")
+header = lines[0].split(",")
+print("見出し:", header)
+
+for line in lines[1:]:
+    row = line.split(",")
+    total = int(row[1]) + int(row[2])   # 読んだ値は全て str。int() 変換が必須
+    print(row[0], "の合計:", total)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>csv.reader</code> で読んだ行 <code>['クミ', '90', '80']</code> について、正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0">数字は自動で int になる</button><button data-opt="1">全て str。計算には int() 変換が必要</button><button data-opt="2"><code>'90' + 1</code> は 91 になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. csv を使うファイルは <code>newline=""</code> で開きます。その理由は？</p>
+        <div class="opts">
+          <button data-opt="0">writer の行末 <code>\r\n</code> が Windows で二重化し、空行が混ざるのを防ぐため</button><button data-opt="1">文字コードを自動で判定するため</button><button data-opt="2">読み込み速度を上げるため</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>json.dumps({"名前": "クミ"})</code> の既定の出力で日本語が <code>\uXXXX</code> になることについて、正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0">データが壊れている</button><button data-opt="1">日本語は JSON に保存できない</button><button data-opt="2"><code>ensure_ascii=True</code>（既定）の仕様で、読めば同じ値に戻る。見やすくするには <code>ensure_ascii=False</code></button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. JSON に変換できない、または往復で変わるものはどれですか？</p>
+        <div class="opts">
+          <button data-opt="0"><code>set</code> は <code>TypeError</code>。タプルはリストに戻り、int キーは文字列キーになる</button><button data-opt="1">辞書は変換できない</button><button data-opt="2"><code>None</code> は変換できない</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><code>DictReader</code> では、行のフィールドが足りない場合は <code>restval</code>（既定 <code>None</code>）で埋められ、多い場合は <code>restkey</code>（既定 <code>None</code>）をキーとするリストに入ります。「列数がそろっていない CSV」を扱うときの受け皿です。</p>
+      <p>また <code>json.dump()</code> を同じファイルオブジェクトに繰り返し呼ぶと、不正な JSON ファイルになります（公式の注釈）。1つのファイルには1つの JSON 値、が原則です。なお <code>csv</code> の <code>QUOTE_NONNUMERIC</code> を指定した場合だけは、引用符で囲まれていない値が float に変換されます——「変換は自動では行われない」の唯一の例外として名前だけ紹介します。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/csv.html" target="_blank" rel="noopener">csv（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/json.html" target="_blank" rel="noopener">json（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>7-3 CSV と JSON — 表と構造化データを扱う（読むだけ版）</h2>
+    <p>CSV は表形式、JSON は階層のある構造を表すテキスト形式で、どちらも Python のリスト・辞書と相互に変換できます。</p>
+    <p>CSV から読んだ値は全て文字列です。数字も文字列のままなので、計算の前に <code>int()</code> などで変換します。CSV のファイルを開くときは <code>newline=""</code> が型です。</p>
+    <p>JSON は辞書・リストと文字列の間を往復できます。既定では日本語が <code>\uXXXX</code> という表記に変わりますが、壊れたわけではなく、読めば同じ値に戻ります。タプルがリストに戻るなど、往復で変わる情報がある点にも注意してください。パソコンでは、CSV の文字列処理の練習ができます（JSON の練習は実環境で行います）。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'rows = list(csv.reader(f))',
+  tokens: ["rows", " = ", "list", "(", "csv.reader", "(", "f", ")", ")"],
+  steps: [
+    { hl: [], focus: "CSV の表", note: "CSV の表です。見出し行（名前・国語・数学）と、データ行が並んでいます。", code: '"名前,国語,数学"', bubble: "クミ,90,80" },
+    { hl: [4, 5, 6], focus: "reader で読む", note: "csv.reader で読むと、リストのリストになります。数字も全て文字列 '90' です——ここが最初の関門。", code: "rows = list(csv.reader(f))", bubble: "'90' は文字列" },
+    { hl: [], focus: "DictReader", note: "DictReader なら、見出しがキーになった辞書のリストに。row['名前'] で列名アクセスできます。", code: "row['名前']", bubble: "クミ" },
+    { hl: [], focus: "書き込みと newline=\"\"", note: "書き込みは writer / DictWriter。行末は既定で \\r\\n なので、open は newline=\"\" が型です。", code: 'open("scores.csv", "w", newline="")' },
+    { hl: [], focus: "JSON へ", note: "JSON へ — 辞書を dumps すると文字列に。ensure_ascii の既定では日本語が \\uXXXX に逃げます（壊れてはいません）。", code: "text = json.dumps(data)", bubble: "\\uXXXX に逃げる" },
+    { hl: [], focus: "往復一致", note: "loads で戻すと元の辞書に（往復一致）。True↔true、None↔null の対応もこの表の通りです。", code: "back = json.loads(text)", bubble: "往復一致: True" }
+  ],
+  quiz: [
+    { answer: 1, why: "csv.reader で読んだ値は全て str です。数字も文字列なので、計算には int() 変換が必要です。" },
+    { answer: 0, why: "writer の行末 \\r\\n が Windows のテキストモードで二重化して \\r\\r\\n になり、読み戻すと空行が混ざるのを防ぐためです。" },
+    { answer: 2, why: "\\uXXXX は ensure_ascii=True（既定）の仕様で、データは壊れていません。読めば同じ値に戻ります。" },
+    { answer: 0, why: "set は変換できず TypeError。タプルはリストに戻り、int キーは文字列キーになります。辞書や None は変換できます。" }
+  ],
+  answerCode: 'import json\ndata = {"t": (1, 2), 1: "a"}\nback = json.loads(json.dumps(data))\nprint("往復後:", back)\nprint("t の型:", type(back["t"]).__name__)\nprint("キーの型:", type(list(back.keys())[1]).__name__)\ncsv_text = "名前,点数\\n" + "クミ,90\\n" + "アク,70\\n"\nprint(csv_text)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "ファイルの中身には、形式があります。このレッスンでは、表の形式と、階層のある構造を表す形式の、ふたつを学びます。表の形式は、カンマで区切られたテキストで、読むと、リストのリストになります。ここで大事なのは、読んだ値は、数字に見えても、すべて文字列だということです。計算の前に、数への変換が必要です。変換を忘れると、数字が横にくっついただけの文字列になってしまいます。列の名前で扱える読み方もあり、見出しが、そのまま取り出しの鍵になります。もうひとつの形式は、辞書とリストを、そのまま文字列表現にできるものです。文字列にする命令と、戻す命令があり、往復させると、元の値に戻ります。ただし、タプルがリストに戻るなど、往復で変わってしまう情報もあります。日本語が、記号と数字の並びに変わって見えることがありますが、あれは壊れたのではなく、既定の表記の仕方です。見やすくする指定もあります。表は表計算ソフトとのやり取りに、構造の形式は設定ファイルなどに、と使い分けます。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

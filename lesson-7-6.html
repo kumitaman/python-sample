@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7-6 複数日のアクセスログ集計 — 7-4 と 7-5 の総仕上げ | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第7章 ファイル ／ 7-6 複数日のアクセスログ集計 — 7-4 と 7-5 の総仕上げ</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第7章の総仕上げです。7-4 の集計ロジックを、7-5 の <code>glob</code> で複数ファイルに広げます。日にちで分かれた3つのログファイルを集めて、日別・ステータス別・パス別に集計し、結果を <code>summary.txt</code> に書き出すところまでが1本のプログラムです。新しい文法は出てきません。</p>
+      <p>組み立ては3ステップです。① <code>glob("access-*.log")</code> で日付入りのログを集め、<code>sorted()</code> で日付順にする（7-5）。② 空行を弾き、<code>split()</code> で分解して日別・ステータス別・パス別に数える（7-4）。③ 集計結果を文字列に組み立てて <code>summary.txt</code> に書く（7-1）。</p>
+      <p>入力データは3ファイル・合計20行です（12月7日が8行、8日が7行、9日が5行）。ファイル名から日付を取り出す小技として、<code>stem[-10:]</code>（<code>'access-2026-12-07'</code> → <code>'2026-12-07'</code>）を使います。完成形の結果は、合計20件、日別は 8 / 7 / 5、ステータス別は 200 が16件・404 が2件・500 が1件・403 が1件、一番多いパスは <code>/index.html</code> の9件です。ステータスが 4 または 5 で始まるものをエラーとして数えると、エラーは4件（20.0%）になります。<code>startswith</code> で先頭の文字を見るのが小技です。</p>
+      <p>なお、本物のファイルを使う完成形は実環境（自分のパソコンの Python）で試してください。<code>pathlib</code> はサイト内の実行環境では未実装のため、練習ではファイルの中身を文字列で用意して、同じ集計ロジックを動かします。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">① glob("access-*.log") で集めて sorted() で日付順に</div><div class="arrow">↓</div>
+        <div class="node">ファイル名から日付を取り出す（stem[-10:]）</div><div class="arrow">↓</div>
+        <div class="node">② 行を分解して、日別・ステータス別・パス別に数える</div><div class="arrow">↓</div>
+        <div class="node">次のファイルへ（3ファイル分繰り返す）</div><div class="arrow">↓</div>
+        <div class="node">③ 結果を文字列に組み立てて summary.txt に書き出す</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">「集める → 数える → 書き出す」の3ステップです。部品はすべて 7-1・7-4・7-5 で学んだものだけです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p>サイト内では実ファイルに触れないため、3つのファイルの中身を「ファイル名 → 中身の文字列」の辞書で用意します。実環境では、この辞書の代わりに <code>sorted(Path("logs").glob("access-*.log"))</code> で集めたファイルを <code>read_text(encoding="utf-8")</code> で読み、日付は <code>logfile.stem[-10:]</code> で取り出します。集計部分は同じです。段階を追って組み立てましょう。</p>
+      <p><strong>段階① 集める：</strong>下の欄には、ファイル名の一覧から <code>access-</code> で始まり <code>.log</code> で終わるものだけを、日付順に選ぶところまでが書いてあります。まず実行して、対象が3ファイルになることを確認しましょう（対象外の <code>notes.txt</code> が混ざっています）。</p>
+      <p><strong>段階② 数える：</strong>選んだファイルごとに、中身を <code>splitlines()</code> で行に分け、空行を弾き、<code>split()</code> で分解して、日別（<code>per_day</code>）・ステータス別・パス別に数える処理を書き足しましょう。ファイル名から日付を取り出すには、<code>name[len("access-"):-len(".log")]</code> が使えます。</p>
+      <p><strong>段階③ 書き出す形にする：</strong>合計・日別・ステータス別・一番多いパス・エラー件数（割合つき）を表示し、最後にレポート文字列を組み立てて表示しましょう。実環境では、この文字列を <code>Path("summary.txt").write_text(report, encoding="utf-8")</code> で書き出します。「合計リクエスト: 20 件」「日別: {'2026-12-07': 8, '2026-12-08': 7, '2026-12-09': 5}」「一番多いパス: [('/index.html', 9)]」「エラー: 4 件（ 20.0% ）」と出れば完成です。解答例ボタンでは完成形を表示します。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">from collections import Counter
+
+files = {
+    "access-2026-12-07.log": "2026-12-07 10:15:23 GET /index.html 200\n2026-12-07 10:16:01 GET /style.css 200\n2026-12-07 10:17:44 GET /index.html 200\n2026-12-07 10:18:02 GET /about.html 200\n2026-12-07 10:19:37 GET /old.html 404\n2026-12-07 10:20:15 POST /login 200\n2026-12-07 10:21:50 GET /admin 500\n2026-12-07 10:22:31 GET /index.html 200",
+    "access-2026-12-08.log": "2026-12-08 09:01:11 GET /index.html 200\n2026-12-08 09:02:03 GET /products.html 200\n2026-12-08 09:03:45 GET /index.html 200\n2026-12-08 09:04:12 GET /missing.png 404\n2026-12-08 09:05:56 POST /login 200\n2026-12-08 09:06:20 GET /products.html 200\n2026-12-08 09:07:41 GET /index.html 200",
+    "access-2026-12-09.log": "2026-12-09 08:11:05 GET /index.html 200\n2026-12-09 08:12:19 GET /contact.html 200\n2026-12-09 08:13:52 GET /index.html 200\n2026-12-09 08:14:26 GET /secret 403\n2026-12-09 08:15:59 GET /index.html 200",
+    "notes.txt": "memo",
+}
+
+# 段階①: 対象ファイルを選ぶ
+targets = []
+for name in sorted(files):
+    if name.startswith("access-") and name.endswith(".log"):
+        targets.append(name)
+print("対象ファイル:", targets)
+
+# 段階②: ここに集計を書き足す（status / paths / per_day / total）
+# 段階③: 結果とレポート文字列を表示する</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. ファイル名 <code>access-2026-12-07.log</code> から日付 <code>2026-12-07</code> を取り出す小技は？</p>
+        <div class="opts">
+          <button data-opt="0">stem の末尾10文字を取り出す（stem[-10:]）</button><button data-opt="1">ファイルの中身の1行目を読む</button><button data-opt="2">sorted() で並べ替える</button><button data-opt="3">split() で空白で分解する</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 複数ファイルを集計するとき、<code>Counter</code> はどう扱う？</p>
+        <div class="opts">
+          <button data-opt="0">ファイルごとに作り直して、最後に比べる</button><button data-opt="1">1つの Counter に足し込んで合算する</button><button data-opt="2">ファイルの数だけ用意して平均を取る</button><button data-opt="3">使わずにリストに貯める</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. このプロジェクトで「エラー」として数えるのは、どんなステータス？</p>
+        <div class="opts">
+          <button data-opt="0">200 のもの</button><button data-opt="1">3 で始まるもの</button><button data-opt="2">4 または 5 で始まるもの</button><button data-opt="3">数字でないもの</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 実環境で、集計結果を <code>summary.txt</code> に書き出す方法は？</p>
+        <div class="opts">
+          <button data-opt="0">print(report) と表示するだけ</button><button data-opt="1">Path("summary.txt").write_text(report, encoding="utf-8")</button><button data-opt="2">glob("summary.txt") で探す</button><button data-opt="3">Counter に入れる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>発展課題。</strong>完成したら、次に挑戦してみてください。① エラーだけを抜き出す：ステータスが 4・5 で始まる行だけを集めて <code>errors.txt</code> に書き出す。② パス別の上位3件を出す：<code>paths.most_common(3)</code> を使って、レポートに「多いパス上位3件」を加える。③ CSV に書き出す：日別件数を 7-3 の <code>csv</code> で <code>per_day.csv</code> に書き出す。いずれも実環境で試す課題です。</p>
+      <p><strong>チェックポイント。</strong>合計20件・日別 8 / 7 / 5 になったか、ファイル名の日付と行数が一致しているか、元のログと見比べてください。<code>summary.txt</code> の中身が組み立てたレポート文字列と一致すれば、書き出しまで成功です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/pathlib.html#pathlib.Path.glob" target="_blank" rel="noopener">Path.glob（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/collections.html#collections.Counter" target="_blank" rel="noopener">collections.Counter（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/csv.html" target="_blank" rel="noopener">csv（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>7-6 複数日のアクセスログ集計 — 7-4 と 7-5 の総仕上げ（読むだけ版）</h2>
+    <p>第7章の総仕上げは、「集める → 数える → 書き出す」の3ステップです。日付入りのログファイルをパターンで集めて日付順に並べ、行を分解して日別・ステータス別・パス別に数え、結果をファイルに書き出します。</p>
+    <p>使う部品は、ファイルの読み書き、1行ずつの集計、パターンでのファイル収集で、すべてこの章で学んだものだけです。新しい文法は出てきません。</p>
+    <p>パソコンでは、ファイルの中身を文字列で用意した形で、同じ集計を最後まで動かせます。本物のファイルで試すときは、自分のパソコンの Python を使います。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'for logfile in sorted(Path("logs").glob("access-*.log")):',
+  tokens: ["for", " logfile in ", "sorted", "(", "Path", "(", '"logs"', ")", ".", "glob", "(", '"access-*.log"', ")", ")"],
+  steps: [
+    { hl: [9, 10, 11, 12], focus: "① 集める", note: "glob(\"access-*.log\") で、日付入りのログファイルだけを集めます。" },
+    { hl: [2, 3, 13], focus: "日付順に並べる", note: "sorted() で日付順に並べてから、1つずつ処理します。" },
+    { hl: [1], focus: "日付を取り出す", note: "ファイル名の stem の末尾10文字が日付です。'access-2026-12-07' から '2026-12-07' が取り出せます。", code: "day = logfile.stem[-10:]" },
+    { hl: [1], focus: "② 数える", note: "各ファイルの行を分解して、日別・ステータス別・パス別に、1つの Counter へ足し込みます。", code: "status[parts[4]] += 1" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], focus: "③ 書き出す", note: "合計20件・日別 8 / 7 / 5 になりました。結果を文字列に組み立てて summary.txt に書き出せば完成です。", code: 'Path("summary.txt").write_text(report, encoding="utf-8")', bubble: "合計20件" }
+  ],
+  quiz: [
+    { answer: 0, why: "stem は拡張子を除いたファイル名です。その末尾10文字が日付部分になります。" },
+    { answer: 1, why: "7-5 の定型どおり、1つの Counter に足し込めば、複数ファイルの合算になります。" },
+    { answer: 2, why: "ステータスの先頭の文字を見て、4 または 5 で始まるものをエラーとして数えます。startswith が小技です。" },
+    { answer: 1, why: "7-1 の write_text の応用です。組み立てたレポート文字列を、そのまま書き出します。" }
+  ],
+  answerCode: 'from collections import Counter\n\nfiles = {\n    "access-2026-12-07.log": "2026-12-07 10:15:23 GET /index.html 200\\n2026-12-07 10:16:01 GET /style.css 200\\n2026-12-07 10:17:44 GET /index.html 200\\n2026-12-07 10:18:02 GET /about.html 200\\n2026-12-07 10:19:37 GET /old.html 404\\n2026-12-07 10:20:15 POST /login 200\\n2026-12-07 10:21:50 GET /admin 500\\n2026-12-07 10:22:31 GET /index.html 200",\n    "access-2026-12-08.log": "2026-12-08 09:01:11 GET /index.html 200\\n2026-12-08 09:02:03 GET /products.html 200\\n2026-12-08 09:03:45 GET /index.html 200\\n2026-12-08 09:04:12 GET /missing.png 404\\n2026-12-08 09:05:56 POST /login 200\\n2026-12-08 09:06:20 GET /products.html 200\\n2026-12-08 09:07:41 GET /index.html 200",\n    "access-2026-12-09.log": "2026-12-09 08:11:05 GET /index.html 200\\n2026-12-09 08:12:19 GET /contact.html 200\\n2026-12-09 08:13:52 GET /index.html 200\\n2026-12-09 08:14:26 GET /secret 403\\n2026-12-09 08:15:59 GET /index.html 200",\n    "notes.txt": "memo",\n}\n\nstatus = Counter()\npaths = Counter()\nper_day = {}\ntotal = 0\nfor name in sorted(files):\n    if not (name.startswith("access-") and name.endswith(".log")):\n        continue\n    day = name[len("access-"):-len(".log")]\n    day_total = 0\n    for line in files[name].splitlines():\n        if not line.strip():\n            continue\n        parts = line.split()\n        total += 1\n        day_total += 1\n        paths[parts[3]] += 1\n        status[parts[4]] += 1\n    per_day[day] = day_total\n\nprint("合計リクエスト:", total, "件")\nprint("日別:", per_day)\nprint("ステータス別:", dict(status))\nprint("一番多いパス:", paths.most_common(1))\nerrors = sum(v for k, v in status.items() if k.startswith("4") or k.startswith("5"))\nprint("エラー:", errors, "件（", f"{errors / total:.1%}", "）")\nreport = (\n    f"合計リクエスト: {total}件\\n"\n    f"日別: {per_day}\\n"\n    f"ステータス別: {dict(status)}\\n"\n    f"一番多いパス: {paths.most_common(1)[0][0]}（{paths.most_common(1)[0][1]}件）\\n"\n    f"エラー: {errors}件（{errors / total:.1%}）\\n"\n)\nprint(report)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このプロジェクトは、だいなな章の、総仕上げです。日にちで分かれた、みっつのログファイルを集めて、日別、ステータス別、パス別に集計し、結果をファイルに書き出すところまでが、ひとつのプログラムです。組み立ては、みっつのステップです。まず、日付入りのログを、パターンで集めて、日付順に並べます。次に、空行を弾いて、行を分解し、数えます。最後に、結果を文字列に組み立てて、書き出します。ファイル名から日付を取り出すには、名前の末尾、じゅう文字を使うのが、小技です。完成形では、合計、にじゅう件、日別は、はち件、なな件、ご件になりました。ステータスが、よん、または、ごで始まるものを、エラーとして数えます。新しい文法は、出てきません。左のステージで流れを見てから、段階を追って、練習に取り組みましょう。本物のファイルで試すときは、自分のパソコンの、パイソンを使ってください。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>
