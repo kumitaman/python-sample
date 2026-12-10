@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-3 ソートと計算量 — バブルソートと「増え方の型」 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-3 ソートと計算量 — バブルソートと「増え方の型」</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>前のレッスンで二分探索の前提にした「ソート済み」を作る側の話です。中心は3点です。① 隣同士を比べて入れ替える<strong>バブルソート</strong>の動き、② 速さの物差し<strong>計算量（O記法）</strong>——データが増えたときの「増え方の型」、③ 実務では組み込みの <code>sorted</code> を使う。</p>
+      <p>バブルソートは、隣同士の比較と入れ替えを繰り返し、大きいものが泡のように右端へ浮かぶ手順です。5件の例では、比較は合計10回、入れ替えは7回起きます。1周するごとに「その範囲で一番大きいもの」が右端に確定するので、内側のループは1つずつ短くなります（<code>n - 1 - i</code>）。比較回数はおおよそ n²/2 ——データが10倍になると仕事は約100倍。これが O(n²) という増え方の型です。対して <code>sorted</code> の増え方は O(n log n) で、10倍でも仕事は約13倍ほどにしかなりません。</p>
+      <p>入れ替えは <code>a[j], a[j + 1] = a[j + 1], a[j]</code> と、タプルアンパックで書きます。一時変数が要らない Python の型です。<code>a[j] = a[j + 1]</code> から書くと元の値が消えてしまうので、注意してください。</p>
+      <p>計算量は「データ量に対する仕事の増え方の型」です。定数倍や細部は捨てて、型だけを見ます。O記法を「実行秒数」だと思わないこと。秒数は機械で変わりますが、増え方の型は変わりません。</p>
+      <p>実務の並べ替えは <code>sorted(a)</code> / <code>a.sort()</code> です。<code>sorted</code> は新しいリストを返し、<code>sort</code> は元のリストを書き換えて <code>None</code> を返します。自作ソートを実務で使い続けるのではなく、仕組みの理解が目的なら、実務は <code>sorted</code> が正解です。</p>
+      <p>⚠ 先回り1（中心）：<strong>O(n²) はデータ量で爆発します。</strong>バブルソートは5件なら10回、しかし1万件では約5000万回の比較になります。「小さいデータで速い」ことと「大きいデータでも速い」ことは別です。データ量が増える場面では、手順の型（計算量）で選んでください。</p>
+      <p>⚠ 先回り2：<strong>元のリストを壊さないこと。</strong>ソート関数の入口で <code>a = a[:]</code> とコピーするのが、このレッスンの完成形の約束です。呼ぶ側のリストが勝手に並び替わると、事故の元になります。</p>
+      <p>⚠ 先回り3：<strong>安定ソートという性質。</strong>Python の <code>sorted</code> は「等しい要素の元の順序を保つ」安定ソートです。名前で並べたあと年齢で並べる、といった二段並べ替えが意図通りになるのは、この性質のおかげです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">隣同士を比べる</div><div class="arrow">↓</div>
+        <div class="node">左が大きければ入れ替える</div><div class="arrow">↓</div>
+        <div class="node">一番大きいものが右端に確定</div><div class="arrow">↓</div>
+        <div class="node">範囲を1つ狭めて繰り返す</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">1周ごとに右端が1つ確定するので、比べる範囲は少しずつ短くなります。全部確定したとき、並べ替えが完了します。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のバブルソートをそのまま実行して、「[1, 2, 3, 4, 5]」と、元のままの「[5, 2, 4, 1, 3]」が出ることを確認しましょう（入口でコピーしているので、元のリストは壊れません）。</p>
+      <p><strong>② 確認：</strong>比較と入れ替えを数える版に書き換えます。内側のループの先頭で <code>comps += 1</code>、入れ替えの直後に <code>swaps += 1</code> を入れ、最後に <code>return a, comps, swaps</code> とすると、「([1, 2, 3, 4, 5], 10, 7)」——比較10回・入れ替え7回——と出ます。</p>
+      <p><strong>③ 自力：</strong>選択ソートに挑戦しましょう。「残りの範囲で一番小さいものを探して、先頭と入れ替える」手順を書いてください。<code>[5, 2, 4, 1, 3]</code> が <code>[1, 2, 3, 4, 5]</code> になれば成功です。ヒント：外側のループで「確定させる位置」を進め、内側で残りの範囲の最小値の添字を探して入れ替えます。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def bubble_sort(a):
+    a = a[:]
+    n = len(a)
+    for i in range(n):
+        for j in range(n - 1 - i):
+            if a[j] &gt; a[j + 1]:
+                a[j], a[j + 1] = a[j + 1], a[j]
+    return a
+
+data = [5, 2, 4, 1, 3]
+print(bubble_sort(data))
+print(data)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. バブルソートの計算量は？</p>
+        <div class="opts">
+          <button data-opt="0">O(n²)（データ10倍で仕事は約100倍）</button><button data-opt="1">O(n)</button><button data-opt="2">O(log n)</button><button data-opt="3">O(1)</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 内側のループが <code>range(n - 1 - i)</code> と短くなる理由は？</p>
+        <div class="opts">
+          <button data-opt="0">Python の仕様で短くしなければならないため</button><button data-opt="1">右端が1つずつ確定済みになるため</button><button data-opt="2">入れ替え回数を数えるため</button><button data-opt="3">エラーを避けるため</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 実務で並べ替えるときの正解は？</p>
+        <div class="opts">
+          <button data-opt="0">自作のバブルソート</button><button data-opt="1">random.shuffle を繰り返す</button><button data-opt="2">sorted（高速で安定ソート）</button><button data-opt="3">手作業で並べ替える</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 計算量（O記法）が表すのは？</p>
+        <div class="opts">
+          <button data-opt="0">実行にかかる秒数そのもの</button><button data-opt="1">コードの行数</button><button data-opt="2">データ量に対する仕事の「増え方の型」</button><button data-opt="3">使うメモリの量</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>他のソート：</strong>選択ソート（最小値を選ぶ）、挿入ソート（正しい位置に差し込む）、マージソート（分けてから併せる、O(n log n)）など、手順の工夫はまだまだあります。「分けて統治する」発想は二分探索と同じ根から生えています。</p>
+      <p><strong>Timsort：</strong>Python の <code>sorted</code> の中身は Timsort という実務的なソートで、「ある程度並んでいる部分」を見つけて活かす工夫が入っています。実データは完全なランダムより「だいたい並んでいる」ことが多い、という現実に寄せた設計です。</p>
+      <p>まとめ：ソートは「手順の工夫」と「増え方の型」で選ぶものです。対象バージョンは Python 3.15 です。</p>
+      <p>公式HOWTO: <a href="https://docs.python.org/ja/3/howto/sorting.html" target="_blank" rel="noopener">ソート（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#sorted" target="_blank" rel="noopener">組み込み関数 sorted()（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-3 ソートと計算量 — バブルソートと「増え方の型」（読むだけ版）</h2>
+    <p><strong>バブルソート</strong>は、隣同士を比べて入れ替えることを繰り返し、大きいものを泡のように右端へ運んでいく並べ替えです。1周ごとに一番大きいものが右端に確定します。</p>
+    <p>速さの物差しが<strong>計算量（O記法）</strong>です。バブルソートは O(n²) で、データが10倍になると仕事は約100倍になります。計算量は実行秒数ではなく、データ量に対する仕事の「増え方の型」を表します。</p>
+    <p>実務の並べ替えは、高速で安定ソートの <code>sorted</code> を使うのが正解です。自作ソートは仕組みを理解するためのものです。パソコンでは、大きい数が右端へ確定していく様子を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'a[j], a[j + 1] = a[j + 1], a[j]',
+  tokens: ["a[j]", ", ", "a[j + 1]", " = ", "a[j + 1]", ", ", "a[j]"],
+  steps: [
+    { hl: [0, 2, 4, 6], focus: "並べ替えるリスト", note: "[5, 2, 4, 1, 3] を並べ替えます。数字の大きさが、そのまま並び順の目標です。", code: "[5, 2, 4, 1, 3]" },
+    { hl: [0, 2, 4, 6], focus: "隣同士を比べて入れ替える", note: "隣同士を比べて大きい方を右へ。5 が右端まで運ばれていきます。", code: "if a[j] > a[j + 1]:" },
+    { hl: [3], focus: "5 が右端に確定", note: "1周終わり、5 が右端に確定しました。残りは [2, 4, 1, 3] です。", code: "range(n - 1 - i)", bubble: "[2, 4, 1, 3, 5]" },
+    { hl: [3], focus: "4 も確定", note: "次の周で 4 が確定します。残りは [2, 1, 3] です。比べる範囲が1つ短くなりました。", code: "range(n - 1 - i)", bubble: "[2, 1, 3, 4, 5]" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "完成！", note: "完成 [1, 2, 3, 4, 5]。比較は10回、入れ替えは7回でした。", code: "bubble_sort([5, 2, 4, 1, 3])", bubble: "[1, 2, 3, 4, 5]" }
+  ],
+  quiz: [
+    { answer: 0, why: "隣同士の比較を二重ループで繰り返すため、仕事はデータ量の二乗に比例します。" },
+    { answer: 1, why: "1周ごとに一番大きいものが右端に確定するので、確定済みの部分は比べ直しません。" },
+    { answer: 2, why: "実務では高速な sorted を使います。自作ソートは仕組みを理解するためのものです。" },
+    { answer: 2, why: "秒数は機械で変わりますが、増え方の型は変わりません。計算量はその型を表します。" }
+  ],
+  answerCode: 'def selection_sort(a):\n    a = a[:]\n    n = len(a)\n    for i in range(n):\n        min_i = i\n        for j in range(i + 1, n):\n            if a[j] < a[min_i]:\n                min_i = j\n        a[i], a[min_i] = a[min_i], a[i]\n    return a\n\nprint(selection_sort([5, 2, 4, 1, 3]))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "並べ替えの手順と、速さの物差しの話です。隣同士を比べて、大きい方を右へ入れ替えていくと、一番大きいものが、泡のように右端へ運ばれて、確定します。これを繰り返すのが、バブルソートです。速さの物差しは、計算量といって、データが増えたときの、仕事の増え方を表します。バブルソートは、データがじゅう倍になると、仕事は、およそ、ひゃく倍になります。小さいデータでは速くても、大きいデータでは、とても遅くなるのです。実際の並べ替えでは、高速な組み込みの道具を使うのが正解で、自作は、仕組みを理解するためのものです。左のステージで、大きい数が右端へ確定していく様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

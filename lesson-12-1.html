@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-1 datetime で日付と期限を計算する | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-1 datetime で日付と期限を計算する</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>応用編の始まりです。基礎編で身につけた道具を、実務の題材で使い回します。最初の題材は日付です。<code>datetime</code> モジュールの <code>date</code> と <code>timedelta</code> を使うと、「30日後の期限」「あと何日か」「何曜日か」を、手計算の事故なく扱えます。</p>
+      <p>中心は3点です。① 日付同士の引き算は <code>timedelta</code> になる、② 日付±<code>timedelta</code> で期限が出る、③ 表示は <code>strftime</code>、文字列からは <code>strptime</code>。</p>
+      <p><strong>日数を数えられる：</strong><code>date(2026, 12, 25) - date(2026, 12, 10)</code> のように引くと <code>timedelta</code> になり、<code>.days</code> で日数が取れます。<strong>期限を計算できる：</strong>日付に <code>timedelta(days=30)</code> を足すと月またぎも自動で正しくなります。<strong>曜日と表示を扱える：</strong><code>weekday()</code>（月曜が0）と <code>strftime("%Y年%m月%d日")</code> で、人間向けの表示に変えられます。</p>
+      <p><code>date(2026, 12, 10)</code> は年月日から日付オブジェクトを作ります。存在しない日（2月30日）は <code>ValueError</code> です。文字列 <code>"2026-12-10"</code> と混同しないこと。計算したいなら日付オブジェクトにします。文字列から作るには <code>date.fromisoformat("2026-12-10")</code> や、書式を指定する <code>strptime(s, "%Y/%m/%d")</code> を使います。書式と文字列の形が合わないと <code>ValueError</code> になります。</p>
+      <p><code>timedelta(days=30)</code> は「期間」を表す型で、日付に足し引きできるのはこの型です。日付に普通の整数 <code>30</code> を足すと <code>TypeError</code> になります。また <code>(d2 - d1).days</code> のように、引き算の結果は <code>timedelta</code> なので、日数だけが欲しいなら <code>.days</code> を取ります。</p>
+      <p><code>weekday()</code> は月曜=0〜日曜=6です。<code>isoweekday()</code>（月曜=1〜日曜=7）と混同しないこと。どちらを使うか決めて統一します。2026年12月10日は木曜日なので、<code>weekday()</code> は 3 を返します。</p>
+      <p>⚠ 先回り1（中心）：<strong>「1か月後」は timedelta では書けません。</strong><code>timedelta</code> に「月」の単位はありません。月は28〜31日と長さが変わるため、「30日後」と「来月の同じ日」は別物です。期限の実務では「○日後」で扱うのが基本で、「来月の同じ日」が要る場合は月末の扱いを別途決めます。</p>
+      <p>⚠ 先回り2：<strong>date と datetime は別型です。</strong>時刻まで扱う <code>datetime</code> と、日付だけの <code>date</code> は別の型で、混ぜて引き算はできません。期限管理のような「日単位」の仕事は <code>date</code> で十分で、その方が事故が少ないです。</p>
+      <p>⚠ 先回り3：<strong>today() は実行した日になります。</strong><code>date.today()</code> は実行した瞬間の日付です。テストや教材では固定の日付（<code>date(2026, 12, 10)</code>）で書くと、結果が日によって変わりません。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">date で日付を作る</div><div class="arrow">↓</div>
+        <div class="node">timedelta を足す・引く</div><div class="arrow">↓</div>
+        <div class="node">期限や日数が分かる</div><div class="arrow">↓</div>
+        <div class="node">strftime で表示する</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">日付は「日数の数直線」の点です。足し算は点を右へ動かすこと、引き算は2点の距離を測ることだと考えると、期限も残り日数も同じ仕組みで出せます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行して、「期限: 2027-01-09」と「クリスマスまで: 15 日」が出ることを確認しましょう。</p>
+      <p><strong>② 穴埋め：</strong>生まれてからの日数を数えます。<code>days = (today - born).___</code> の <code>___</code> に、日付の引き算の結果から日数を取り出す名前を入れて、「生まれてから 9749 日」と表示してみましょう（9749日は うるう年込みの実日数で、手計算ではまず合いません）。</p>
+      <p><strong>③ 自力：</strong>返却期限チェッカーを作りましょう。貸出日 <code>date(2026, 12, 1)</code>、貸出期間14日として返却期限を計算し、今日（<code>date(2026, 12, 10)</code>）からあと何日かを「あと○日」と表示してください。期限を過ぎていたら「期限切れ」と出す分岐も付けてください（期限は 2026-12-15、「あと5日」が正解です）。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">from datetime import date, timedelta
+
+today = date(2026, 12, 10)
+deadline = today + timedelta(days=30)
+print("期限:", deadline)
+print("クリスマスまで:", (date(2026, 12, 25) - today).days, "日")</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 日付同士を引き算すると何が返る？</p>
+        <div class="opts">
+          <button data-opt="0">timedelta（期間の型。.days で日数が取れる）</button><button data-opt="1">整数の日数そのもの</button><button data-opt="2">文字列</button><button data-opt="3">date（日付の型）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 日付に30日足す正しい書き方は？</p>
+        <div class="opts">
+          <button data-opt="0">d + 30</button><button data-opt="1">d + timedelta(days=30)</button><button data-opt="2">d.add_days(30)</button><button data-opt="3">d + "30日"</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>weekday()</code> で木曜日は何番？</p>
+        <div class="opts">
+          <button data-opt="0">4（日曜が0）</button><button data-opt="1">木曜日という文字列が返る</button><button data-opt="2">3（月曜が0）</button><button data-opt="3">7</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>timedelta</code> で「1か月後」を書けない理由は？</p>
+        <div class="opts">
+          <button data-opt="0">timedelta は30日までしか扱えないため</button><button data-opt="1">月は datetime の有料機能のため</button><button data-opt="2">月は28〜31日と長さが変わり、「1か月」が一意に決まらないため</button><button data-opt="3">うるう年があるため</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>datetime とタイムゾーン：</strong>時刻まで扱う <code>datetime</code> では、タイムゾーン（<code>timezone</code> / <code>zoneinfo</code>）が本格的な論点になります。「日本時間の9時」と「UTCの9時」は別の瞬間です。日単位の仕事は <code>date</code> で済ませ、時刻が絡むときに初めて持ち出すのが安全な順序です。</p>
+      <p><strong>isocalendar：</strong><code>date.isocalendar()</code> で「何週目か」も取れます。週単位の集計で使えます。</p>
+      <p>まとめ：日付は「日数の数直線」として扱うと、期限も残り日数も引き算と足し算になります。対象バージョンは Python 3.15 です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/datetime.html" target="_blank" rel="noopener">datetime（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-1 datetime で日付と期限を計算する（読むだけ版）</h2>
+    <p><code>datetime</code> モジュールの <code>date</code> と <code>timedelta</code> を使うと、「30日後の期限」「あと何日か」「何曜日か」を、手計算の事故なく扱えます。</p>
+    <p>日付同士の引き算は <code>timedelta</code>（期間）になり、<code>.days</code> で日数が取れます。日付に <code>timedelta(days=30)</code> を足すと、月またぎも自動で正しい期限が出ます。表示は <code>strftime</code>、文字列から日付を作るには <code>strptime</code> を使います。</p>
+    <p>ただし「1か月後」は <code>timedelta</code> では書けません。月は28〜31日と長さが変わるためです。パソコンでは、日付が数直線の点として動く様子を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'today + timedelta(days=30)',
+  tokens: ["today", " + ", "timedelta", "(", "days", "=", "30", ")"],
+  steps: [
+    { hl: [0], focus: "日付は数直線の点", note: "日付は「日数の数直線」の点です。today は 2026年12月10日を表します。", code: "date(2026, 12, 10)" },
+    { hl: [2, 3, 7], focus: "引き算は距離を測る", note: "日付同士を引き算すると期間（timedelta）が返り、.days で日数が取れます。クリスマスまで15日です。", code: "(xmas - today).days", bubble: "15" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7], focus: "足し算で期限が出る", note: "日付に timedelta を足すと期限が出ます。30日後は年をまたいで 2027年1月9日です。", code: "today + timedelta(days=30)", bubble: "2027-01-09" },
+    { hl: [2], focus: "月末の知識は道具側", note: "「12月は31日まで」という知識は timedelta が持っています。手計算しないのが型です。", code: "date(2026, 12, 10)" }
+  ],
+  quiz: [
+    { answer: 0, why: "引き算の結果は期間を表す timedelta です。日数は .days で取り出します。" },
+    { answer: 1, why: "日付に足せるのは timedelta です。普通の整数 30 を足すと TypeError になります。" },
+    { answer: 2, why: "weekday() は月曜が0です。月・火・水・木と数えて、木曜は 3 になります。" },
+    { answer: 2, why: "月は28〜31日と長さが変わるため、「1か月後」は一意に決まりません。期限は「○日後」で扱うのが基本です。" }
+  ],
+  answerCode: 'from datetime import date, timedelta\n\nlent = date(2026, 12, 1)\ndue = lent + timedelta(days=14)\nleft = (due - date(2026, 12, 10)).days\nif left >= 0:\n    print("期限:", due, "あと", left, "日")\nelse:\n    print("期限切れ")',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "日付の計算は、道具に任せるのが安全です。日付同士を、引き算すると、期間が返ってきます。その期間から、日数を、取り出すことができます。反対に、日付に期間を足すと、期限が出ます。月をまたいでも、年をまたいでも、道具が正しく数えてくれるので、月末や、うるう年を、自分で数える必要がありません。曜日も、道具で調べられます。ただし、期間を表す道具には、月の単位がありません。月は、長さが変わるためです。期限は、何日後、という形で扱うのが基本です。左のステージで、日付が数直線の点として動く様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

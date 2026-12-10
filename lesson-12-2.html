@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-2 探索 — 線形探索と二分探索 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-2 探索 — 線形探索と二分探索</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>アルゴリズムとは「手順の工夫」のことです。同じ「探す」でも、手順が違うと速さが桁違いに変わります。中心は3点です。① 先頭から順に見る<strong>線形探索</strong>、② 並んでいることを利用して半分ずつ捨てる<strong>二分探索</strong>、③ 二分探索の前提は「ソート済み」。題材は15個の数のリストから 71 を探す競争です。</p>
+      <p>このレッスンで身につくのは、2つの探索を書けること、「比べた回数」を数えて速さの差を数字で見られること、そして前提条件を言えることです。71 を探す競争は線形11回・二分4回。二分探索の内訳は：真ん中 42（小さい→右へ）→ 78（大きい→左へ）→ 63（小さい→右へ）→ 71（発見）の4回です。データが2倍になっても、二分探索の回数は1回しか増えません。100万件でも約20回で届くのが、この手順の強さです。</p>
+      <p><code>lo, hi</code> は探索範囲の両端で、「まだ候補が残っている範囲」を2つの添字で管理します。二分探索の心臓部です。<code>lo = mid</code> と書くのは誤りで、見た場所自身を残すと範囲が狭まらず、無限ループになります。<code>mid + 1</code> / <code>mid - 1</code> が型です。</p>
+      <p><code>mid = (lo + hi) // 2</code> で範囲の真ん中を1つ見ます。その1回で半分が捨てられます。真ん中ではなく端から見ると、線形探索と同じになってしまいます。ループの条件は <code>while lo &lt;= hi:</code> で、候補が残っている間だけ続けます。終了条件を <code>lo &lt; hi</code> と書くと、最後の1件を見逃します。</p>
+      <p>見つからなかったときの戻り値は <code>-1</code> と決めておきます（番兵値）。無い場合を考えず <code>None</code> が混ざることがないよう、呼ぶ側との約束を決めて統一します。実務では <code>x in list</code>（線形）や標準ライブラリ <code>bisect</code>（二分探索の実装）を使いますが、仕組みを知らずに使うのではなく、自作版で「なぜ速いか」を体験してから使うのが順序です。</p>
+      <p>⚠ 先回り1（中心）：<strong>二分探索はソート済みでないと嘘をつきます。</strong>並んでいないリストに二分探索を使うと、エラーにはならず「あるのに -1（無い）」を返すことがあります。間違った答えが静かに出る、最も危ない種類のバグです。使う前に「このリストはソート済みか」を必ず確認してください。ただし大前提は「リストが小さい順に並んでいる」こと。並んでいなければ、真ん中を見ても「どちら側にあるか」が判断できません。</p>
+      <p>⚠ 先回り2：<strong>範囲の更新は mid を捨てます。</strong><code>lo = mid + 1</code> / <code>hi = mid - 1</code> と、見た場所自身を範囲から外すのが型です。<code>lo = mid</code> と書くと、候補が1件のときに範囲が変わらなくなり、無限ループになります。</p>
+      <p>⚠ 先回り3：<strong>小さいデータでは線形で十分です。</strong>数件〜数十件なら、線形探索の方が単純で速いこともあります。「速い手順」にも前提と向き不向きがある——それがアルゴリズム選びの考え方です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">範囲の真ん中を見る</div><div class="arrow">↓</div>
+        <div class="node">目標と比べる</div><div class="arrow">↓</div>
+        <div class="node">違う側の半分を捨てる</div><div class="arrow">↓</div>
+        <div class="node">見つかるまで繰り返す</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">1回見るごとに候補が半分になります。15件なら 15→7→3→1 と絞られていくので、4回で必ず届きます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄の二分探索をそのまま実行して、「(10, 4)」——添字10を4回で発見——と出ることを確認しましょう。</p>
+      <p><strong>② 穴埋め：</strong>範囲の更新を補います。<code>mid = (lo + hi) // ___</code>、<code>lo = mid + ___</code>、<code>hi = mid - ___</code> の3つの <code>___</code> を埋めて、25 を探して「4」（25 の添字）と表示してみましょう。25 は 42→19→31→25 の順に真ん中が動いて、4回で見つかります。</p>
+      <p><strong>③ 自力：</strong>同じリストと目標 97 について、線形探索と二分探索の「比べた回数」をそれぞれ表示してください。線形は15回、二分は4回になるはずです。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def binary_search(nums, target):
+    lo, hi = 0, len(nums) - 1
+    count = 0
+    while lo &lt;= hi:
+        mid = (lo + hi) // 2
+        count += 1
+        if nums[mid] == target:
+            return mid, count
+        elif nums[mid] &lt; target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1, count
+
+nums = [3, 7, 12, 19, 25, 31, 38, 42, 56, 63, 71, 78, 85, 90, 97]
+print(binary_search(nums, 71))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 二分探索の大前提は？</p>
+        <div class="opts">
+          <button data-opt="0">リストがソート済みであること</button><button data-opt="1">リストが短いこと</button><button data-opt="2">要素が全て異なること</button><button data-opt="3">要素が全て整数であること</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. データが2倍になると二分探索の回数は？</p>
+        <div class="opts">
+          <button data-opt="0">2倍になる</button><button data-opt="1">変わらない</button><button data-opt="2">4倍になる</button><button data-opt="3">1回増えるだけ</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>lo = mid</code> と書くと何が起きる？</p>
+        <div class="opts">
+          <button data-opt="0">速くなる</button><button data-opt="1">範囲が狭まらず無限ループになりうる</button><button data-opt="2">自動で +1 される</button><button data-opt="3">エラーで止まる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 100万件から探すとき二分探索はおよそ何回で届く？</p>
+        <div class="opts">
+          <button data-opt="0">約1000回</button><button data-opt="1">約50万回</button><button data-opt="2">約20回</button><button data-opt="3">約100回</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>bisect：</strong>標準ライブラリの <code>bisect</code> は二分探索の実務版です。<code>bisect_left(sorted_list, x)</code> で「x を挿入すべき位置」が分かり、<code>insort</code> で並びを保ったまま挿入できます。自作版で仕組みを体験したあと、実務ではこちらを使います。</p>
+      <p><strong>計算量の入口：</strong>線形探索はデータ量に比例して回数が増え（O(n)）、二分探索は対数で増えます（O(log n)）。この「増え方の型」が次のレッスンの主題です。</p>
+      <p>まとめ：探し方は「前提（並んでいるか）」と「手順（半分捨てるか）」で速さが決まります。対象バージョンは Python 3.15 です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/bisect.html" target="_blank" rel="noopener">bisect（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-2 探索 — 線形探索と二分探索（読むだけ版）</h2>
+    <p>アルゴリズムとは「手順の工夫」です。先頭から順に見る<strong>線形探索</strong>と、並んでいることを利用して半分ずつ捨てる<strong>二分探索</strong>では、速さが桁違いに変わります。</p>
+    <p>15個の数から 71 を探すと、線形探索は11回、二分探索は4回で届きます。データが2倍になっても二分探索の回数は1回しか増えず、100万件でも約20回です。</p>
+    <p>ただし二分探索の大前提は「リストがソート済み」であること。並んでいないリストに使うと、あるのに「無い」という間違った答えが静かに出ます。パソコンでは、候補が半分ずつ絞られていく様子を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'mid = (lo + hi) // 2',
+  tokens: ["mid", " = ", "(", "lo", " + ", "hi", ")", " // ", "2"],
+  steps: [
+    { hl: [3, 5], focus: "候補：添字 0〜14（全部）", note: "ソート済みの15件から 71 を探します。まず候補は全部です。", code: "lo, hi = 0, 14" },
+    { hl: [0, 8], focus: "真ん中は 42", note: "真ん中の 42 は 71 より小さいので、右半分に絞ります（1回目）。候補は添字8〜14に減ります。", code: "mid = (0 + 14) // 2" },
+    { hl: [0, 8], focus: "真ん中は 78", note: "真ん中の 78 は 71 より大きいので、左半分に絞ります（2回目）。候補は添字8〜10に減ります。", code: "mid = (8 + 14) // 2" },
+    { hl: [0, 8], focus: "真ん中は 63", note: "真ん中の 63 は 71 より小さいので、右へ進みます（3回目）。候補は添字10だけになります。", code: "mid = (8 + 10) // 2" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8], focus: "71 を発見！", note: "71 を発見（4回目）。線形探索なら11回かかるところです。", code: "nums[10] == 71", bubble: "10" }
+  ],
+  quiz: [
+    { answer: 0, why: "並んでいるからこそ、真ん中を見て「どちら側にあるか」が判断できます。" },
+    { answer: 3, why: "半分にしていくので、データが2倍でも余分に必要なのは1回だけです。100万件でも約20回で届きます。" },
+    { answer: 1, why: "見た場所自身を範囲に残すと、候補が1件のとき範囲が変わらなくなります。mid + 1 / mid - 1 が型です。" },
+    { answer: 2, why: "データが2倍になるごとに1回増えるだけなので、100万件でも約20回です。" }
+  ],
+  answerCode: 'def linear_search(nums, target):\n    count = 0\n    for i, n in enumerate(nums):\n        count += 1\n        if n == target:\n            return i, count\n    return -1, count\n\ndef binary_search(nums, target):\n    lo, hi = 0, len(nums) - 1\n    count = 0\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        count += 1\n        if nums[mid] == target:\n            return mid, count\n        elif nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1, count\n\nnums = [3, 7, 12, 19, 25, 31, 38, 42, 56, 63, 71, 78, 85, 90, 97]\nprint("線形探索:", linear_search(nums, 97))\nprint("二分探索:", binary_search(nums, 97))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "探し方は、手順の工夫で、速さが大きく変わります。先頭から順に見る方法と、真ん中を見て半分ずつ捨てる方法です。じゅうご件のデータから探す競争では、順に見る方法は、じゅういっ回、半分ずつ捨てる方法は、よん回で届きました。データがに倍になっても、半分ずつ捨てる方法は、いっ回増えるだけです。ひゃく万件でも、およそ、にじゅっ回で届きます。ただし、大前提が、あります。データが、小さい順に並んでいることです。並んでいないのに使うと、あるのに無い、という間違った答えが、静かに出てしまいます。左のステージで、候補が半分ずつ絞られていく様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>
