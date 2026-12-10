@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-1 printで画面に文字を出す | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第1章 はじめの一歩 ／ 1-1 printで画面に文字を出す</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p><code>print</code> は、画面に文字を表示する命令です。プログラムを書いて最初にすることは、たいていこの「画面に出す」ことです。</p>
+      <p>書き方は <code>print("表示したい文字")</code> です。<code>print</code> のあとの <code>( )</code> は「この命令を実行して」という合図で、その中に入れたものが画面に表示されます。</p>
+      <p>大事なのは <code>" "</code>（ダブルクォート）です。文字を <code>"</code> で囲むと、「これは計算する数ではなく、文字のデータですよ」という印になります。囲まないと、Pythonは名前や計算として解釈しようとして、エラーになることがあります。</p>
+      <p>左のステージでステップを進めると、コードのどの部分が何をしているか、順番に光ります。まず動きを見てから、練習に進んでください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">print 命令を読む</div><div class="arrow">↓</div>
+        <div class="node">( ) の中の文字データを受け取る</div><div class="arrow">↓</div>
+        <div class="node">画面に表示する</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">プログラムは上から下へ、1行ずつ実行されます。このレッスンは1行だけなので、流れもまっすぐ1本です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄に <code>print("こんにちは")</code> とそのまま打ち込んで、実行してみましょう。</p>
+      <p><strong>② 自力：</strong>自分の名前を表示するプログラムに書き換えてみましょう。</p>
+      <textarea id="code-input" spellcheck="false"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button id="btn-run">▶ 実行する</button>
+        <button class="sub" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out" id="out">ここに実行結果が出ます</pre>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0">
+        <p>Q1. 画面に文字を表示する命令はどれ？</p>
+        <div class="opts">
+          <button data-opt="0">print</button><button data-opt="1">input</button><button data-opt="2">echo</button><button data-opt="3">show</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1">
+        <p>Q2. <code>print("3+4")</code> を実行すると、画面に出るのは？</p>
+        <div class="opts">
+          <button data-opt="0">7</button><button data-opt="1">3+4</button><button data-opt="2">エラー</button><button data-opt="3">何も出ない</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2">
+        <p>Q3. 文字データを表す印はどれ？</p>
+        <div class="opts">
+          <button data-opt="0">( )</button><button data-opt="1">[ ]</button><button data-opt="2">" "</button><button data-opt="3">#</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3">
+        <p>Q4. <code>print</code> のあとの <code>( )</code> の役割は？</p>
+        <div class="opts">
+          <button data-opt="0">文字を囲む印</button><button data-opt="1">命令を実行する合図</button><button data-opt="2">計算の優先順位</button><button data-opt="3">飾り</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><code>print</code> の正式な分類は「組み込み関数」です。関数については第5章で正式に学びますが、今は「名前を書いて <code>( )</code> で実行する命令」と覚えておけば十分です。</p>
+      <p>カンマで区切ると、複数のものを一度に出せます。<code>print("年齢は", 25, "歳です")</code> のように書くと、間に半角スペースが入ってつながります（これは 1-8 で練習します）。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#print" target="_blank" rel="noopener">組み込み関数 print()（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  <section class="digest">
+    <h2>1-1 printで画面に文字を出す（読むだけ版）</h2>
+    <p><code>print</code> は、画面に文字を表示する命令です。書き方は <code>print("表示したい文字")</code>。</p>
+    <p><code>( )</code> は「この命令を実行して」という合図。<code>" "</code> で囲むと、中身は計算ではなく文字データとして扱われます。</p>
+    <p>たとえば <code>print("こんにちは")</code> を実行すると、画面に <code>こんにちは</code> と表示されます。パソコンでは、動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'print("こんにちは")',
+  tokens: ["print", "(", '"', "こんにちは", '"', ")"],
+  steps: [
+    { hl: [0], focus: "命令の名前", note: "print は「画面に文字を出す」命令の名前です。" },
+    { hl: [1, 5], focus: "実行の合図", note: "（ ）は「この命令を実行して」という合図です。" },
+    { hl: [2, 4], focus: "文字データの印", note: "「\"」で囲むと、中身は計算ではなく文字データとして扱われます。" },
+    { hl: [3], focus: "表示したい文字", note: "「こんにちは」が、画面に出したい文字そのものです。" },
+    { hl: [0, 1, 2, 3, 4, 5], focus: "実行！", bubble: "こんにちは", note: "実行すると、画面に こんにちは と表示されます。" }
+  ],
+  quiz: [
+    { answer: 0, why: "画面に出す命令は print です。" },
+    { answer: 1, why: "\" \" で囲んだので文字データ。そのまま 3+4 と出ます。計算したいときは囲みません。" },
+    { answer: 2, why: "ダブルクォート \" \" が文字データの印です。" },
+    { answer: 1, why: "（ ）は命令を実行する合図です。中に入れたものが表示されます。" }
+  ],
+  answerCode: 'print("こんにちは")\nprint("わたしは Python を勉強中です")',
+  /* 読み上げ専用テキスト（表示用とは別。記号・数字を言葉に展開し、助詞の前に読点を入れる） */
+  speechText: "プリントは、画面に文字を表示する命令です。プログラムを書いて最初にすることは、たいてい、この画面に出すことです。かっこは、この命令を実行して、という合図で、その中に入れたものが、画面に表示されます。大事なのは、文字を囲む印です。文字を囲むと、これは計算する数ではなく、文字のデータですよ、という意味になります。囲まないと、パイソンは名前や計算として解釈しようとして、エラーになることがあります。左のステージでステップを進めると、コードのどの部分が何をしているか、順番に光ります。まず動きを見てから、練習に進んでください。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>
