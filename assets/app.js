@@ -45,10 +45,11 @@
   function saveLayout() {
     var wrap = $("panels");
     if (!wrap) return;
-    var data = { order: [], widths: {} };
+    var data = { order: [], widths: {}, heights: {} };
     wrap.querySelectorAll(".panel").forEach(function (el) {
       data.order.push(el.id);
       if (el.style.flexBasis) data.widths[el.id] = el.style.flexBasis;
+      if (el.style.height) data.heights[el.id] = el.style.height;
     });
     try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(data)); } catch (e) {}
   }
@@ -62,7 +63,11 @@
     });
     Object.keys(data.widths || {}).forEach(function (id) {
       var el = document.getElementById(id);
-      if (el) el.style.flexBasis = data.widths[id];
+      if (el) { el.style.flexBasis = data.widths[id]; el.style.flexGrow = "0"; }
+    });
+    Object.keys(data.heights || {}).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.style.height = data.heights[id];
     });
   }
   function initLayoutCustomize() {
@@ -81,13 +86,14 @@
           if (!wideMq.matches) return;
           ev.preventDefault();
           panel.classList.add("dragging");
-          var startX = ev.clientX;
           function onMove(e) {
+            /* 縦横タイル対応: 行(段)をまたいだ並び替え */
             var siblings = Array.prototype.slice.call(wrap.querySelectorAll(".panel:not(.dragging)"));
             var after = null;
             for (var i = 0; i < siblings.length; i++) {
               var r = siblings[i].getBoundingClientRect();
-              if (e.clientX < r.left + r.width / 2) { after = siblings[i]; break; }
+              var cy = r.top + r.height / 2, cx = r.left + r.width / 2;
+              if (e.clientY < cy - r.height / 4 || (Math.abs(e.clientY - cy) <= r.height / 2 && e.clientX < cx)) { after = siblings[i]; break; }
             }
             if (after) wrap.insertBefore(panel, after); else wrap.appendChild(panel);
           }
@@ -111,8 +117,31 @@
         var startX = ev.clientX;
         var startW = panel.getBoundingClientRect().width;
         function onMove(e) {
-          var w = Math.max(300, Math.min(760, startW + (e.clientX - startX)));
+          var w = Math.max(300, Math.min(900, startW + (e.clientX - startX)));
           panel.style.flexBasis = w + "px";
+          panel.style.flexGrow = "0";
+        }
+        function onUp() {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          saveLayout();
+        }
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+      });
+      var rzb = document.createElement("div");
+      rzb.className = "resize-handle-b";
+      rzb.title = "ドラッグで高さを変更";
+      panel.appendChild(rzb);
+      rzb.addEventListener("pointerdown", function (ev) {
+        if (!wideMq.matches) return;
+        ev.preventDefault();
+        var startY = ev.clientY;
+        var startH = panel.getBoundingClientRect().height;
+        var maxH = wrap.getBoundingClientRect().height;
+        function onMove(e) {
+          var h = Math.max(180, Math.min(maxH, startH + (e.clientY - startY)));
+          panel.style.height = h + "px";
         }
         function onUp() {
           window.removeEventListener("pointermove", onMove);
