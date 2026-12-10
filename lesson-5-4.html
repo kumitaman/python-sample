@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5-4 可変デフォルト引数の罠 — デフォルトに [] を書かない | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第5章 関数 ／ 5-4 可変デフォルト引数の罠 — デフォルトに [] を書かない</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>公式チュートリアルには「<strong>重要な警告</strong>」として、こう書かれています：「デフォルト値は1度しか評価されません。このことは、デフォルト値がリスト、辞書、多くのクラスのインスタンスなどのミュータブルなオブジェクトである場合に影響します。例えば、次の関数は呼び出されるたびに渡された引数を蓄積します。」</p>
+      <p><code>def f(a, L=[]):</code> の <code>[]</code> は、関数定義の横に<strong>1つだけ</strong>置かれた実体です。<code>L.append(a)</code> はその実体そのものを書き換えるので、<code>f(1)</code> は <code>[1]</code>、<code>f(2)</code> は <code>[1, 2]</code>、<code>f(3)</code> は <code>[1, 2, 3]</code> と、前回のデータが残り続けます。関数が終わっても、実体は関数にくっついて残り続けます。</p>
+      <p>直し方は、公式推奨の <strong>None 番兵パターン</strong>です。<code>def f(a, L=None):</code> と書き、本体で <code>if L is None: L = []</code> と判定してから使います。デフォルトは不変の <code>None</code> にしておき、渡されなかったときだけ、その呼び出し専用の新しいリストを本体の中で作るのです。</p>
+      <p>⚠ 先回り：この罠の怖さは、<strong>エラーが一切出ない</strong>ことです。1回だけ呼ぶテストでは正常に見え、2回呼んで初めて気づきます。デフォルトにリストや辞書を書いたら、必ず2回呼んで確かめる習慣を。また、問題は <code>[]</code> という式そのものではなく、<strong>書いた場所が <code>def</code> 行（定義時）</strong>であることです。本体の中に書けば呼び出しごとに実行されるので毎回新しいリストになります。辞書 <code>{}</code> も同じ罠で、逆に <code>count=0</code> のような不変（immutable）のデフォルトは、共有しても中身を書き換えられないので安全です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">定義時：デフォルトの [ ] が1つだけ作られる</div><div class="arrow">↓</div>
+        <div class="node">呼び出し（L を省略）</div><div class="arrow">↓</div>
+        <div class="node">L は、定義の横のあの1つのリストを指す</div><div class="arrow">↓</div>
+        <div class="node">append で実体そのものを書き換える</div><div class="arrow">↓</div>
+        <div class="node">return（実体は関数にくっついて残る）</div><div class="arrow">↓</div>
+        <div class="node">次の呼び出しでも同じリスト → 蓄積する</div>
+      </div>
+      <p style="margin-top:12px">合言葉は「<strong>デフォルトの実体は、定義の横に1つだけ</strong>」。直し方は「<strong><code>None</code> を番兵にして、本体の中で新しいリストを作る</strong>」です。罠になるのはリスト・辞書のようなミュータブルなデフォルトだけで、不変のデフォルトは安全です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行しましょう。公式の悪い例です。<code>f(1)</code> → <code>f(2)</code> → <code>f(3)</code> と、戻り値が育っていく様子を目で確認してください（[1]／[1, 2]／[1, 2, 3] と蓄積すれば、罠の再現成功です。エラーは出ません）。</p>
+      <p><strong>② 穴埋め・バグ修正：</strong>課題A：<code>def add_item(a, L=___):</code> と <code>if L is ___:</code> の両方の <code>___</code> を埋めて、<code>None</code> パターンを完成させましょう（[1]／[2] と、前回が残らなければ成功）。課題B：辞書版の罠 <code>def put(d={}):</code> を、<code>None</code> パターンに書き換えましょう（2回とも <code>{'x': 1}</code> が目標です）。</p>
+      <p><strong>③ 自力：</strong>値を1つ受け取ってリストに追加し、そのリストを返す関数 <code>push_history(item, hist=None)</code> を、<code>None</code> パターンで書いてみましょう（<code>push_history("a")</code> で <code>['a']</code>、<code>push_history("b")</code> で <code>['b']</code> と、前回が残らないことが目標）。「解答例を表示」で自力課題の解答例が見られます。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def f(a, L=[]):
+    L.append(a)
+    return L
+
+print(f(1))
+print(f(2))
+print(f(3))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>def f(a, L=[])</code> のとき、<code>f(1)</code> の次に呼んだ <code>f(2)</code> の戻り値は？</p>
+        <div class="opts">
+          <button data-opt="0"><code>[2]</code>（毎回新しいリストになる）</button><button data-opt="1"><code>[1, 2]</code>（デフォルトのリストは1つだけで、前回の内容が残っている）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. なぜ蓄積するのか？</p>
+        <div class="opts">
+          <button data-opt="0"><code>append</code> が特別に永続化するから</button><button data-opt="1">関数が前回の変数を記憶しているから</button><button data-opt="2">デフォルト値は定義時に1回だけ評価され、その1つの実体を全呼び出しが共有するから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 正解パターンとして正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0"><code>def f(a, L=None)</code> とし、本体で <code>if L is None: L = []</code> とする</button><button data-opt="1"><code>def f(a, L=[])</code> のまま、呼び出し側で毎回リストを渡す約束にする</button><button data-opt="2"><code>def f(a, L=[])</code> とし、本体の最後で <code>L.clear()</code> する</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>def f(n, count=0)</code> のデフォルト <code>count=0</code> が安全な理由は？</p>
+        <div class="opts">
+          <button data-opt="0"><code>0</code> は特別な値だから</button><button data-opt="1"><code>int</code> は immutable（変更不可）で、共有しても中身を書き換えられないから</button><button data-opt="2">デフォルト値が小さい数だから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong><code>__defaults__</code> でデフォルト値の実体を覗く：</strong>関数オブジェクトには、デフォルト値を集めたタプル <code>__defaults__</code> がくっついています。悪い例を3回呼んだあとで <code>print(f.__defaults__)</code> とすると <code>([1, 2, 3],)</code> と出て、「定義の横の1つの箱」の中身がそのまま見えます。</p>
+      <p><strong>辞書 <code>{}</code> も同じ罠、タプルは安全：</strong>辞書もミュータブルなので <code>def f(d={})</code> は同じ事故になります。逆にタプルは immutable なので、デフォルトに書いても共有事故にはなりません。「ミュータブルかどうか」が線引きです。</p>
+      <p><strong>デフォルト値の式は定義時に左から右へ評価される：</strong>だから <code>def f(a, b=a+1)</code> のような「前の仮引数を使う」書き方はできません（その時点では <code>a</code> はまだ名前札として存在しないため <code>NameError</code> になります）。</p>
+      <p><strong>「共有したい」場合の書き方：</strong>呼び出しをまたいで状態を持ちたいなら、デフォルト引数でこっそり共有するのではなく、意図が見える形にします：リストを外に作って明示的に渡す、クラスの属性にする（第10章で扱います）などです。「偶然の共有」と「意図した共有」を区別するのが実務の勘どころです。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#default-argument-values" target="_blank" rel="noopener">4.9.1 デフォルトの引数値（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/compound_stmts.html#function-definitions" target="_blank" rel="noopener">言語リファレンス 8.7 関数定義（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>5-4 可変デフォルト引数の罠 — デフォルトに [] を書かない（読むだけ版）</h2>
+    <p>デフォルト値は、関数が定義されたときに1回だけ評価されます。デフォルトにリストを書くと、その実体は1つだけで、すべての呼び出しが同じリストを触ります。</p>
+    <p>そのため、関数の中でリストに追加すると、前回のデータが残り続けます。しかもエラーは出ません。</p>
+    <p>直し方は、デフォルトを「値がない」ことを表す目印にして、本体の中で新しいリストを作ることです。数値のような変更できないデフォルトは、共有しても安全です。パソコンでは、蓄積の様子を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'print(f(1))',
+  tokens: ["print", "(", "f", "(", "1", ")", ")"],
+  steps: [
+    { hl: [2], focus: "定義時", note: "デフォルト値の [ ] は、関数が定義されたときに1回だけ作られます。", code: "def f(a, L=[]):" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "1回目", note: "L に 1 を追加して返します。ここまでは普通に見えます。", code: "print(f(1))", bubble: "[1]" },
+    { hl: [2], focus: "2回目", note: "前回の 1 が残っています。デフォルトのリストは、全呼び出しで共有される1つの実体だからです。", code: "print(f(2))", bubble: "[1, 2]" },
+    { hl: [2], focus: "3回目", note: "どんどん蓄積します。しかもエラーは出ません。", code: "print(f(3))", bubble: "[1, 2, 3]" },
+    { hl: [2], focus: "直し方", note: "デフォルトは「値がない」目印にして、本体の中で新しいリストを作るのが正解パターンです。", code: "def f(a, L=None):" }
+  ],
+  quiz: [
+    { answer: 1, why: "デフォルトのリストは1つだけで、前回の内容が残っています。" },
+    { answer: 2, why: "デフォルト値は定義時に1回だけ評価され、その1つの実体を全呼び出しが共有します。" },
+    { answer: 0, why: "デフォルトは None にして、本体の中で新しいリストを作るのが公式推奨のパターンです。" },
+    { answer: 1, why: "int は変更できない（immutable）ので、共有しても中身を書き換えられません。" }
+  ],
+  answerCode: 'def push_history(item, hist=None):\n    if hist is None:\n        hist = []\n    hist.append(item)\n    return hist\n\nprint(push_history("a"))\nprint(push_history("b"))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "デフォルト値は、関数が定義されたときに、いち回だけ評価されます。デフォルトにリストを書くと、その実体は、ひとつだけで、すべての呼び出しが、同じリストを触ります。そのため、関数の中でリストに追加すると、前回のデータが、残り続けます。しかも、エラーは出ません。いち回だけ呼ぶテストでは、正常に見えてしまいます。直し方は、デフォルトを、値がないことを表す目印にして、本体の中で、新しいリストを作ることです。数値のような、変更できないデフォルトは、共有しても安全です。左のステージで、リストが育っていく様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

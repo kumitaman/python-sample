@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5-1 関数の定義と呼び出し — 引数と戻り値 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第5章 関数 ／ 5-1 関数の定義と呼び出し — 引数と戻り値</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>関数は、処理に<strong>名前を付けて使い回す</strong>仕組みです。<code>def 名前(引数):</code> と書き、本体をインデントして書くと関数が定義できます。ただし、<strong>定義しただけでは実行されません</strong>。定義は「レシピを書く」ことで、実行されるのは <code>add(3, 5)</code> のように括弧を付けて<strong>呼び出したとき</strong>だけです。</p>
+      <p>呼び出しのたびに「関数の部屋（フレーム）」が開き、渡した値（実引数）が、定義側の名前札（仮引数）に<strong>位置で</strong>対応づきます。<code>add(3, 5)</code> なら <code>3</code> が <code>a</code> に、<code>5</code> が <code>b</code> に対応します。呼び出し側の変数名と揃える必要はありません。</p>
+      <p>このレッスンの本丸は、2つのレーンの区別です。<code>print</code> は<strong>表示レーン</strong>（画面へ出す通り道）、<code>return</code> は<strong>受け渡しレーン</strong>（呼び出し元へ値を返す通り道）。<code>return a + b</code> で返った値は呼び出し式そのものの値になるので、<code>add(3, 5) + 10</code> のようにそのまま計算に使えます。一方、<code>print</code> だけの関数 <code>greet</code> は、受け渡しレーンに何も流さないため、戻り値は <code>None</code> になります。</p>
+      <p>⚠ 先回り：<code>def</code> 行の最後のコロン <code>:</code> を忘れると <code>SyntaxError</code> になります。コロンは「これから本体が始まる」という合図で、<code>if</code> や <code>for</code> と同じ約束です。また、<code>print(greet("クミ"))</code> の2行目に出る <code>None</code> はエラーではなく、「戻り値がない＝ <code>None</code>」という仕様です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">呼び出し：引数を渡して関数の部屋に入る</div><div class="arrow">↓</div>
+        <div class="node">本体を実行する</div><div class="arrow">↓</div>
+        <div class="node">return で値を返す（部屋は畳まれる）</div><div class="arrow">↓</div>
+        <div class="node">呼び出し式の位置に値が入る</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">ポイントは<strong>往復</strong>であることです。行きは「引数を渡して部屋に入る」、帰りは「<code>return</code> の値が呼び出し式の位置に差し込まれる」。呼び出し元の処理は、帰ってくるまでその場で待っています。<code>print</code> だけの関数の場合は、戻る値がないので <code>None</code> が入ります（表示は画面へ直行し、ここには残りません）。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行しましょう。<code>add</code> は <code>return</code> で値を返す関数、<code>greet</code> は <code>print</code> だけの関数です。最後の行で <code>greet</code> の戻り値が <code>None</code> になることを確認してください（8／18／こんにちは、クミさん／None の4行が出れば成功です）。</p>
+      <p><strong>② 穴埋め：</strong><code>def average(a, b):</code> の本体に <code>return ___</code> と書き、<code>___</code> に2つの数の平均の式を入れて完成させましょう（<code>print(average(4, 6))</code> で <code>5.0</code> が目標）。あわせて、コロンのない <code>def triple(n)</code> という行は <code>SyntaxError</code> になります。コロンを足して直してから実行してみましょう（<code>print(triple(5))</code> で <code>15</code> が目標）。</p>
+      <p><strong>③ 自力：</strong>税率10%として、消費税込み価格を<strong>返す</strong>関数 <code>with_tax(price)</code> を書き、<code>print(with_tax(1000))</code> で使ってみましょう（<code>1100.0</code> が目標）。値段を変えて何度でも呼び直せることを確かめてください。「解答例を表示」で自力課題の解答例が見られます。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def add(a, b):
+    return a + b
+
+print(add(3, 5))
+print(add(3, 5) + 10)
+
+def greet(name):
+    print(f"こんにちは、{name}さん")
+
+print(greet("クミ"))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>def add(a, b): ...</code> と定義しただけの時点では、本体は何回実行されている？</p>
+        <div class="opts">
+          <button data-opt="0">0回（定義はレシピを書くだけ。呼び出して初めて実行される）</button><button data-opt="1">1回（定義と同時にテスト実行される）</button><button data-opt="2">プログラム終了時にまとめて1回</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>x = 3</code> のあと <code>add(x, 5)</code> を呼ぶと、仮引数 <code>a</code> に対応づくのは？</p>
+        <div class="opts">
+          <button data-opt="0">変数名「x」という名前そのもの</button><button data-opt="1">値 3（対応づけは位置で行われ、名前は一致しなくてよい）</button><button data-opt="2">エラーになる（名前を揃えないと呼べない）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>print(add(3, 5) + 10)</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">8（+ 10 は無視される）</button><button data-opt="1">エラー（関数の結果は計算に使えない）</button><button data-opt="2">18（戻り値 8 が呼び出し式の位置に入り、8 + 10 が計算される）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>print</code> だけの関数 <code>greet</code> の戻り値は？</p>
+        <div class="opts">
+          <button data-opt="0">表示した文字列そのもの</button><button data-opt="1"><code>None</code>（return が無いので、受け渡しレーンには何も流れない）</button><button data-opt="2">空文字列 <code>""</code></button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>公式の fib と fib2：</strong>公式チュートリアルにも対になる2つの例があります。<code>fib</code> はフィボナッチ数列を表示するだけの関数、<code>fib2</code> は <code>return result</code> でリストを返す関数です。<code>fib(100)</code> の結果は画面に出るだけでプログラムの中には残りませんが、<code>fib2(100)</code> は値として受け取って後で使えます。</p>
+      <p><strong>docstring の一行紹介：</strong>関数本体の最初の文に文字列リテラルを書くと、それは関数の説明文（docstring）になります。書き方の詳細は 5-6 で正式に学びます。</p>
+      <p><strong>関数はオブジェクト：</strong><code>type(greet)</code> を実行すると <code>&lt;class 'function'&gt;</code> と出ます。関数は数値や文字列と同じ「値の一種」で、変数に代入して別名を付けることもできます。</p>
+      <p><strong><code>global</code> の予告：</strong>関数の部屋の中から外の変数を書き換えるには <code>global</code> という宣言が必要です。仕組み（スコープ）は 5-5 で正式に扱います。ここでは「関数の中の名前札は、その部屋の中だけのもの」と理解しておいてください。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#defining-functions" target="_blank" rel="noopener">4.8 関数を定義する（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/simple_stmts.html#the-return-statement" target="_blank" rel="noopener">言語リファレンス 7.6 return 文（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>5-1 関数の定義と呼び出し — 引数と戻り値（読むだけ版）</h2>
+    <p>関数は、処理に名前を付けて使い回す仕組みです。<code>def</code> で定義しますが、定義しただけでは実行されず、括弧を付けて呼び出したときに初めて本体が動きます。</p>
+    <p>呼び出すと「関数の部屋」が開き、渡した値が定義側の名前札に位置で対応づきます。<code>return</code> で返した値は呼び出し式の位置に入るので、そのまま計算にも使えます。</p>
+    <p><code>print</code> は画面へ出す通り道、<code>return</code> は呼び出し元へ返す通り道で、この2つは別々です。<code>print</code> だけの関数の戻り値は <code>None</code> になります。パソコンでは、呼び出しと戻り値の往復の動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'print(add(3, 5))',
+  tokens: ["print", "(", "add", "(", "3", ",", " ", "5", ")", ")"],
+  steps: [
+    { hl: [2], focus: "定義", note: "def で関数 add を定義します。この時点ではまだ実行されません。レシピを書いただけです。", code: "def add(a, b):" },
+    { hl: [2], focus: "本体", note: "本体はインデントして書きます。return は、計算した値を呼び出し元へ返す命令です。", code: "    return a + b" },
+    { hl: [2, 3, 4, 5, 6, 7, 8], focus: "呼び出し", note: "括弧を付けて呼び出すと本体が実行されます。実引数の 3 が a に、5 が b に、位置で対応づきます。", code: "print(add(3, 5))" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], focus: "戻り値", note: "a + b の結果 8 が return で戻り、呼び出し式の位置に 8 が入って、print が表示します。", code: "print(add(3, 5))", bubble: "8" },
+    { hl: [2, 3, 4, 5, 6, 7, 8], focus: "使い回し", note: "戻り値はそのまま計算にも使えます。8 + 10 で 18 になります。", code: "print(add(3, 5) + 10)", bubble: "18" }
+  ],
+  quiz: [
+    { answer: 0, why: "定義はレシピを書くだけです。呼び出して初めて本体が実行されます。" },
+    { answer: 1, why: "対応づけは位置で行われます。呼び出し側の変数名と一致させる必要はありません。" },
+    { answer: 2, why: "戻り値の 8 が呼び出し式の位置に入り、8 たす 10 が計算されます。" },
+    { answer: 1, why: "return が無いので、受け渡しレーンには何も流れず、None が返ります。" }
+  ],
+  answerCode: 'def with_tax(price):\n    return price * 1.1\n\nprint(with_tax(1000))\nprint(with_tax(500))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "関数は、処理に名前を付けて使い回す仕組みです。定義しただけでは、実行されません。定義は、レシピを書くことで、実行されるのは、括弧を付けて呼び出したときだけです。呼び出しのたびに、関数の部屋が開き、渡した値が、定義側の名前札に、位置で対応づきます。大事なのは、ふたつの通り道の区別です。画面へ出す通り道と、呼び出し元へ値を返す通り道は、別々です。返す命令がある関数は、戻り値をそのまま計算にも使えます。反対に、画面へ出すだけの関数は、戻り値が、値がないことを表すものになります。左のステージで、呼び出しと戻り値の往復を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

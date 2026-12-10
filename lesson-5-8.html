@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5-8 再帰入門 — 関数が自分自身を呼ぶ | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第5章 関数 ／ 5-8 再帰入門 — 関数が自分自身を呼ぶ</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>5-1 では「関数がほかの関数を呼ぶ」様子をコールスタックで見ました。このレッスンでは一歩進めて、<strong>関数が自分自身を呼ぶ</strong>書き方——再帰——を学びます。自身を再帰的に呼び出すときにも、新たな呼び出しのためにローカルなシンボルテーブルが新たに作成されます。つまり 5-1 のコールスタックに、<strong>同じ関数のフレームが何段も積まれる</strong>だけのことです。</p>
+      <p>再帰の骨格は2部構成です。① <strong>ベースケース</strong>——「一番小さい場合」の答えを、自分を呼ばずに直接返す。② <strong>再帰呼び出し</strong>——問題を1つ小さくし（<code>n - 1</code>）、その答えが返ってくる前提で自分の答えを組み立てる。書く順序のコツは、ベースケースから先に書くことです。</p>
+      <p>階乗なら <code>if n == 0: return 1</code> がベースケース、<code>return n * fact(n - 1)</code> が再帰呼び出しです。「n の階乗 ＝ n × (n−1 の階乗)」という定義そのままの形で、<code>fact(5)</code> は <code>120</code> になります。各呼び出しのローカル変数はフレームごとに別物で（5-5）、各段の <code>n</code> はそれぞれ別の名前札です。</p>
+      <p>再帰では <code>return</code> が2種類要ります：「ベースケースの return」と「再帰呼び出しの結果を組み立てて返す return」（5-2）。後者を書き忘れて <code>n * fact(n - 1)</code> だけ書くと、値は捨てられて <code>None</code> が返り、掛け算で <code>TypeError</code> になります。</p>
+      <p>再帰が自然なのは「深さがデータ次第」の処理です。入れ子リストの合計 <code>sum_nested([1, [2, 3], [4, [5]]])</code> は、要素がリストなら自分を呼んで合計し、数ならそのまま足すことで <code>15</code> になります。逆に、1〜100 の合計のような「まっすぐな繰り返し」はループ版の方が読みやすく、深さの心配もありません。データの形が入れ子なら再帰、回数が決まった繰り返しならループが使い分けの目安です。</p>
+      <p>⚠ 先回り1（中心）：ベースケースがない／近づかない再帰は、<code>RecursionError</code> まで走ります。<code>def bad(n): return bad(n + 1)</code> のように、止まる条件が無いか、引数がベースケースから遠ざかる方向に進む再帰は永遠に止まれません。これは 4-2 の無限ループ（更新忘れ）と同じ事故で、Python には安全網として深さの上限があり、達すると <code>RecursionError: maximum recursion depth exceeded</code> で止まります。「止まる条件を先に書く」「呼び出しごとにベースケースへ近づく」の2点が鉄則です。</p>
+      <p>⚠ 先回り2：正しい再帰でも、深すぎれば <code>RecursionError</code>——上限は既定で 1000 です。<code>sys.getrecursionlimit()</code> の既定値は 1000 で、深さだけが原因なら正解はループへの書き換えです。<code>sys.setrecursionlimit(5000)</code> と上げれば動くことはありますが、公式ドキュメントは「この値が大きすぎればクラッシュするので注意が必要です」と警告しています。上げる＝直す、ではありません。</p>
+      <p>⚠ 先回り3：末尾再帰は最適化されません。「最後の処理が再帰呼び出しだけ」の形を末尾再帰と呼び、一部の言語には最適化がありますが、Python では最適化されません。小さい n では動いても、深い呼び出しは <code>RecursionError</code> になります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート（関数が呼ばれる）</div><div class="arrow">↓</div>
+        <div class="node">ベースケース？（一番小さい場合か）</div><div class="arrow">↓ はい</div>
+        <div class="node">自分を呼ばずに答えを返す</div><div class="arrow">↓ いいえのとき</div>
+        <div class="node">問題を1つ小さくして自分を呼ぶ</div><div class="arrow">↓</div>
+        <div class="node">返ってきた答えで自分の答えを組み立てて返す</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">再帰の骨格は「ベースケース＋再帰呼び出し」の2部構成です。書く順序のコツは、ベースケースから先に書くことです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行しましょう。<code>3 / 2 / 1 / 発射！</code> と <code>120</code> と <code>3628800</code> が出れば成功です。</p>
+      <p><strong>② 穴埋め：</strong>フィボナッチの最初の2つ（0番目は 0、1番目は 1）がベースケースです。<code>fib</code> の <code>___</code> を埋めて、<code>[0, 1, 1, 2, 3, 5, 8, 13, 21, 34]</code> と <code>6765</code> が出るようにしましょう。</p>
+      <p><strong>③ 自力：</strong>課題1：<code>sum_nested</code> を完成させ、<code>[1, [2, 3], [4, [5]]]</code> の合計 <code>15</code> を表示してください（要素が list なら再帰で合計し、数ならそのまま足します）。課題2：1〜100 の合計を、再帰版 <code>sum_rec</code> とループ版 <code>sum(range(1, 101))</code> の両方で表示し、どちらも <code>5050</code> になることを確かめてください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def countdown(n):
+    if n <= 0:
+        print("発射！")
+        return
+    print(n)
+    countdown(n - 1)
+
+countdown(3)
+
+def fact(n):
+    if n == 0:
+        return 1
+    return n * fact(n - 1)
+
+print(fact(5))
+print(fact(10))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 再帰関数の「ベースケース」の役割は？</p>
+        <div class="opts">
+          <button data-opt="0">処理を高速化するための最適化指定</button><button data-opt="1">自分を呼ばずに直接答えを返し、再帰を止める「一番小さい場合」</button><button data-opt="2">エラーを表示するための行</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. ベースケースの無い <code>def bad(n): return bad(n + 1)</code> を呼ぶとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">永遠に動き続け、PC がクラッシュする</button><button data-opt="1">SyntaxError になる（実行前に止まる）</button><button data-opt="2">深さの上限に達して RecursionError になる（安全網が働く）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>sys.getrecursionlimit()</code> の既定値と、その意味は？</p>
+        <div class="opts">
+          <button data-opt="0">1000 — コールスタックの深さの上限で、正しい再帰でも超えれば RecursionError になる</button><button data-opt="1">100 — 1秒間に呼べる回数の上限</button><button data-opt="2">無制限 — RecursionError は別の原因で起きる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 末尾再帰で書いた <code>tail_fact(5000)</code> はどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">最適化されてフレームを積まずに計算できる</button><button data-opt="1">RecursionError になる（Python は末尾再帰を最適化しない）</button><button data-opt="2">120 が返る</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>再帰の遅さとメモ化の名前：</strong>素朴な再帰版 fib は、同じ値を何度も計算し直します。呼び出し回数を数えると fib(10) で177回に膨らみます。この無駄を消す技法がメモ化（計算結果を覚えておく）で、ここでは名前だけ紹介します——本格的には発展編で扱います。</p>
+      <p><strong>setrecursionlimit の危険性（公式の警告）：</strong>ライブラリリファレンスは <code>sys.setrecursionlimit(limit)</code> について「深い再帰処理が必要な場合にはプラットフォームがサポートしている範囲内でより大きな値を指定することができますが、この値が大きすぎればクラッシュするので注意が必要です」と明記しています。上限は C のスタックを守るためのもので、上限を外すことは安全網を外すことと同義です。深い再帰が必要になったら、まず「ループに書き直せないか」「そもそも深くならない設計にできないか」を先に検討してください。</p>
+      <p><strong>再帰が自然な場面の地図：</strong>入れ子リストの合計のほか、フォルダの中のフォルダを辿る処理や、入れ子データの走査でも再帰が再登場します。いずれも「深さがデータ次第」という共通点があります。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#defining-functions" target="_blank" rel="noopener">関数を定義する（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/sys.html#sys.getrecursionlimit" target="_blank" rel="noopener">sys.getrecursionlimit（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/exceptions.html#RecursionError" target="_blank" rel="noopener">組み込み例外 RecursionError（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>5-8 再帰入門 — 関数が自分自身を呼ぶ（読むだけ版）</h2>
+    <p>再帰は、関数が自分自身を呼ぶ書き方です。骨格は、止まる条件であるベースケースと、問題を1つ小さくして自分を呼ぶ再帰呼び出しの2部構成です。</p>
+    <p>呼び出しのたびに同じ関数のフレームが積まれ、ベースケースに着くと折り返して、戻り値が段々と戻ってきます。各段の変数は、それぞれ別の名前札です。</p>
+    <p>止まる条件がない再帰は、深さの上限に達してエラーで止まります。上限は既定で千です。パソコンでは、フレームが積まれて戻る様子を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'return n * fact(n - 1)',
+  tokens: ["return ", "n", " * ", "fact", "(", "n - 1", ")"],
+  steps: [
+    { hl: [3, 4, 5, 6], focus: "呼び出しが積まれる", note: "fact(4) を呼ぶと、フレームが1段積まれます。中では fact(3) の答えを待っています。", code: 'print(fact(4))' },
+    { hl: [3, 4, 5, 6], focus: "同じ関数が何段も", note: "fact(3)、fact(2)、fact(1) と、同じ関数のフレームが次々に積まれます。各段の n は別々の名前札です。", code: 'fact(4) → fact(3) → fact(2) → fact(1)' },
+    { hl: [0, 1], focus: "ベースケースに到達", note: "fact(0) はベースケースです。自分を呼ばずに 1 を返して、ここで折り返します。", code: 'fact(0) → 1 を返す', bubble: "1" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "戻り値が戻る", note: "戻り値が段々と戻ります。fact(1) は 1×1=1、fact(2) は 2×1=2 を返します。", code: 'fact(1) → 1、fact(2) → 2', bubble: "2" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "答えが完成", note: "fact(3) は 3×2=6、fact(4) は 4×6=24。スタックが空になり、答え 24 が得られます。", code: 'print(fact(4))', bubble: "24" },
+    { hl: [3, 4, 5, 6], focus: "深さの上限", note: "スタックには天井（既定で深さ 1000）があり、ベースケースが無い／深すぎる再帰は RecursionError で止まります。末尾再帰でも Python は最適化しません。", code: 'bad(n) → bad(n + 1) → …', bubble: "RecursionError" }
+  ],
+  quiz: [
+    { answer: 1, why: "ベースケースは「一番小さい場合」の答えを自分を呼ばずに直接返す部分で、再帰が止まれるのはこのおかげです。先に書くのがコツです。" },
+    { answer: 2, why: "止まる条件がなく、引数もベースケースから遠ざかるので止まれません。Python の安全網（深さの上限）が働き、RecursionError で止まります。プログラム自体はクラッシュしません。" },
+    { answer: 0, why: "既定値は 1000 で、コールスタックの深さの上限です。正しい再帰でも超えれば RecursionError になります。その場合はループへの書き換えが正解です。" },
+    { answer: 1, why: "Python は末尾再帰を最適化しません。フレームは積まれ続けるので、深い呼び出しは RecursionError になります。" }
+  ],
+  answerCode: 'def sum_nested(data):\n    total = 0\n    for item in data:\n        if isinstance(item, list):\n            total += sum_nested(item)\n        else:\n            total += item\n    return total\n\nprint(sum_nested([1, [2, 3], [4, [5]]]))\n\ndef sum_rec(n):\n    if n == 0:\n        return 0\n    return n + sum_rec(n - 1)\n\nprint(sum_rec(100))\nprint(sum(range(1, 101)))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンでは、再帰を学びます。関数が、自分自身を呼ぶ書き方です。骨格は、ふたつの部分からできています。ひとつは、ベースケースと呼ばれる、止まる条件です。いちばん小さい場合の答えを、自分を呼ばずに、直接返します。もうひとつは、問題をひとつ小さくして、自分を呼ぶ部分です。呼び出しのたびに、同じ関数のフレームが積まれていき、ベースケースに着くと折り返して、戻り値が、段々と戻ってきます。各段の変数は、それぞれ別の名前札です。止まる条件がない再帰は、深さの上限に達して、エラーで止まります。上限は、既定で、せんです。上限を上げるのは、一時しのぎに留めてください。深さが、データ次第で変わる処理には再帰が向き、回数の決まった繰り返しには、ループが向きます。左のステージで、フレームが積まれて戻る様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

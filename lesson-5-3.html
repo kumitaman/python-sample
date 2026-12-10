@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5-3 引数のいろいろ — デフォルト値、キーワード引数、*args / **kwargs | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第5章 関数 ／ 5-3 引数のいろいろ — デフォルト値、キーワード引数、*args / **kwargs</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p><code>def greet(name, greeting="こんにちは")</code> のように仮引数にあらかじめ値を書いておくと、それが<strong>デフォルト値</strong>になります。呼び出しで省略すればデフォルト値が使われ、渡せばそちらに貼り替わります。大事な決まりは、<strong>デフォルト値は定義時に1回だけ評価される</strong>ことです。<code>i = 5</code> のあと <code>def f(arg=i):</code> と定義し、後で <code>i = 6</code> に変えても、<code>f()</code> が使うのは定義したときの <code>5</code> です。</p>
+      <p><strong>キーワード引数</strong>は、名前で対応づけて渡す方法です。<code>greet(greeting="やあ", name="アク")</code> のように名前で渡せば、順序は自由です。位置引数と混ぜる場合は、キーワード引数は位置引数の<strong>後</strong>に書きます。</p>
+      <p>個数が決まっていない引数は、<code>*args</code> と <code>**kwargs</code> で受け取ります。<code>*args</code> は余った位置引数を<strong>タプル</strong>にまとめて受け取り（0個なら空のタプル）、<code>**kwargs</code> は余ったキーワード引数を<strong>辞書</strong>にまとめて受け取ります。</p>
+      <p>⚠ 先回り：デフォルト値がある引数<strong>以降</strong>は（<code>*</code> が出てくるまで）全てデフォルト値必須です。<code>def f(a, b=1, c):</code> は <code>SyntaxError</code> になります。また、同じ引数に2回値を渡すと <code>TypeError</code> です。<code>parrot(110, voltage=220)</code> は、位置で <code>voltage</code> に入ったあとキーワードでも渡そうとするので、<code>got multiple values for argument 'voltage'</code> というエラーになります。定義にない名前をキーワードで渡すことも <code>TypeError</code> です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート（呼び出し）</div><div class="arrow">↓</div>
+        <div class="node">位置引数を、前の仮引数から順に対応づける</div><div class="arrow">↓</div>
+        <div class="node">キーワード引数を、名前で対応づける</div><div class="arrow">↓</div>
+        <div class="node">余った位置引数は *args（タプル）へ、余ったキーワード引数は **kwargs（辞書）へ</div><div class="arrow">↓</div>
+        <div class="node">まだ値がない仮引数にはデフォルト値を使う</div><div class="arrow">↓</div>
+        <div class="node">本体を実行する</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">「位置で渡すか、名前で渡すか」は呼び出し側が選べます。同じ引数に両方の方法で2回渡すことはできません。また、キーワード引数を位置引数より前に書くと <code>SyntaxError</code> になります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行しましょう。デフォルト値の省略、位置での上書き、キーワード引数の順序入れ替え、そして <code>*args</code> の合計を一気に確認します（こんにちは、クミさん／おはよう、アクさん／こんばんは、クミさん／やあ、アクさん／6／0 の6行が出れば成功です）。</p>
+      <p><strong>② 穴埋め・バグ修正：</strong>課題A：<code>def with_tax(price, rate=___):</code> の <code>___</code> を埋めて、税率 <code>rate</code> のデフォルト値を <code>0.1</code> にしましょう（<code>with_tax(1000)</code> で <code>1100.0</code>、<code>with_tax(price=2000, rate=0.08)</code> で <code>2160.0</code> が目標）。課題B：<code>print(parrot(110, voltage=220))</code> は <code>voltage</code> に2回値を渡しているため <code>TypeError</code> になります。呼び出しを直してから実行しましょう（<code>(110, 'a stiff')</code> が目標）。</p>
+      <p><strong>③ 自力：</strong>3つの数の平均を返す関数 <code>average3(a, b, c)</code> を書き、位置引数とキーワード引数の両方で呼んでみましょう。続けて、任意個の数を受け取って最大値を返す関数 <code>max_n(*nums)</code> を書きましょう（<code>6.0</code>／<code>6.0</code>／<code>9</code> が目標）。「解答例を表示」で自力課題の解答例が見られます。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def greet(name, greeting="こんにちは"):
+    return f"{greeting}、{name}さん"
+
+print(greet("クミ"))
+print(greet("アク", "おはよう"))
+print(greet(name="クミ", greeting="こんばんは"))
+print(greet(greeting="やあ", name="アク"))
+
+def total(*nums):
+    return sum(nums)
+
+print(total(1, 2, 3))
+print(total())</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>def greet(name, greeting="こんにちは")</code> のとき、省略できる引数は？</p>
+        <div class="opts">
+          <button data-opt="0"><code>name</code>（前の方から省略できる）</button><button data-opt="1"><code>greeting</code>（デフォルト値がある引数だけ省略できる）</button><button data-opt="2">両方（どちらも省略できる）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. キーワード引数は、順序を入れ替えて渡してもよい？</p>
+        <div class="opts">
+          <button data-opt="0">よい（名前で対応づくので順序は重要ではない）</button><button data-opt="1">だめ（定義の順序通りに書かなければならない）</button><button data-opt="2">位置引数と混ぜなければ入れ替え不可</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>parrot(110, voltage=220)</code> がエラーになる理由は？</p>
+        <div class="opts">
+          <button data-opt="0">引数の合計が多すぎるから</button><button data-opt="1">キーワード引数は文字列しか渡せないから</button><button data-opt="2"><code>voltage</code> に位置とキーワードで2回値を渡しているから（1つの引数は値を複数回受け取れない）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>*args</code> が受け取る値の型は？</p>
+        <div class="opts">
+          <button data-opt="0">リスト</button><button data-opt="1">タプル（余った位置引数をまとめたもの。0個なら空のタプル）</button><button data-opt="2">辞書</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>特殊パラメータ <code>/</code> と <code>*</code> の存在予告：</strong>公式チュートリアルには、<code>def f(pos1, pos2, /, pos_or_kwd, *, kwd1, kwd2)</code> のように、<code>/</code> より前を「位置専用」の引数、<code>*</code> より後を「キーワード専用」の引数にする記法があります。ここでは存在の予告だけに留めます。</p>
+      <p><strong>引数リストのアンパック：</strong>呼び出し側にも <code>*</code> / <code>**</code> があります。<code>list(range(*args))</code> のようにリストやタプルをばらして位置引数として渡したり、<code>parrot(**d)</code> のように辞書をキーワード引数として渡したりできます。</p>
+      <p><strong>引数は参照渡し（5-4 への橋渡し）：</strong>引数として渡されるのはオブジェクトへの参照（名前札が指す実体）です。だからリストを引数に渡して関数の中で <code>append</code> すると、外のリストも変わります。この性質と「デフォルト値は定義時に1回だけ評価される」が組み合わさると何が起きるか——それが次レッスン 5-4 の本丸です。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#more-on-defining-functions" target="_blank" rel="noopener">4.9 関数定義についてもう少し（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/compound_stmts.html#function-definitions" target="_blank" rel="noopener">言語リファレンス 8.7 関数定義（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>5-3 引数のいろいろ — デフォルト値、キーワード引数、*args / **kwargs（読むだけ版）</h2>
+    <p>仮引数にあらかじめ値を書いておくとデフォルト値になり、呼び出しで省略できます。デフォルト値は、関数が定義されたときに1回だけ評価されるのが大事な決まりです。</p>
+    <p>キーワード引数は名前で対応づけて渡す方法で、順序は自由です。同じ引数に2回値を渡すとエラーになります。</p>
+    <p>個数が決まっていない引数は、余った位置引数をタプルで受ける書き方と、余ったキーワード引数を辞書で受ける書き方で受け取れます。パソコンでは、対応づけの動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'greet("クミ")',
+  tokens: ["greet", "(", '"', "クミ", '"', ")"],
+  steps: [
+    { hl: [0], focus: "定義", note: "greeting にはデフォルト値「こんにちは」が最初から貼ってあります。デフォルト値は定義時に1回だけ評価されます。", code: 'def greet(name, greeting="こんにちは"):' },
+    { hl: [0, 1, 2, 3, 4, 5], focus: "省略", note: "greeting を省略すると、デフォルト値の「こんにちは」が使われます。", code: 'greet("クミ")', bubble: "こんにちは、クミさん" },
+    { hl: [0], focus: "位置で上書き", note: "位置で渡せば、デフォルト値はそちらに貼り替わります。", code: 'greet("アク", "おはよう")', bubble: "おはよう、アクさん" },
+    { hl: [0], focus: "キーワード引数", note: "名前で渡せば順序は自由です。これがキーワード引数です。", code: 'greet(greeting="やあ", name="アク")', bubble: "やあ、アクさん" },
+    { hl: [0], focus: "*args", note: "個数が決まっていない引数は、余った位置引数をタプルにまとめて受け取れます。", code: "total(1, 2, 3)", bubble: "6" }
+  ],
+  quiz: [
+    { answer: 1, why: "省略できるのは、デフォルト値がある引数だけです。" },
+    { answer: 0, why: "キーワード引数は名前で対応づくので、順序は自由です。" },
+    { answer: 2, why: "1つの引数は値を複数回受け取れません。位置とキーワードで2回渡すと TypeError になります。" },
+    { answer: 1, why: "*args は余った位置引数をタプルにまとめて受け取ります。0個なら空のタプルです。" }
+  ],
+  answerCode: 'def average3(a, b, c):\n    return (a + b + c) / 3\n\nprint(average3(3, 6, 9))\nprint(average3(c=9, a=3, b=6))\n\ndef max_n(*nums):\n    return max(nums)\n\nprint(max_n(3, 9, 4))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "引数の渡し方には、いろいろな道具があります。仮引数に、あらかじめ値を書いておくと、それがデフォルト値になり、呼び出しで省略できます。大事な決まりは、デフォルト値は、定義されたときに、いち回だけ評価されることです。名前で対応づけて渡す方法もあります。名前で渡せば、順序は自由です。ただし、同じ引数に、に回値を渡すことはできません。個数が決まっていない引数は、余った位置引数をタプルにまとめて受け取る書き方と、余ったキーワード引数を辞書にまとめて受け取る書き方で、受け取れます。左のステージで、対応づけの様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

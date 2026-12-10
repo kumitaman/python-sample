@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5-5 スコープ — 変数の見える範囲と UnboundLocalError | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第5章 関数 ／ 5-5 スコープ — 変数の見える範囲と UnboundLocalError</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>スコープは「<strong>どの部屋の名前札を見るか</strong>」の話です。関数の部屋（フレーム）の中で作った名前（ローカル変数）は外から見えません。逆に、外の名前（グローバル変数）は、中から<strong>読む</strong>ことはできます。名前を使うとき、Python は「まずローカル、次に外側の関数、その次にグローバル、最後に組み込み」の順に表を探します。</p>
+      <p>このレッスンの本丸は、その規則です：<strong>関数の中で一度でも代入すると、その名前は関数全体でローカル扱いになる</strong>。たとえば外に <code>x2 = 99</code> があっても、関数の中で <code>print(x2)</code> の後に <code>x2 = 1</code> と書いてあると、<code>print(x2)</code> もローカルの <code>x2</code> を指します。まだ値が束縛されていないので、<code>UnboundLocalError</code> になります。</p>
+      <p>外の変数そのものを書き換えたいときは <code>global</code> 宣言、入れ子関数の外側の変数を書き換えたいときは <code>nonlocal</code> 宣言を使います。ただし設計の原則は「<strong>引数で渡して、return で返す</strong>」。<code>global</code> / <code>nonlocal</code> は応用として存在を知っている段階で十分です。</p>
+      <p>⚠ 先回り：「代入より前に読んだ分は外の値が見える」は誤解です。ローカル扱いは関数全体に及び、「実行順」ではなく「関数全体の設計」で決まります。また、<code>UnboundLocalError</code> は <code>NameError</code> の子クラスですが意味は違います。<code>NameError</code> は「名前がそもそも存在しない」、<code>UnboundLocalError</code> は「ローカル変数は存在するが、まだ値に束縛されていない」。メッセージに <code>local variable</code> と出たら、まず「この関数の中で、その名前へ代入していないか」を探してください。関数の中で作った変数を外で使おうとして <code>NameError</code> になるのも、この規則通りの正常な動作です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">名前を使う</div><div class="arrow">↓</div>
+        <div class="node">① ローカル（いまの関数の部屋）を探す</div><div class="arrow">↓</div>
+        <div class="node">なければ ② 外側（囲んでいる関数の部屋）を探す</div><div class="arrow">↓</div>
+        <div class="node">なければ ③ グローバル（外の部屋）を探す</div><div class="arrow">↓</div>
+        <div class="node">なければ ④ 組み込み（len / print など）を探す</div><div class="arrow">↓</div>
+        <div class="node">それでもなければ NameError</div>
+      </div>
+      <p style="margin-top:12px">ポイントは2つ：<strong>読み取り</strong>はこの順に外へたどれること、そして<strong>代入</strong>は（宣言がなければ）①のローカルの表に名前を登録してしまうことです。だから <code>boom</code> の <code>x2</code> は、③までたどる前に①で「まだ値のない名前」として止まります。この4段の順序は、深掘りで <strong>LEGB</strong> という正式な名前で紹介します。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行しましょう。前半で「読むだけなら外が見える／代入するとローカルになる」を確認し、最後に <code>boom()</code> で <code>UnboundLocalError</code> をわざと起こします。エラーが出れば<strong>事故の再現成功</strong>です。慌てず、エラーの最終行（一番下）を読んでください（10／20 10 と出たあと UnboundLocalError になれば成功です）。</p>
+      <p><strong>② 穴埋め・バグ修正：</strong>課題A：<code>count = count + 1</code> と書いた <code>counter</code> は、右辺で <code>UnboundLocalError</code> になります。<code>global</code> を使わず、<strong>引数で受け取って return で返す</strong>形に書き換えましょう。呼び出し側は <code>count = counter(count)</code> の形で受け直します。課題B：入れ子関数の <code>___ n</code> に宣言を入れて、<code>nonlocal</code> を完成させましょう（どちらも <code>2</code> が目標）。</p>
+      <p><strong>③ 自力：</strong>外の変数を書き換えずに、「残高に金額を足して新しい残高を返す」関数 <code>deposit(balance, amount)</code> を書いてみましょう。呼び出し側は <code>balance = deposit(balance, 1000)</code> の形で受け直します（残高 5000 から始めて <code>6000</code> が目標）。「解答例を表示」で自力課題の解答例が見られます。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">x = 10
+
+def read_x():
+    return x
+
+print(read_x())
+
+def write_x():
+    x = 20
+    return x
+
+print(write_x(), x)
+
+x2 = 99
+
+def boom():
+    print(x2)
+    x2 = 1
+
+boom()</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 関数の中で代入した変数は、外から見える？</p>
+        <div class="opts">
+          <button data-opt="0">見える（プログラム全体で共有される）</button><button data-opt="1">見えない（関数の部屋の中だけのローカル変数。外で使うには return で返す）</button><button data-opt="2">画面に出力したときだけ見える</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>boom</code> の <code>print(x2)</code> が、代入（<code>x2 = 1</code>）より前なのに落ちる理由は？</p>
+        <div class="opts">
+          <button data-opt="0">外の <code>x2 = 99</code> が消えてしまうから</button><button data-opt="1">表示する命令は関数の先頭では使えないから</button><button data-opt="2">関数内で一度でも代入がある名前は関数全体でローカル扱いになり、代入前の読み取りは「まだ値のないローカル変数」を見るから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>global</code> が必要になる場面は？</p>
+        <div class="opts">
+          <button data-opt="0">関数の中から、外（グローバル）の変数そのものを書き換えたいとき</button><button data-opt="1">関数の中から外の変数を読みたいとき</button><button data-opt="2">関数を定義するときは常に必要</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 名前を探す順序として正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0">グローバル → ローカル → 外側 → 組み込み</button><button data-opt="1">組み込み → グローバル → 外側 → ローカル</button><button data-opt="2">ローカル → 外側 → グローバル → 組み込み</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>LEGB の正式導入：</strong>名前を探す4段の順序は、<strong>L</strong>ocal（ローカル）→ <strong>E</strong>nclosing（外側の関数）→ <strong>G</strong>lobal（グローバル）→ <strong>B</strong>uilt-in（組み込み）の頭文字で <strong>LEGB ルール</strong>と呼ばれます。</p>
+      <p><strong><code>global</code> の使いどころと乱用の注意：</strong><code>global</code> は「外の状態を書き換える」ことを宣言する道具で、カウンタのような単純な状態には使えます。しかし多用すると「この関数は外の何を書き換えるか」が呼び出し側から見えなくなり、プログラムが追いにくくなります。第一選択は常に「引数で渡して return で返す」です。</p>
+      <p><strong>組み込み名を変数名に使わない理由：</strong>名前解決の最後に組み込み名のテーブルを探すということは、逆に言えば <code>len = "上書き"</code> のように組み込みと同じ名前を変数に使うと、その名前は組み込みを<strong>隠して</strong>しまいます（もう長さが測れなくなります）。</p>
+      <p><strong>自由変数の名前解決は実行時に行われる：</strong>外の名前を読む場合、その値は「定義したとき」ではなく「<strong>呼び出したとき</strong>」の値です。<code>i = 10; def f(): print(i); i = 42; f()</code> は <code>42</code> を出力します。5-3 のデフォルト値（定義時に評価）と対比して覚えてください。</p>
+      <p><strong>名前解決と参照モデルは別の層：</strong>5-4 までは「名前札がどの実体を指すか」（参照モデル）の話でした。スコープは「どの部屋の名前札を見るか」の話です。2つは別の層で、両方そろって初めて「その名前は今、何を指しているか」が決まります。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/executionmodel.html#naming-and-binding" target="_blank" rel="noopener">言語リファレンス 4.2 名前づけと束縛（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#defining-functions" target="_blank" rel="noopener">4.8 関数を定義する（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>5-5 スコープ — 変数の見える範囲と UnboundLocalError（読むだけ版）</h2>
+    <p>スコープは「どの部屋の名前札を見るか」の話です。関数の中で作った名前は外から見えませんが、外の名前は中から読むことができます。名前は、ローカル、外側の関数、グローバル、組み込みの順に探されます。</p>
+    <p>大事な規則は、関数の中で一度でも代入すると、その名前は関数全体でローカル扱いになることです。そのため、代入より前の読み取りでもエラーになることがあります。</p>
+    <p>外の変数を書き換えたくなったら、まず引数で渡して返す形で設計するのが原則です。パソコンでは、名前探しの動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'print(read_x())',
+  tokens: ["print", "(", "read_x", "(", ")", ")"],
+  steps: [
+    { hl: [], focus: "外の変数", note: "関数の外に x = 10 があります。これがグローバル変数です。", code: "x = 10" },
+    { hl: [2], focus: "読むだけ", note: "関数の中で代入していない名前は、外へ探しに行くので x が読めます。", code: "def read_x(): return x", bubble: "10" },
+    { hl: [2], focus: "代入", note: "関数の中で代入すると、その名前はその関数のローカル変数になります。外の x は変わりません。", code: "def write_x(): x = 20" },
+    { hl: [2], focus: "事故", note: "関数の中で一度でも代入がある名前は関数全体でローカル扱いです。代入より前の読み取りは UnboundLocalError になります。", code: "print(x2)  # 代入より前" },
+    { hl: [], focus: "原則", note: "外の変数を書き換えたくなったら、まず引数で渡して return で返す形で設計するのが原則です。", code: "count = counter(count)" }
+  ],
+  quiz: [
+    { answer: 1, why: "関数の中で作った名前は、その関数の部屋の中だけのものです。外で使うには return で返します。" },
+    { answer: 2, why: "関数内で一度でも代入がある名前は関数全体でローカル扱いになり、代入前の読み取りは、まだ値のないローカル変数を見ます。" },
+    { answer: 0, why: "外の変数を読みたいだけなら global は要りません。書き換えたいときに必要です。" },
+    { answer: 2, why: "名前はローカル、外側の関数、グローバル、組み込みの順に探します（LEGB）。" }
+  ],
+  answerCode: 'def deposit(balance, amount):\n    return balance + amount\n\nbalance = 5000\nbalance = deposit(balance, 1000)\nprint(balance)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "スコープは、どの部屋の名前札を見るか、という話です。関数の中で作った名前は、外から見えません。反対に、外の名前は、中から読むことができます。名前を使うときは、まず今の関数の部屋、次に外側の関数、その次に外の部屋、最後に組み込みの名前、という順に探します。大事な規則は、関数の中で、いちどでも代入すると、その名前は、関数全体で、その部屋だけのものとして扱われることです。そのため、代入より前の読み取りでも、エラーになることがあります。外の変数を書き換えたくなったら、まず、引数で渡して返す形で設計するのが、原則です。左のステージで、名前探しの様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

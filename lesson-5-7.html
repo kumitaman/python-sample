@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5-7 lambda 入門 — 名前のない小さな関数 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第5章 関数 ／ 5-7 lambda 入門 — 名前のない小さな関数</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>5-1〜5-6 では <code>def</code> で関数に名前を付けてきました。このレッスンはその対になる書き方です：<strong>名前を付けず、その場で小さな関数を作って渡す</strong>ための道具 <code>lambda</code>（ラムダ）。初めて必要になるのは、<code>sorted(key=...)</code> のように「関数を引数に渡す」場面です。</p>
+      <p><code>lambda</code> の3つの約束。① 書式は <code>lambda 引数: 式</code>。② 本体に書けるのは<strong>式1つだけ</strong>（文は書けません）。③ 本体の式の値が、<code>return</code> と書かなくても暗黙に返ります（5-2 の return の省略形だと思ってください）。</p>
+      <p><code>key</code> に渡す関数は「比べるための値を取り出す係」です。<code>sorted(["バナナ", "クミ", "アク"], key=lambda s: len(s))</code> では、並べ替えの前に lambda が各要素へ1回ずつ当たり、長さという「比べる値」だけを取り出します。元の要素そのものは変わりません。結果は長さの短い順に <code>['アク', 'クミ', 'バナナ']</code> となります。</p>
+      <p>辞書のリストにも使えます。<code>sorted(expenses, key=lambda e: e["amount"])</code> は金額の安い順、<code>max(expenses, key=lambda e: e["amount"])</code> は最大の支出を取り出します。また <code>map</code> / <code>filter</code> にも渡せます：<code>list(map(lambda x: x * 2, [1, 2, 3]))</code> は <code>[2, 4, 6]</code>、<code>list(filter(lambda x: x % 2 == 0, [1, 2, 3, 4]))</code> は <code>[2, 4]</code> です（結果を見るには <code>list()</code> で実体化が要ります）。</p>
+      <p>⚠ 先回り1（中心）：<strong>ループ内 lambda の遅延束縛</strong>。<code>funcs = [lambda: i for i in range(3)]</code> としてから呼び出すと、期待した <code>[0, 1, 2]</code> ではなく <code>[2, 2, 2]</code> になります。lambda が捕まえるのは「その時点の i の値」ではなく「変数 i そのもの」で、名前の解決は呼び出し時に行われるため、3つともループ終了後の最終値 2 を読みます。回避策はデフォルト引数です：<code>[lambda i=i: i for i in range(3)]</code> と書くと <code>[0, 1, 2]</code> になります。デフォルト値は「定義時に1回だけ評価される」（5-3）ため、各 lambda が作られた瞬間の値が固定されるからです。5-4 ではこの規則が事故を起こしましたが、ここでは逆に規則を利用して事故を防ぎます。</p>
+      <p>⚠ 先回り2：lambda の本体に「文」は書けません。<code>lambda x: return x</code>（return 文）や代入文はすべて <code>SyntaxError</code> になります。複数行の処理が要るなら、それは lambda ではなく <code>def</code> の出番です。なお条件式は式なので書けます。</p>
+      <p>⚠ 先回り3：名前に束縛するためだけに lambda を使わないこと（PEP 8）。<code>dbl = lambda x: x * 2</code> は動きますが、<code>dbl.__name__</code> は <code>'&lt;lambda&gt;'</code>、<code>dbl.__doc__</code> は <code>None</code> で、名前も説明も残りません。合言葉は「lambda はその場限り、名前を付けて残すなら def」です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">要素を1つ取る</div><div class="arrow">↓</div>
+        <div class="node">key の lambda で「比べる値」を取り出す</div><div class="arrow">↓</div>
+        <div class="node">全要素ぶん繰り返す</div><div class="arrow">↓</div>
+        <div class="node">比べる値の小さい順に並べる</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">key は要素ごとに1回ずつ呼ばれ、「比べる値」だけを取り出します。元の要素そのものは変わりません。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行しましょう。<code>[(4, 'four'), (1, 'one'), (3, 'three'), (2, 'two')]</code> と <code>42</code> と <code>43</code> が出れば成功です。</p>
+      <p><strong>② 穴埋め：</strong><code>print(list(map(lambda x: ___, [1, 2, 3])))</code> の <code>___</code> に「2倍」の式を、<code>print(list(filter(lambda x: ___, [1, 2, 3, 4])))</code> の <code>___</code> に「偶数だけ残す条件」を入れて、<code>[2, 4, 6]</code> と <code>[2, 4]</code> が出るようにしましょう。</p>
+      <p><strong>③ 自力：</strong>課題1：<code>expenses</code>（金額入りの辞書のリスト）を金額の安い順に並べ替えて表示し、<code>max(..., key=...)</code> で最大の支出を表示してください。課題2：<code>funcs = [lambda: i for i in range(3)]</code> は今のままだと <code>[2, 2, 2]</code> になります。デフォルト引数を使って <code>[0, 1, 2]</code> になるよう直してください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">pairs = [(1, 'one'), (2, 'two'), (3, 'three'), (4, 'four')]
+pairs.sort(key=lambda pair: pair[1])
+print(pairs)
+
+def make_incrementor(n):
+    return lambda x: x + n
+
+f = make_incrementor(42)
+print(f(0))
+print(f(1))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>lambda x: return x</code> と書くとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">x がそのまま返る（return は省略記法）</button><button data-opt="1">SyntaxError になる（本体は式1つだけで、return は「文」だから書けない）</button><button data-opt="2">None が返る</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>[fn() for fn in [lambda: i for i in range(3)]]</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">[0, 1, 2]（作られた順に i が固定される）</button><button data-opt="1">[2, 2, 2]（lambda は変数 i そのものを捕まえ、呼び出し時に最終値 2 を読む＝遅延束縛）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>sorted(["10", "9", "100"], key=lambda s: int(s))</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">['10', '100', '9']（文字列の辞書順）</button><button data-opt="1">[9, 10, 100]（数値のリストに変換される）</button><button data-opt="2">['9', '10', '100']（比べる値だけ int に変換され、元の要素は文字列のまま並ぶ）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>dbl = lambda x: x * 2</code> と書いたとき、PEP 8 の推奨は？</p>
+        <div class="opts">
+          <button data-opt="0">名前を付けて残すなら def で書く（lambda はその場限りの使い捨てにする）</button><button data-opt="1">lambda の方が短いので常に lambda を使う</button><button data-opt="2">どちらでも同じで、__name__ も 'dbl' になる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>タプルを返す複数キー：</strong>key がタプルを返すと、「1番目で比べ、同点なら2番目で比べる」という複数条件の並べ替えになります。たとえば <code>students = [("クミ", 80), ("アク", 95), ("ネコ", 70)]</code> を <code>sorted(students, key=lambda t: (-t[1], t[0]))</code> とすると、点数の高い順（マイナスで降順に読み替え）、同点なら名前順に並びます。結果は <code>[('アク', 95), ('クミ', 80), ('ネコ', 70)]</code> です。</p>
+      <p><strong>lambda と内包表記の対比：</strong><code>list(map(lambda x: x * 2, [1, 2, 3]))</code> と <code>[x * 2 for x in [1, 2, 3]]</code> は同じ <code>[2, 4, 6]</code> を作ります。リストを作る目的なら、内包表記の方が読みやすい場面が多く、map / filter は「すでにある関数を渡したい」ときに真価を発揮します。道具の優劣ではなく、読み手にとって分かりやすい方を選ぶのが基準です。</p>
+      <p><strong>functools.partial の名前だけ：</strong>「関数の引数の一部を先に固定した新しい関数」を作る <code>functools.partial</code> という道具もあります。遅延束縛の回避で使った「デフォルト引数で値を固定する」発想の発展形です。ここでは名前の紹介に留めます。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#lambda-expressions" target="_blank" rel="noopener">ラムダ式（Python公式ドキュメント）</a></p>
+      <p>言語リファレンス: <a href="https://docs.python.org/ja/3/reference/expressions.html#lambda" target="_blank" rel="noopener">ラムダ（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>5-7 lambda 入門 — 名前のない小さな関数（読むだけ版）</h2>
+    <p><code>lambda</code> は、名前を付けず、その場で小さな関数を作って渡すための道具です。書式は <code>lambda 引数: 式</code> で、本体は式1つだけ、その値が暗黙に返ります。</p>
+    <p>主な使い道は <code>sorted(key=...)</code> のように「比べるための値を取り出す係」を渡すことです。元の要素は変わらず、比べる値だけが取り出されます。</p>
+    <p>ループの中で lambda を作ると、全部が同じ値になってしまう「遅延束縛」という罠があります。デフォルト引数で値を固定するのが回避策です。パソコンでは、動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'sorted(words, key=lambda s: len(s))',
+  tokens: ["sorted", "(", "words", ", ", "key", "=", "lambda ", "s", ": ", "len", "(", "s", ")", ")"],
+  steps: [
+    { hl: [6, 7, 8, 9, 10, 11, 12], focus: "lambda の形", note: "lambda の形は「lambda 引数: 式」。本体は式1つだけで、その値が return なしで暗黙に返ります。", code: 'lambda s: len(s)' },
+    { hl: [0, 1, 2, 3, 4, 5], focus: "key に渡す", note: "sorted(key=...) では、並べ替えの前に key の lambda が各要素へ1回ずつ当たり、「比べる値」を取り出します。", code: 'sorted(words, key=lambda s: len(s))' },
+    { hl: [9, 10, 11, 12], focus: "長さで比べる", note: "words が [\"バナナ\", \"クミ\", \"アク\"] なら、比べる値は 3、2、2。元の要素は文字列のまま、比べる値だけが数になっています。", code: 'sorted(["バナナ", "クミ", "アク"], key=lambda s: len(s))', bubble: "['アク', 'クミ', 'バナナ']" },
+    { hl: [6, 7, 8], focus: "遅延束縛の罠", note: "ループの中で作った3つの lambda は「値」ではなく変数 i そのものを指すので、呼び出し時には全員が最終値 2 を読みます。結果は [2, 2, 2] です。", code: '[lambda: i for i in range(3)]', bubble: "[2, 2, 2]" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], focus: "まとめ", note: "回避策は lambda i=i と書くこと。デフォルト値が定義時に1回だけ評価され、各 lambda にその瞬間の値が固定されます。lambda は「その場で作って渡す小さな関数」。名前を付けて残すなら def です。", code: '[lambda i=i: i for i in range(3)]', bubble: "[0, 1, 2]" }
+  ],
+  quiz: [
+    { answer: 1, why: "lambda の本体は式1つだけです。return は「文」なので書けず、SyntaxError になります。" },
+    { answer: 1, why: "lambda は変数 i そのものを捕まえ、名前の解決は呼び出し時に行われるため、3つとも最終値 2 を読みます。これを遅延束縛と呼びます。" },
+    { answer: 2, why: "比べる値だけが int に変換され、元の要素は文字列のまま並びます。key 無しで並べると辞書順の ['10', '100', '9'] になる誤動作に注意してください。" },
+    { answer: 0, why: "PEP 8 は、lambda を名前に束縛する代入ではなく def を使うことを推奨しています。lambda の __name__ は '<lambda>' で、名前も説明も残りません。" }
+  ],
+  answerCode: 'expenses = [\n    {"item": "スーパー", "amount": 3200},\n    {"item": "コンビニ", "amount": 850},\n    {"item": "外食", "amount": 2400},\n]\nprint(sorted(expenses, key=lambda e: e["amount"]))\nprint(max(expenses, key=lambda e: e["amount"]))\n\nfuncs = [lambda i=i: i for i in range(3)]\nprint([fn() for fn in funcs])',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンでは、ラムダという、名前のない小さな関数を学びます。名前を付けずに、その場で作って渡すための道具です。本体に書けるのは、式がひとつだけで、その式の値が、そのまま返ります。いちばんの使い道は、並べ替えの基準を渡すことです。ラムダが、要素ごとに呼ばれて、比べるための値を取り出します。元の要素は、変わりません。気をつけたいのは、ループの中でラムダを作ったときの罠です。ラムダは、値そのものではなく、変数を捕まえるので、あとから呼ぶと、すべて最後の値になってしまいます。デフォルト引数を使って、作った瞬間の値を固定するのが、回避策です。名前を付けて残したい関数は、ラムダではなく、デフで書いてください。左のステージで、ラムダの働きを見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

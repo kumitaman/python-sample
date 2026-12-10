@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5-10 家計簿の集計ツール — 関数・lambda・再帰の総仕上げ | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第5章 関数 ／ 5-10 家計簿の集計ツール — 関数・lambda・再帰の総仕上げ</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第5章の総仕上げです。支出のリスト（辞書のリスト。3-10 の形）から、合計・費目別合計・並べ替え・最大の支出を関数で組み立てます。並べ替えの <code>key</code> には 5-7 の lambda、月別の入れ子データの合計には 5-8 の再帰を使います。新しい文法は出てきません。</p>
+      <p>組み立ては3ステップです。① データを用意する：支出は辞書のリスト <code>{"category": ..., "item": ..., "amount": ...}</code>。② 集計する：合計は <code>sum</code>＋内包表記、費目別は <code>.get()</code> の集計パターン（3-9）。③ 取り出す・並べる：<code>sorted(key=lambda ...)</code> で多い費目順に、<code>max(key=...)</code> で最大の支出を。</p>
+      <p>合計は <code>total_amount</code> が <code>sum(e["amount"] for e in items)</code> で計算し、このデータでは <code>9950</code> になります。費目別合計 <code>total_by_category</code> は <code>result[e["category"]] = result.get(e["category"], 0) + e["amount"]</code> という形で、まだ無い費目は 0 から始めて積み上げます。結果は <code>{'食費': 6450, '交通費': 1700, '娯楽': 1800}</code> です。</p>
+      <p>並べ替えは <code>sorted(total_by_category(expenses).items(), key=lambda kv: kv[1], reverse=True)</code> で、費目と合計の組の2番目（金額）を比べる値にして、多い順に並べます。最大の支出は <code>max(expenses, key=lambda e: e["amount"])</code> で取り出せます（スーパー 3200円）。</p>
+      <p>入れ子データの合計は再帰で解きます。<code>sum_any</code> は 5-8 の <code>sum_nested</code> の一般化です。辞書なら値へ、リストなら要素へ潜り、数にたどり着いたらそれがベースケースとして返ります。「深さがデータ次第」な集計は、この形が定番です。月→費目→金額リストという入れ子でも、全体の合計 <code>11250</code> が1つの関数で出せます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">① データを用意する（辞書のリスト）</div><div class="arrow">↓</div>
+        <div class="node">② 集計する（合計は sum＋内包表記、費目別は .get() の集計パターン）</div><div class="arrow">↓</div>
+        <div class="node">③ 取り出す・並べる（sorted(key=lambda ...) で多い費目順に、max(key=...) で最大の支出を）</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">入れ子データの合計だけは例外で、辞書なら値へ、リストなら要素へ潜る再帰（sum_any）で処理します。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 完成形を動かす：</strong>下の欄の完成形をそのまま実行して、<code>9950</code>／費目別合計の辞書／多い費目順のリスト／最大の支出の辞書／<code>11250</code> が出ることを確かめましょう。</p>
+      <p><strong>② 確かめる：</strong>食費の平均を表示する行 <code>print(total_by_category(expenses)["食費"] / 3)</code> と、2000円以上の支出の品目を取り出す行 <code>print([e["item"] for e in expenses if e["amount"] >= 2000])</code> を書き足して、<code>2150.0</code> と <code>['スーパー', '外食']</code> が出るか見比べましょう。</p>
+      <p><strong>③ 発展：</strong>月ごとの合計と前月比に挑戦しましょう。<code>sum_any(nested["1月"])</code> と <code>sum_any(nested["2月"])</code> から月ごとの合計を出し、「2月は1月より何円増えたか」を表示してみてください（答えは 750円増）。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">expenses = [
+    {"category": "食費", "item": "スーパー", "amount": 3200},
+    {"category": "食費", "item": "コンビニ", "amount": 850},
+    {"category": "交通費", "item": "電車", "amount": 1200},
+    {"category": "娯楽", "item": "映画", "amount": 1800},
+    {"category": "食費", "item": "外食", "amount": 2400},
+    {"category": "交通費", "item": "バス", "amount": 500},
+]
+
+def total_amount(items):
+    return sum(e["amount"] for e in items)
+
+def total_by_category(items):
+    result = {}
+    for e in items:
+        result[e["category"]] = result.get(e["category"], 0) + e["amount"]
+    return result
+
+print(total_amount(expenses))
+print(total_by_category(expenses))
+print(sorted(total_by_category(expenses).items(), key=lambda kv: kv[1], reverse=True))
+print(max(expenses, key=lambda e: e["amount"]))
+
+nested = {"1月": {"食費": [3200, 850], "交通費": [1200]},
+          "2月": {"食費": [2800], "交通費": [900, 500], "娯楽": [1800]}}
+
+def sum_any(data):
+    if isinstance(data, dict):
+        return sum(sum_any(v) for v in data.values())
+    if isinstance(data, list):
+        return sum(sum_any(v) for v in data)
+    return data
+
+print(sum_any(nested))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 支出リストの金額の合計を出す <code>total_amount</code> の中身として正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0">sum(e["amount"] for e in items)</button><button data-opt="1">max(e["amount"] for e in items)</button><button data-opt="2">len(items)</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 費目別集計の <code>result.get(e["category"], 0)</code> で、第2引数の <code>0</code> の役割は？</p>
+        <div class="opts">
+          <button data-opt="0">その費目がまだ辞書に無いときの開始値（0から積み上げる）</button><button data-opt="1">金額の上限</button><button data-opt="2">エラーを隠すための飾り</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 費目別の組 <code>(費目, 合計)</code> を金額の多い順に並べる <code>key</code> は？</p>
+        <div class="opts">
+          <button data-opt="0">lambda kv: kv[0]</button><button data-opt="1">lambda kv: kv[1]（組の2番目＝金額を比べる値にする）</button><button data-opt="2">key は書かなくてよい</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 再帰関数 <code>sum_any</code> が数にたどり着いたとき、どうする？</p>
+        <div class="opts">
+          <button data-opt="0">さらに自分を呼ぶ</button><button data-opt="1">その数をそのまま返す（ベースケース）</button><button data-opt="2">0 を返す</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>発展課題1：予算との比較。</strong>費目ごとに予算（例：食費 8000円）を決め、<code>total_by_category</code> の結果と比較して、超過した費目だけを警告表示する関数を書いてみましょう。</p>
+      <p><strong>発展課題2：input() で支出を追加する。</strong><code>input()</code> で費目・品目・金額を聞いて <code>expenses</code> に追加してから集計し直す形に発展させましょう。数字でない入力で落ちない作り方は、次の第6章「落ちない入力フォーム」で学びます。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#sorted" target="_blank" rel="noopener">組み込み関数 sorted()（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#lambda-expressions" target="_blank" rel="noopener">ラムダ式（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>5-10 家計簿の集計ツール — 関数・lambda・再帰の総仕上げ（読むだけ版）</h2>
+    <p>支出の記録（辞書のリスト）から、合計・費目別合計・並べ替え・最大の支出を、関数を組み合わせて作る総仕上げです。新しい文法は出てきません。</p>
+    <p>合計は「合計を出す関数」、費目別は「まだ無い費目はゼロから積み上げる」パターン、並べ替えは「比べる値を取り出す小さな関数」を渡す書き方で作ります。</p>
+    <p>月ごとの入れ子になったデータの合計は、辞書なら値へ、リストなら要素へ潜っていく再帰で出します。パソコンでは、完成形を動かして結果を確かめる練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'print(total_amount(expenses))',
+  tokens: ["print", "(", "total_amount", "(", "expenses", ")", ")"],
+  steps: [
+    { hl: [2, 3, 4, 5], focus: "データは辞書のリスト", note: "支出は1件ずつ辞書にしたリストです。費目・品目・金額が1つの辞書に入っています。", code: 'expenses = [ {"category": "食費", ...}, ... ]' },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "合計を出す", note: "total_amount は、各辞書の金額だけを取り出して sum で合計します。このデータの合計は 9950 です。", code: 'print(total_amount(expenses))', bubble: "9950" },
+    { hl: [2], focus: "費目別に積み上げる", note: "total_by_category は、費目ごとに金額を積み上げます。まだ無い費目は 0 から始めるのが .get() のパターンです。", code: 'print(total_by_category(expenses))', bubble: "{'食費': 6450, '交通費': 1700, '娯楽': 1800}" },
+    { hl: [2], focus: "並べ替えと最大", note: "sorted の key には「金額を取り出す lambda」を渡して多い費目順に並べ、max でも同じ lambda で最大の支出を取り出します。", code: 'max(expenses, key=lambda e: e["amount"])', bubble: "スーパー 3200円" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "入れ子は再帰で", note: "月→費目→金額リストという入れ子データは、sum_any が辞書なら値へ、リストなら要素へ潜って合計します。全体は 11250 です。", code: 'print(sum_any(nested))', bubble: "11250" }
+  ],
+  quiz: [
+    { answer: 0, why: "合計は sum と内包表記（生成式）で、各辞書の金額だけを取り出して足します。" },
+    { answer: 0, why: ".get(キー, 0) は「キーが無いときは 0 を使う」という意味で、初めての費目でも 0 から積み上げを始められます。" },
+    { answer: 1, why: "組の2番目（インデックス1）が金額です。比べる値を金額にすれば、多い順（reverse=True）に並べられます。" },
+    { answer: 1, why: "数にたどり着いたら、それ以上潜らずそのまま返します。これが再帰のベースケースです。" }
+  ],
+  answerCode: 'expenses = [\n    {"category": "食費", "item": "スーパー", "amount": 3200},\n    {"category": "食費", "item": "コンビニ", "amount": 850},\n    {"category": "交通費", "item": "電車", "amount": 1200},\n    {"category": "娯楽", "item": "映画", "amount": 1800},\n    {"category": "食費", "item": "外食", "amount": 2400},\n    {"category": "交通費", "item": "バス", "amount": 500},\n]\n\ndef total_amount(items):\n    return sum(e["amount"] for e in items)\n\ndef total_by_category(items):\n    result = {}\n    for e in items:\n        result[e["category"]] = result.get(e["category"], 0) + e["amount"]\n    return result\n\nprint(total_amount(expenses))\nprint(total_by_category(expenses))\nprint(sorted(total_by_category(expenses).items(), key=lambda kv: kv[1], reverse=True))\nprint(max(expenses, key=lambda e: e["amount"]))\nprint(total_by_category(expenses)["食費"] / 3)\nprint([e["item"] for e in expenses if e["amount"] >= 2000])\n\nnested = {"1月": {"食費": [3200, 850], "交通費": [1200]},\n          "2月": {"食費": [2800], "交通費": [900, 500], "娯楽": [1800]}}\n\ndef sum_any(data):\n    if isinstance(data, dict):\n        return sum(sum_any(v) for v in data.values())\n    if isinstance(data, list):\n        return sum(sum_any(v) for v in data)\n    return data\n\nprint(sum_any(nested))\nprint(sum_any(nested["2月"]) - sum_any(nested["1月"]))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンは、だいご章の総仕上げとして、家計簿の集計ツールを作ります。支出の記録は、辞書のリストです。まず、合計を出す関数を作ります。各記録から、金額だけを取り出して、足し合わせます。次に、費目別の合計を作ります。まだ無い費目は、ゼロから積み上げるのがコツです。並べ替えでは、比べる値を取り出す小さな関数を渡して、金額の多い費目順に並べます。最大の支出も、同じ考え方で取り出せます。月ごとの入れ子になったデータの合計は、再帰で出します。辞書なら値へ、リストなら要素へ潜っていき、数にたどり着いたら、それが答えの一部として返ります。新しい文法は出てきません。これまで学んだ関数の、組み合わせだけです。左のステージで、集計の流れを見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

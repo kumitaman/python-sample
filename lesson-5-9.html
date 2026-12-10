@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5-9 章末ミニプロジェクト：おみくじ＆計算機ライブラリ | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第5章 関数 ／ 5-9 章末ミニプロジェクト：おみくじ＆計算機ライブラリ</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第5章の総仕上げです。5-1〜5-6 で学んだ関数——定義と呼び出し、<code>return</code>、引数、docstring——を、<strong>2つの小さな部品（おみくじと計算機）に組み立てる</strong>練習をします。新しい道具は <code>random.choice()</code> の1つだけ。そして、作った関数が正しいかを確かめる<strong>テスト呼び出し</strong>の書き方——期待値をコメントに書く習慣——が、このレッスンのもう1つの主役です。</p>
+      <p>1行目の <code>import random</code> は、このレッスンでは「おまじない1行」として使います。書けば <code>random.choice(リスト)</code> でリストの中から1つをランダムに選べるようになります。import の詳しい仕組みは後の章へ先送りします——今は「道具箱を1つ借りてくる合図」くらいの理解で十分です。</p>
+      <p><code>omikuji()</code> は「初出のタイプ」のコードです。これまでのレッスンのコードは、同じ入力なら必ず同じ結果になりました。ところが <code>omikuji()</code> は、同じコードでも実行のたびに結果が変わります（大吉のときもあれば凶のときもある）。これはバグではありません。<code>random.choice()</code> が「くじ引き」そのものだからです。だからテスト呼び出しに期待値は書けません——代わりに「結果が4つの候補のどれかであること」を目で確認します。</p>
+      <p>逆に <code>calc(a, b, op)</code> は決まった答えが返る関数なので、期待値を書いて機械的に見比べられます。<code>print(calc(10, 3, "+"))  # 期待値 13</code> のように、実行する前に期待値をコメントに書き、表示された結果と見比べるのがテスト呼び出しです。関数の性質によって、確かめ方が変わるのがポイントです。</p>
+      <p><code>calc()</code> の中の <code>raise ValueError(...)</code> は「この使い方はおかしい、と関数が宣言する」書き方です。詳しくは第6章で正式に学びますが、ここでは「0割りと未知の演算子は、変な答えを返すのではなくエラーにする」という使い方だけ先に体験してください。黙って 0 や None を返すと、呼び出し側が「正しい答え」と勘違いしてしまいます。</p>
+      <p>設計の原則は 5-6 の「計算は関数側、表示は呼び出し側」「1関数1役割」です。部品同士は互いを知らず、つなぐのは呼び出し側だけ。部品は単体でテストできることが大事で、<code>calc()</code> だけを取り出して期待値と見比べ、<code>omikuji()</code> だけを取り出して何度か引いてみる方が、「どこがおかしいか」がすぐ分かります。</p>
+      <p>⚠ 先回り1：「実行するたびに結果が変わる」のはバグではありません。乱数を使うコードは「同じコード＝同じ結果」というこれまでの前提が崩れる、初めての例です。慌てて直そうとしないでください。</p>
+      <p>⚠ 先回り2：期待値は「実行する前」に書きます。結果を見てから期待値を書くと、間違った結果に合わせてしまい、テストの意味がなくなります。先に頭の中で計算してコメントに残す——この順序がテスト呼び出しの本体です。</p>
+      <p>⚠ 先回り3：想定外の入力に「それっぽい答え」を返さないこと。<code>calc(10, 0, "/")</code> に 0 を返したり、未知の演算子に None を返したりすると、間違いが静かに広がります。raise でその場で止める方が、ずっと親切な設計です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">① 部品を作る（omikuji() と calc() を、1関数1役割で書く）</div><div class="arrow">↓</div>
+        <div class="node">② テスト呼び出しを書く（期待値をコメントに書いてから実行し、結果と見比べる）</div><div class="arrow">↓</div>
+        <div class="node">③ 組み立てる（確かめた部品を、呼び出し側のプログラムで組み合わせて使う）</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">順序が大事です。「全部書いてから動かす」ではなく、「部品 → 確認 → 組み立て」。おみくじは期待値が書けないので、「何度か引いて、候補の中のどれかが出ること」を確認します。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄の完成形をそのまま実行してください。<code>calc()</code> の3行は期待値通り（13 / 7 / 2.5）になるはずです。<code>omikuji()</code> の行は、実行のたびに結果が変わることを確認しましょう（2回実行して見比べるのがおすすめです）。</p>
+      <p><strong>② 穴埋め：</strong>0割りのガードと未知の演算子の受け皿を埋めます。割り算の分岐には <code>if ___:</code> に0チェックを、最後には未知の演算子への <code>raise</code> を書いて、<code>print(calc(8, 2, "/"))  # 期待値 4.0</code> で <code>4.0</code> と出るようにしましょう。</p>
+      <p><strong>③ 自力：</strong><code>omikuji()</code> を定義し、3回引いて結果を1行ずつ表示するプログラムを書いてください。あわせて <code>calc()</code> のテスト呼び出しを、期待値コメント付きで2つ書いてください（割り算を1つ含めること）。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">import random
+
+def omikuji():
+    """おみくじを1回引いて、結果の文字列を返す。"""
+    return random.choice(["大吉", "中吉", "小吉", "凶"])
+
+def calc(a, b, op):
+    """四則演算をして結果を返す。"""
+    if op == "+":
+        return a + b
+    if op == "-":
+        return a - b
+    if op == "*":
+        return a * b
+    if op == "/":
+        if b == 0:
+            raise ValueError("0で割れません")
+        return a / b
+    raise ValueError("未知の演算子です: " + op)
+
+print(calc(10, 3, "+"))  # 期待値 13
+print(calc(10, 3, "-"))  # 期待値 7
+print(calc(10, 4, "/"))  # 期待値 2.5
+print(omikuji())</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>omikuji()</code> を2回実行して違う結果が出た。これは？</p>
+        <div class="opts">
+          <button data-opt="0">バグなので、結果が固定されるように直すべき</button><button data-opt="1">正常。random.choice() は呼ぶたびにランダムに選ぶため、同じコードでも結果が変わる</button><button data-opt="2">import random を書き忘れている証拠</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. テスト呼び出しで期待値を書く正しいタイミングは？</p>
+        <div class="opts">
+          <button data-opt="0">実行結果を見たあとで、結果に合わせて書く</button><button data-opt="1">実行する前に、頭の中で計算してコメントに書く</button><button data-opt="2">期待値は不要で、エラーが出なければよい</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>return</code> のない関数を <code>print(f())</code> の形で表示すると何が出る？（5-2 の復習）</p>
+        <div class="opts">
+          <button data-opt="0">何も表示されない</button><button data-opt="1">エラーになる</button><button data-opt="2">None（戻り値のない関数は None を返すため）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>calc(10, 0, "/")</code> の正しい扱いは？</p>
+        <div class="opts">
+          <button data-opt="0">raise ValueError("0で割れません") で、不正な使い方であることをその場で宣言する</button><button data-opt="1">黙って 0 を返す</button><button data-opt="2">黙って None を返す</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>乱数を「固定」する seed という考え方：</strong>テストのときだけは、乱数の結果を固定したくなることがあります。そのための仕組みが <code>random.seed(数字)</code> です。プログラムの最初で <code>random.seed(42)</code> のように種（seed）を決めると、その後の <code>random.choice()</code> の結果が実行のたびに同じ並びになります。「本番では毎回変わるが、テストでは再現できる」という使い分けです。ただし、これは「確かめるための道具」であって、おみくじの仕様そのものを変えるものではありません。seed を書かなければ、結果は毎回変わります。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/random.html" target="_blank" rel="noopener">random モジュール（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#defining-functions" target="_blank" rel="noopener">関数の定義（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/errors.html#raising-exceptions" target="_blank" rel="noopener">例外を送出する（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>5-9 章末ミニプロジェクト：おみくじ＆計算機ライブラリ（読むだけ版）</h2>
+    <p>第5章の総仕上げとして、関数の部品を2つ作ります。おみくじは、リストの中からランダムに1つ選んで返す関数。計算機は、四則演算の結果を返す関数です。</p>
+    <p>大事な習慣は、テスト呼び出しです。実行する前に期待値をコメントに書いておき、結果と見比べます。おみくじのように毎回結果が変わる関数は、期待値ではなく「候補の中のどれかが出ること」を確認します。</p>
+    <p>想定外の使い方には、それっぽい答えを返さず、その場でエラーとして宣言するのが親切な設計です。パソコンでは、部品を作って確かめる練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'print(calc(10, 3, "+"))',
+  tokens: ["print", "(", "calc", "(", "10", ", ", "3", ", ", '"+"', ")", ")"],
+  steps: [
+    { hl: [2, 3, 4, 5, 6, 7, 8, 9], focus: "テスト呼び出し", note: "これはテスト呼び出しです。実行する前に「期待値 13」をコメントに書いておき、結果と見比べます。", code: 'print(calc(10, 3, "+"))  # 期待値 13' },
+    { hl: [2], focus: "部品の中へ", note: "呼び出されると calc の部屋に入ります。op が \"+\" なので、足し算の分岐が選ばれます。", code: 'if op == "+": return a + b' },
+    { hl: [0, 1, 10], focus: "戻り値を受け取る", note: "return で 13 が戻り、外側の print がそれを表示します。期待値と一致すれば、部品は正しく動いています。", code: 'print(calc(10, 3, "+"))', bubble: "13" },
+    { hl: [2], focus: "おみくじは毎回変わる", note: "omikuji() は random.choice で候補から1つ選ぶため、同じコードでも結果は毎回変わります。これはバグではありません。期待値の代わりに「候補の中のどれかであること」を確認します。", code: 'print(omikuji())', bubble: "大吉" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], focus: "まとめ", note: "部品作りは「小さく分ける → テスト呼び出しで確かめる → 組み立てる」。想定外の使い方には、raise でその場で止めるのが親切な設計です。", code: 'raise ValueError("0で割れません")' }
+  ],
+  quiz: [
+    { answer: 1, why: "random.choice() は呼ぶたびにランダムに選ぶ「くじ引き」そのものです。結果が変わるのが仕様で、バグではありません。" },
+    { answer: 1, why: "期待値は実行する前に、頭の中で計算してコメントに書きます。結果を見てから書くと、間違った結果に合わせてしまいテストの意味がなくなります。" },
+    { answer: 2, why: "戻り値のない関数は None を返します（5-2）。omikuji() と calc() はどちらも return で値を返す関数なので、この事故は起きません。" },
+    { answer: 0, why: "黙って 0 や None を返すと、呼び出し側が「正しい答え」と勘違いして間違いが静かに広がります。raise でその場で宣言するのが正しい扱いです。" }
+  ],
+  answerCode: 'import random\n\ndef omikuji():\n    """おみくじを1回引いて、結果の文字列を返す。"""\n    return random.choice(["大吉", "中吉", "小吉", "凶"])\n\ndef calc(a, b, op):\n    """四則演算をして結果を返す。"""\n    if op == "+":\n        return a + b\n    if op == "-":\n        return a - b\n    if op == "*":\n        return a * b\n    if op == "/":\n        if b == 0:\n            raise ValueError("0で割れません")\n        return a / b\n    raise ValueError("未知の演算子です: " + op)\n\nprint(omikuji())\nprint(omikuji())\nprint(omikuji())\nprint(calc(10, 3, "+"))  # 期待値 13\nprint(calc(10, 4, "/"))  # 期待値 2.5',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンは、だいご章の総仕上げです。関数の部品を、ふたつ作ります。ひとつは、おみくじです。候補の中から、ランダムにひとつ選んで返します。もうひとつは、計算機です。四則演算の結果を返します。大事な習慣は、テスト呼び出しです。実行する前に、期待値をコメントに書いておいて、結果と見比べます。おみくじは、実行のたびに結果が変わりますが、これはバグではありません。くじ引きだからです。おみくじの確かめ方は、候補の中のどれかが出ることの確認です。想定外の使い方をされたときは、それっぽい答えを返さずに、その場でエラーとして宣言するのが、親切な設計です。部品は、小さく分けて、確かめてから、組み立てます。左のステージで、テスト呼び出しの流れを見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

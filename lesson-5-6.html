@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5-6 ドキュメント文字列と関数の設計 — 小さく分ける | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第5章 関数 ／ 5-6 ドキュメント文字列と関数の設計 — 小さく分ける</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>関数が書けるようになったら、次は「<strong>読みやすく、使い回せる関数</strong>」に育てる段階です。鍵の1つ目が <strong>docstring（ドキュメンテーション文字列）</strong>です。関数本体の<strong>最初の文</strong>に文字列リテラルを置くと、それが関数の説明文になり、Python が <code>__doc__</code> 属性にしまいます。<code>help()</code> でも同じ説明が読めます。公式チュートリアルは「自分が書くコードにドキュメンテーション文字列を入れるのはよい習慣です。書く癖をつけてください」と言っています。</p>
+      <p>書き方の公式の慣習は：1行目はオブジェクトの目的を短く要約する（<strong>大文字で始め、ピリオドで終える</strong>。名前や型は書かない）、2行目は<strong>空行</strong>、その後に呼び出し規約や副作用などの詳細を書く、です。</p>
+      <p>鍵の2つ目は、<strong>1関数1役割に小さく分ける</strong>設計です。たとえば「合計を計算して返す」関数 <code>calc_total</code> と「合計を表示する」関数 <code>show_total</code> を分け、呼び出し側が <code>show_total(calc_total([100, 200, 300]))</code> と組み立てます。計算する関数が <code>print</code> まで抱え込むと、表示形式が固定されて値を使い回せなくなります。原則は「<strong>計算は関数側、表示は呼び出し側</strong>」。名前も設計の一部で、関数名は動詞＋目的、引数名は中身が分かる言葉にしましょう。</p>
+      <p>⚠ 先回り：docstring は本体の先頭でないと <code>__doc__</code> になりません。代入などの文の後に置いた文字列はただの式文で、<code>__doc__</code> は <code>None</code> のままです。コメントを docstring の代わりにするのも混同のもとで、コメントは <code>__doc__</code> にも <code>help()</code> にも現れません。また、<code>def help(...)</code> のように組み込みの名前を関数名にすると、組み込みの <code>help()</code> を隠してしまいます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート（大きな処理がある）</div><div class="arrow">↓</div>
+        <div class="node">① 書き出す：「何をするか」を文で列挙する</div><div class="arrow">↓</div>
+        <div class="node">② 1つずつ関数にする：1つの文＝1つの関数。名前で意図を表し、docstring を付ける</div><div class="arrow">↓</div>
+        <div class="node">③ 組み立てる：呼び出し側が小さな関数を組み合わせて大きな処理を作る</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">迷ったら「その関数の役割を1文で言えるか」を確かめてください。2つの文が必要なら、2つの関数に分ける合図です。分解前は「合計を計算する／平均を計算する／画面に表示する」が1つの全部入り関数に入っていて、合計だけ欲しい場面で使えません。分解後は、計算だけの関数と表示だけの関数を部品として再利用でき、呼び出し側が3つを組み立てます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行しましょう。公式の <code>my_function</code> 例です。<code>__doc__</code> に、要約・空行・詳細の3部構成で説明文が表示されれば成功です。</p>
+      <p><strong>② 穴埋め：</strong><code>add_price(price, tax)</code> の docstring の <code>___</code> を埋めましょう。1行目＝目的の要約（大文字で始めピリオドで終える）、2行目＝空行、3行目以降＝詳細（呼び出し規約や注意）、がルールです。あわせて、docstring のない <code>no_doc.__doc__</code> が <code>None</code> になることも確認しましょう（最後に None が出れば成功）。</p>
+      <p><strong>③ 自力：</strong>点数のリストを受け取り、合計を<strong>計算して返す</strong>関数 <code>calc_total(scores)</code> と、結果を<strong>表示する</strong>関数 <code>show_total(total)</code> に分けて書き、両方に docstring を付けましょう。最後に <code>show_total(calc_total([80, 90, 70]))</code> と組み立てて使います（「合計: 240点」が目標）。「解答例を表示」で自力課題の解答例が見られます。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def my_function():
+    """なにもしないがドキュメントは書く。
+
+    本当になにもしない。
+    """
+    pass
+
+print(my_function.__doc__)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. docstring になるのは、どの文字列？</p>
+        <div class="opts">
+          <button data-opt="0">関数の外に書いた文字列</button><button data-opt="1">関数本体の最初の文の文字列リテラル</button><button data-opt="2">関数の中ならどこに書いてもよい文字列</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. docstring がない関数の <code>__doc__</code> は？</p>
+        <div class="opts">
+          <button data-opt="0">空文字列 ""</button><button data-opt="1">エラーになる</button><button data-opt="2">None</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. docstring の書き方として正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0">1行目は目的の要約（大文字で始めピリオドで終える）、2行目は空行、その後に詳細を書く</button><button data-opt="1">1行目に引数の名前と型をすべて書く</button><button data-opt="2">コメントと同じく # で書く</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 計算する関数と表示する関数を分ける理由は？</p>
+        <div class="opts">
+          <button data-opt="0">関数の数が多いほど速くなるから</button><button data-opt="1">計算結果を別の計算や別の表示に使い回せるようになるから</button><button data-opt="2">print は関数の中では使えないから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>コメントと docstring の違い：</strong>コメント（1-2 で学んだ <code>#</code> で始めるメモ）は「なぜそう書いたか」をコードのそばに書くもので、読む道具はコードを直接読むことだけです。docstring は「この関数は何をするか」を関数本体の先頭に書くもので、<code>__doc__</code> や <code>help()</code> でプログラムからも読めます。</p>
+      <p><strong>PEP 8 のコーディングスタイル抜粋：</strong>公式チュートリアル「間奏曲: コーディングスタイル」が紹介する PEP 8 の主な約束です。インデントは空白4つでタブと混ぜない／行幅は79文字以内に収める／関数や大きめのブロックの区切りには空行を入れる／コメントは行に独立して書き、docstring を使う／演算子の前後とコンマの後には空白を入れ、括弧類のすぐ内側には空白を入れない／名前の慣習は、クラス名は <code>UpperCamelCase</code>、関数名は <code>lowercase_with_underscores</code>。docstring の詳しい規約は PEP 257 にあります。</p>
+      <p><strong>副作用について：</strong>表示だけの関数（<code>show_total</code>）は「画面に出す」という副作用を持つ関数で、戻り値は <code>None</code> です（5-2）。計算する関数と混ぜないことが、使い回しのコツです。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#documentation-strings" target="_blank" rel="noopener">4.9.7 ドキュメンテーション文字列（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://peps.python.org/pep-0257/" target="_blank" rel="noopener">PEP 257 Docstring Conventions（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#intermezzo-coding-style" target="_blank" rel="noopener">4.10 コーディングスタイル（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>5-6 ドキュメント文字列と関数の設計 — 小さく分ける（読むだけ版）</h2>
+    <p>docstring は、関数本体の先頭に置く説明文です。ただの文字列ではなく、プログラムからも読み出せる形で保存されます。書き方は、1行目に目的の要約、2行目は空行、その後に詳細、が公式の慣習です。</p>
+    <p>設計の原則は、1つの関数は1つの役割に小さく分けることです。計算する関数と表示する関数を分けると、計算結果を別の場面で使い回せます。</p>
+    <p>コメントは「なぜそう書いたか」のメモ、docstring は「この関数は何をするか」の説明で、役割が違います。パソコンでは、説明文を読み出す動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'print(my_function.__doc__)',
+  tokens: ["print", "(", "my_function", ".", "__doc__", ")"],
+  steps: [
+    { hl: [2], focus: "定義", note: "関数の本体の先頭に文字列を置くと、それが docstring（説明文）になります。", code: "def my_function():" },
+    { hl: [2, 4], focus: "docstring", note: "1行目は目的の要約、2行目は空行、その後に詳細を書くのが公式の書き方です。", code: '"""なにもしないがドキュメントは書く。"""' },
+    { hl: [0, 1, 2, 3, 4, 5], focus: "__doc__", note: "docstring は __doc__ にしまわれ、プログラムから読めます。help() でも同じ説明が読めます。", code: "print(my_function.__doc__)", bubble: "なにもしないがドキュメントは書く。" },
+    { hl: [2], focus: "分業", note: "計算する関数と表示する関数を分けると、計算結果を別の場面でも使い回せます。", code: "show_total(calc_total([100, 200, 300]))", bubble: "合計: 600円" }
+  ],
+  quiz: [
+    { answer: 1, why: "docstring になるのは、関数本体の最初の文に置いた文字列リテラルだけです。" },
+    { answer: 2, why: "docstring がない関数の __doc__ は None です。エラーにはなりません。" },
+    { answer: 0, why: "1行目は目的の要約、2行目は空行、その後に詳細、が公式の慣習です。" },
+    { answer: 1, why: "計算と表示を分けると、計算結果を別の計算や別の表示に使い回せます。" }
+  ],
+  answerCode: 'def calc_total(scores):\n    """点数の合計を計算して返す。"""\n    return sum(scores)\n\ndef show_total(total):\n    """合計を表示する。"""\n    print(f"合計: {total}点")\n\nshow_total(calc_total([80, 90, 70]))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "関数が書けるようになったら、次は、読みやすく、使い回せる関数に育てる段階です。鍵は、ふたつあります。ひとつは、関数の先頭に置く説明文です。本体の最初の文に置いた文字列が、説明文になり、プログラムからも読み出せます。書き方は、最初の行に、目的の要約を短く書き、行をひとつ空けて、その後に詳細を書きます。もうひとつの鍵は、関数は、ひとつの役割に小さく分けることです。計算する関数と、表示する関数を分けると、計算結果を、別の場面でも使い回せます。左のステージで、説明文を読み出す様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>よくあるエラー集 — 第5章の逆引き表 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第5章 関数 ／ よくあるエラー集</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第5章で出会うエラーと「エラーにならない誤動作」を1つの表に集約しました。症状が出たら、この表で引き、「意味」と「直し方」を確認してください。読み方の基本手順（最終行 → 行番号 → 該当行を読む）は 0-3 の通りです。どの行も、第5章のどこかのレッスンで一度は扱ったものばかりです。</p>
+      <table style="border-collapse:collapse;width:100%;font-size:14px">
+        <tr>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">症状・エラーメッセージ</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">意味（何が起きたか）</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">直し方</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">該当レッスン</th>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>TypeError: &lt;lambda&gt;() takes 1 positional argument but 2 were given</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">lambda に渡した引数の数が合わない。<code>&lt;lambda&gt;</code> は無名のため、どの関数のエラーか場所が分かりにくい</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">呼び出し側の引数の個数を、lambda の引数リストと照合する。名前で追いたい処理は def で書く</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">5-7 lambda 入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>TypeError: 'NoneType' object is not callable</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">return を忘れた関数（None を返す）を、関数のつもりで呼び出した。<code>return n * fact(n - 1)</code> の return 忘れでも同じ形になる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">呼び出している値が本当に関数か確認する。値を返すはずの関数には return を書く</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">5-2 return の意味・5-8 再帰入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>UnboundLocalError: cannot access local variable 'x' ...</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">関数内で代入した名前は、その関数全体でローカル扱いになる。代入より前に読むと起きる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">代入前に読まない順序に直す。外の値を使いたいなら引数で渡して return で返す設計にする</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">5-5 スコープ</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>RecursionError: maximum recursion depth exceeded</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">ベースケースがない／到達しない、または入力が深すぎて上限 1000 に達した</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">ベースケースと「近づいているか」を確認する。正しい再帰で深いだけなら、ループへの書き換えが正解。setrecursionlimit で上げるのは一時しのぎ</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">5-8 再帰入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>TypeError: f() missing 1 required positional argument</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">必須の引数を渡し忘れた</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">定義の引数リストと呼び出しを見比べ、足りない引数を渡す。省略したい引数にはデフォルト値を付ける</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">5-3 引数のいろいろ</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>TypeError: f() got an unexpected keyword argument</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">存在しないキーワード引数を渡した（名前の打ち間違いが多い）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">定義側の仮引数名と、呼び出し側のキーワード名のスペルを照合する</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">5-3 引数のいろいろ</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>SyntaxError: invalid syntax</code>（lambda に return / 代入 / 注釈を書いた）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">lambda の本体は式1つだけ。文や注釈は書けない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">式だけで書くか、処理が複数行になるなら def で書き直す</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">5-7 lambda 入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">ループ内 lambda が全部同じ値になる（[2, 2, 2]）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">遅延束縛：lambda は「その時点の値」ではなく変数そのものを捕まえ、呼び出し時に最終値を読む（エラーは出ない誤動作）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">デフォルト引数で値を固定する：<code>lambda i=i: i</code> と書けば定義時の値が各 lambda に固定される</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">5-7 lambda 入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>NameError: name 'x' is not defined</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">関数内のローカル変数を外から読んだ／定義前の名前を使った</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">その名前がどの部屋（スコープ）で定義されるかを確認する。関数の結果は return で受け取る</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">5-5 スコープ</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">デフォルト [] に呼び出しのたびに要素がたまる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">デフォルト値は定義時に1回だけ作られ、全呼び出しで共有される（エラーは出ない誤動作）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">None を番兵にし、本体の中で新しいリストを作る：<code>def f(a, L=None): if L is None: L = []</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">5-4 可変デフォルト引数の罠</td>
+        </tr>
+      </table>
+      <p>表にないエラーに出会ったら、基本手順（最終行 → 行番号 → 該当行を読む）で読み解くのが基本です。例外そのものの仕組みは第6章で扱います。</p>
+      <p>⚠ 先回り：第5章のエラーには、「エラーは出ないのに結果がおかしい」誤動作（遅延束縛、デフォルト [] の共有）が混ざっています。動いているのに結果が違うときは、この表の誤動作の行も確認してください。左のステージでは、代表的なエラーとして <code>UnboundLocalError</code> の出方を見せます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① エラーを体験：</strong>下の欄のコードをそのまま実行して、どんなエラーが出るか確認しましょう。最終行に何と書かれているかを読むのがポイントです。</p>
+      <p><strong>② 直してみる：</strong>エラーの原因は、再帰呼び出しの結果を <code>return</code> し忘れていることです。<code>n * fact(n - 1)</code> の前に <code>return</code> を足して、<code>fact(3)</code> が <code>6</code> と表示できるよう直しましょう。</p>
+      <p><strong>③ 自力：</strong>直した <code>fact</code> で <code>fact(5)</code> も表示して、<code>120</code> になることを確かめてみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def fact(n):
+    if n == 0:
+        return 1
+    n * fact(n - 1)
+
+print(fact(3))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>RecursionError: maximum recursion depth exceeded</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">ベースケースがない／到達しない（または深すぎる）再帰で、上限に達したから</button><button data-opt="1">キーワード引数の名前を打ち間違えたから</button><button data-opt="2">lambda の本体に文を書いたから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>UnboundLocalError</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">必須の引数を渡し忘れたから</button><button data-opt="1">関数内で代入している名前を、代入より前に読んだから（その名前は関数全体でローカル扱い）</button><button data-opt="2">0 で割ったから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>TypeError: f() missing 1 required positional argument</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">デフォルト値のリストが共有されているから</button><button data-opt="1">存在しないキーワード引数を渡したから</button><button data-opt="2">必須の引数を渡し忘れたから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. デフォルト引数に <code>[]</code> を書いたら、呼び出しのたびに要素がたまっていきます（エラーは出ません）。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">デフォルト値は定義時に1回だけ作られ、全呼び出しで共有されるから</button><button data-opt="1">リストは自動で保存される仕様だから</button><button data-opt="2">遅延束縛が起きているから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>トレースバックの読み方。</strong>エラーが出ると、Pythonは「トレースバック」という記録を表示します。読む順番は、まず<strong>最終行</strong>です。そこにエラーの名前（<code>UnboundLocalError</code> など）と理由が書かれています。次に、その少し上にある<strong>行番号</strong>を確認し、自分のコードのその行を読むと、原因の箇所が分かります。上から全部を読む必要はありません。</p>
+      <p>たとえば左のステージの例では、最終行が <code>UnboundLocalError: cannot access local variable 'x'</code> です。「代入前のローカル変数 x にはアクセスできません」という意味で、関数の中で x へ代入しているため x は関数全体でローカル扱いになり、代入より前の読み取りが失敗したと分かります。直し方は、代入前に読まない順序に直すか、外の値を使いたいなら引数で渡して return で返す設計にすることです。</p>
+      <p>公式ドキュメント: <a href="https://docs.python.org/ja/3/library/exceptions.html" target="_blank" rel="noopener">組み込み例外（Python公式ドキュメント）</a> — エラーの名前ごとの意味を引けます。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/errors.html" target="_blank" rel="noopener">エラーと例外（Python公式ドキュメント）</a> — トレースバックの読み方の公式解説です。</p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>よくあるエラー集 — 第5章の逆引き表（読むだけ版）</h2>
+    <p>第5章で出会うエラーを集めた逆引き表です。エラーが出たら、まずメッセージの最終行を見て、エラーの名前を表で引いてください。</p>
+    <p>引数の数が合わない・必須の引数の渡し忘れは型のエラー、関数内で代入した名前を代入前に読むと専用のエラー、止まらない再帰は深さの上限のエラーになります。</p>
+    <p>第5章には、エラーが出ないのに結果がおかしい誤動作もあります。ループ内の小さな関数が全部同じ値になる現象と、デフォルトのリストが共有される現象です。パソコンでは、エラーが出る様子をステージで見たり、エラーになるコードを直す練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'print(x)',
+  tokens: ["print", "(", "x", ")"],
+  steps: [
+    { hl: [0, 1, 2, 3], focus: "関数の部屋の中", note: "プログラムは関数 show の中です。x への代入はこの後の行にありますが、まず print(x) が実行されます。", code: 'print(x)   # x への代入はこの後' },
+    { hl: [2], focus: "x はローカル扱い", note: "関数の中で x へ代入しているため、x は関数全体でローカル扱いに決まっています。外の部屋に同じ名前があっても見に行きません。", code: 'x = 1      # 関数の後ろの方で代入' },
+    { hl: [0, 1, 2, 3], focus: "エラー発生", note: "代入より前のローカル変数には、まだ値がありません。ここで UnboundLocalError が発生し、プログラムは止まります。", code: 'print(x)', bubble: "UnboundLocalError" },
+    { hl: [0], focus: "最終行から読む", note: "エラーメッセージは最終行から読みます。「代入前のローカル変数 x にはアクセスできません」と、エラーの名前と理由が書かれています。", code: "UnboundLocalError: cannot access local variable 'x'" },
+    { hl: [0, 1, 2, 3], focus: "直し方", note: "直し方は、代入前に読まない順序に直すこと。外の値を使いたいなら、引数で渡して return で返す設計にします。", code: 'def show(x):\n    print(x)', bubble: "99" }
+  ],
+  quiz: [
+    { answer: 0, why: "ベースケースがない／到達しない再帰は止まれず、深さの上限（既定で1000）に達して RecursionError になります。正しい再帰で深いだけなら、ループへの書き換えが正解です。" },
+    { answer: 1, why: "関数内で一度でも代入すると、その名前は関数全体でローカル扱いになります。代入より前に読むと、まだ値がないため UnboundLocalError になります。" },
+    { answer: 2, why: "missing 1 required positional argument は「必須の位置引数が1つ足りない」という意味です。定義の引数リストと呼び出しを見比べてください。" },
+    { answer: 0, why: "デフォルト値は定義時に1回だけ作られ、全呼び出しで共有されます。直し方は None を番兵にして、本体の中で新しいリストを作ることです。" }
+  ],
+  answerCode: 'def fact(n):\n    if n == 0:\n        return 1\n    return n * fact(n - 1)\n\nprint(fact(3))\nprint(fact(5))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このページは、だいご章で出会うエラーを集めた、逆引き表です。エラーが出たら、まず、メッセージの、最後の行を見てください。そこに、エラーの名前と、理由が書かれています。引数の数が合わなかったり、必須の引数を渡し忘れたりすると、型のエラーになります。関数の中で代入している名前を、代入より前に読むと、専用のエラーになります。その名前は、関数全体で、ローカル扱いになるからです。止まらない再帰は、深さの上限に達して止まります。上限は、既定で、せんです。この章には、エラーが出ないのに、結果がおかしい誤動作もあります。デフォルトのリストが共有される現象などが、それです。動いているのに結果が違うときは、誤動作の行も確認してください。左のステージで、エラーが出る様子と、メッセージの読み方を確認してから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

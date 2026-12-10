@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5-2 return の意味 — 戻り値がない関数は None を返す | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第5章 関数 ／ 5-2 return の意味 — 戻り値がない関数は None を返す</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p><code>return</code> は「<strong>値を渡して、即座に部屋を出る</strong>」命令です。<code>return</code> が実行された時点で関数は終わり、その後の行は実行されません。この性質を使うと、条件に当てはまったらその場で返す「早期 return」が書けます。</p>
+      <p>値を渡さずに終わる終わり方は3通りあります：<code>return</code> を書かない、値なしの <code>return</code> だけ書く、本体の末尾に到達する。どの終わり方でも、戻り値は <code>None</code> になります。公式チュートリアルの決定文は「式を指定しない return は None を返します。関数本体の末尾に到達した場合も None を返します」です。</p>
+      <p>複数の値を返したいときは、カンマで並べます。<code>return a // b, a % b</code> と書くと、戻り値はタプル <code>(3, 2)</code> という1つの値になり、<code>q, r = divmod2(17, 5)</code> のようにアンパックして受け取れます。</p>
+      <p>⚠ 先回り：<code>return</code> は表示しません。仕事は「呼び出し元へ値を渡す」ことだけで、画面に出すのは <code>print</code> の仕事です。また <code>None</code> はエラーではなく、「値がない」ことを表す普通の値です。事故になるのは、<code>None</code> の正体に気づかないまま <code>+ 1</code> のような計算に使ったときだけです。中で <code>print</code> するだけの関数 <code>double_bad</code> の戻り値に <code>+ 1</code> すると <code>TypeError</code> になります。「画面に 10 が出たから、10 が返ったはず」が、この混同の典型事故です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート（関数が呼ばれる）</div><div class="arrow">↓</div>
+        <div class="node">条件を調べる（例：x &lt; 0 か？）</div><div class="arrow">↓</div>
+        <div class="node">当てはまれば、その場で return して終了</div><div class="arrow">↓</div>
+        <div class="node">当てはまらなければ、下の処理へ進む</div><div class="arrow">↓</div>
+        <div class="node">最後の return で値を返して終了</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">条件に当てはまったら<strong>その場で return して終わる</strong>のが早期 return です。<code>f_early(-3)</code> は「負」を返して即終了し、下の <code>return "0以上"</code> には到達しません。<code>else</code> で囲む書き方と結果は同じですが、「当てはまったら終わり」という読み方が直接できます。どちらの <code>return</code> でも、関数はその時点で終わります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行しましょう。前半で「どの終わり方でも <code>None</code>」を確認し、後半で <code>double_bad</code> の事故をわざと起こします。最後に <code>TypeError</code> が出れば<strong>事故の再現成功</strong>です。慌てず、エラーの最終行（一番下）を読んでください（None／None／10 と出たあと TypeError になれば成功です）。</p>
+      <p><strong>② 穴埋め：</strong>課題A：<code>square</code> は <code>print</code> だけなので、このままだと <code>square(4) + 1</code> で事故になります。<code>return</code> を使う形に書き換えましょう（<code>17</code> が目標）。課題B：<code>check(x)</code> の <code>if ___:</code> に条件を入れて、負の数なら「負」、それ以外は「0以上」を返す早期 return の関数を完成させましょう（<code>check(-3)</code> と <code>check(2)</code> で「負 0以上」が目標）。</p>
+      <p><strong>③ 自力：</strong>2つの数のうち大きい方を返す関数 <code>max2(a, b)</code> を、<code>if</code> + <code>return</code> で書いてみましょう（組み込みの <code>max</code> は使わないこと）。早期 return を使うと <code>else</code> なしで書けます（<code>max2(3, 7)</code> で <code>7</code>、<code>max2(9, 2)</code> で <code>9</code> が目標）。「解答例を表示」で自力課題の解答例が見られます。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def f_none():
+    pass
+print(f_none())
+
+def f_bare():
+    return
+print(f_bare())
+
+def double_bad(n):
+    print(n * 2)
+
+print(double_bad(5) + 1)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>return</code> を1つも書いていない関数の戻り値は？</p>
+        <div class="opts">
+          <button data-opt="0">エラーになる（return は必須）</button><button data-opt="1"><code>None</code>（末尾に到達すれば関数は終わり、None が返る）</button><button data-opt="2">0</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 値なしの <code>return</code>（<code>return</code> だけ）の戻り値は？</p>
+        <div class="opts">
+          <button data-opt="0">何も返らない（戻り値という概念自体が無い）</button><button data-opt="1">空文字列 <code>""</code></button><button data-opt="2"><code>None</code>（式を指定しない return は None を返す、が公式の定義）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>return 1</code> の次の行に書いた <code>print("x")</code> は実行される？</p>
+        <div class="opts">
+          <button data-opt="0">実行されない（return は即座に関数を抜ける）</button><button data-opt="1">実行される（関数は最後まで読まれる）</button><button data-opt="2">エラーになって止まる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>return a // b, a % b</code> と書くと、戻り値はどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">2つの値が別々に返る</button><button data-opt="1">最初の値だけが返る</button><button data-opt="2">タプル <code>(商, 余り)</code> という1つの値になる（カンマで並べるとタプル）</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong><code>result = nums.sort()</code> の事故：</strong>「リストを変更だけするメソッドは <code>None</code> を返す」という設計原則は、このレッスンの原則そのものです。<code>nums = [3, 1, 2]</code> のあと <code>result = nums.sort()</code> とすると、<code>result</code> は <code>None</code> で、並べ替え自体は <code>nums</code> 本体に行われます。並べ替えたリストが欲しいときは <code>nums</code> 自体を見るか、値を返す <code>sorted(nums)</code> を使います。「戻り値がない関数は <code>None</code> を返す」は、関数でもメソッドでも共通の、Python 全体の設計原則です。</p>
+      <p><strong><code>return</code> と <code>try</code> / <code>finally</code> の関係の予告：</strong><code>return</code> で <code>try</code> 文の外へ抜けるときは、実際に関数から出る前に <code>finally</code> 節が実行されます。この関係は第6章の例外処理で正式に学びます。</p>
+      <p><strong>タプル返却の習慣：</strong>複数の値をタプルで返す書き方は Python の定番で、組み込み関数 <code>divmod()</code> も同じ流儀です（<code>divmod2</code> はその自作版）。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/simple_stmts.html#the-return-statement" target="_blank" rel="noopener">言語リファレンス 7.6 return 文（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#defining-functions" target="_blank" rel="noopener">4.8 関数を定義する（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>5-2 return の意味 — 戻り値がない関数は None を返す（読むだけ版）</h2>
+    <p><code>return</code> は「値を渡して、即座に関数を出る」命令です。<code>return</code> の後の行は実行されません。</p>
+    <p><code>return</code> を書かない、値なしの <code>return</code> だけ書く、本体の末尾に到達する——どの終わり方でも、戻り値は <code>None</code> になります。<code>None</code> はエラーではなく、「値がない」ことを表す普通の値です。</p>
+    <p>複数の値はカンマで並べるとタプルとして返せます。画面に表示するだけの関数の戻り値を計算に使うと事故になるので、<code>print</code> と <code>return</code> の区別が大切です。パソコンでは、事故の再現を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'print(double_bad(5) + 1)',
+  tokens: ["print", "(", "double_bad", "(", "5", ")", " ", "+", " ", "1", ")"],
+  steps: [
+    { hl: [2], focus: "定義", note: "中で print するだけの関数 double_bad を定義します。return はありません。", code: "def double_bad(n):" },
+    { hl: [2], focus: "表示レーン", note: "呼び出すと n * 2 の結果が画面に表示されます。でも、これは「表示」であって「返却」ではありません。", code: "    print(n * 2)", bubble: "10" },
+    { hl: [2, 3, 4, 5], focus: "戻り値", note: "double_bad(5) の戻り値は None です。表示された 10 は、プログラムの中には残っていません。", code: "print(double_bad(5) + 1)" },
+    { hl: [7, 8, 9, 10], focus: "事故", note: "None + 1 を計算しようとして TypeError になります。「画面に出た＝値が返った」ではありません。", code: "print(None + 1)" },
+    { hl: [2], focus: "直し方", note: "return で返せば、戻り値が計算に使えます。double(5) + 1 は 11 になります。print は画面行き、return は呼び出し元行きです。", code: "    return n * 2", bubble: "11" }
+  ],
+  quiz: [
+    { answer: 1, why: "return がなくても、本体の末尾に到達すれば関数は終わり、None が返ります。" },
+    { answer: 2, why: "式を指定しない return は None を返す、というのが公式の定義です。" },
+    { answer: 0, why: "return は即座に関数を抜けるので、その後の行は実行されません。" },
+    { answer: 2, why: "カンマで並べた式はタプルになり、戻り値はタプルという1つの値です。" }
+  ],
+  answerCode: 'def max2(a, b):\n    if a > b:\n        return a\n    return b\n\nprint(max2(3, 7))\nprint(max2(9, 2))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "リターンは、値を渡して、即座に関数を出る命令です。リターンの後の行は、実行されません。値を渡さずに終わる終わり方は、みっつあります。リターンを書かないこと、値なしのリターンだけ書くこと、本体の最後まで到達することです。どの終わり方でも、戻り値は、値がないことを表すものになります。これはエラーではなく、値がないことを表す、普通の値です。事故になるのは、その正体に気づかないまま、計算に使ったときだけです。画面に数字が出たからといって、その数字が返ったわけでは、ありません。左のステージで、事故の再現を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

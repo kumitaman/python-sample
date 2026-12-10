@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5-11 関数 def — 処理に名前をつける | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第5章 関数 ／ 5-11 関数 def — 処理に名前をつける</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第5章の復習レッスンです。関数の要点を、用語表と短いコードで手早く振り返ります。</p>
+      <p><code>def greet(name):</code> は関数の<strong>定義</strong>です。定義は「レシピを書く」だけで、まだ実行されません。<code>message = greet("クミ")</code> と名前を呼んだとき（<strong>呼び出し</strong>）に初めて実行され、<code>return</code> で返された結果が <code>message</code> に入ります。</p>
+      <table style="border-collapse:collapse;width:100%;font-size:14px">
+        <tr>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">言葉</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">意味</th>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">引数（ひきすう）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">関数に渡す材料。<code>name</code> に <code>"クミ"</code> が入る</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">戻り値</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>return</code> で返す結果。<code>print</code> と違い、値は呼び出し元に戻る。<code>return</code> が無い関数は <code>None</code> を返す</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">定義と呼び出し</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>def</code> は「レシピを書く」だけ。名前を呼んで初めて料理が始まる</td>
+        </tr>
+      </table>
+      <p>第5章の各レッスン（5-1 定義と呼び出し、5-2 return の意味、5-3 引数のいろいろ、5-5 スコープ、5-6 docstring と設計、5-7 lambda、5-8 再帰）で詳しく扱いました。あいまいな言葉があったら、該当レッスンに戻って確認してください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">定義する（def でレシピを書く。まだ実行されない）</div><div class="arrow">↓</div>
+        <div class="node">呼び出す（引数を渡す）</div><div class="arrow">↓</div>
+        <div class="node">本体を実行する</div><div class="arrow">↓</div>
+        <div class="node">return で結果を返す</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">定義と呼び出しは別の出来事です。定義しただけでは何も起きず、呼んだ回数だけ実行されます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行して、「こんにちは、クミさん！」と表示されることを確認しましょう。</p>
+      <p><strong>② 自力：</strong><code>greet("アク")</code> も呼び出して、アクへの挨拶も表示してみましょう。引数を変えると、結果も変わることを確かめてください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def greet(name):
+    return f"こんにちは、{name}さん！"
+
+message = greet("クミ")
+print(message)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>def greet(name):</code> と書いただけでは、関数はどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">その場で1回実行される</button><button data-opt="1">実行されない（定義はレシピを書くだけ）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>greet("クミ")</code> と呼び出すと、仮引数 <code>name</code> に入るのは？</p>
+        <div class="opts">
+          <button data-opt="0">"クミ"</button><button data-opt="1">何も入らない</button><button data-opt="2">"name" という文字列</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>return</code> が無い関数の戻り値は？</p>
+        <div class="opts">
+          <button data-opt="0">0</button><button data-opt="1">空の文字列</button><button data-opt="2">None</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 「引数」の意味として正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0">関数に渡す材料</button><button data-opt="1">関数が返す結果</button><button data-opt="2">関数の名前</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#defining-functions" target="_blank" rel="noopener">関数の定義（Python公式ドキュメント）</a></p>
+      <p>言語リファレンス: <a href="https://docs.python.org/ja/3/reference/compound_stmts.html#function-definitions" target="_blank" rel="noopener">関数定義（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>5-11 関数 def — 処理に名前をつける（読むだけ版）</h2>
+    <p>第5章の復習です。関数は、処理に名前をつけて使い回す仕組みです。定義は「レシピを書く」だけで、まだ実行されません。名前を呼んだときに初めて実行されます。</p>
+    <p>引数は関数に渡す材料、戻り値は結果として呼び出し元に返る値です。結果を返さない関数は、決まった値として「何もない」を表す値を返します。</p>
+    <p>パソコンでは、定義と呼び出しの違いを動きで見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'message = greet("クミ")',
+  tokens: ["message", " = ", "greet", "(", '"', "クミ", '"', ")"],
+  steps: [
+    { hl: [2], focus: "定義はレシピ", note: "def greet(name): は定義です。「レシピを書く」だけで、まだ実行されません。", code: 'def greet(name):' },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7], focus: "呼び出しで実行", note: "greet(\"クミ\") と名前を呼んだときに初めて実行されます。引数 name には \"クミ\" が入ります。", code: 'message = greet("クミ")' },
+    { hl: [2], focus: "return で返す", note: "本体では挨拶の文字列を作り、return で呼び出し元へ返します。print と違い、値は呼び出し元に戻ります。", code: 'return f"こんにちは、{name}さん！"' },
+    { hl: [0, 1], focus: "結果を受け取る", note: "返ってきた結果が message に入ります。それを表示すると、挨拶が出ます。", code: 'print(message)', bubble: "こんにちは、クミさん！" }
+  ],
+  quiz: [
+    { answer: 1, why: "def は定義（レシピを書くこと）です。実行されるのは、名前を呼んで呼び出したときだけです。" },
+    { answer: 0, why: "呼び出しで渡した値 \"クミ\" が、仮引数 name に入ります。これが引数の受け渡しです。" },
+    { answer: 2, why: "return が無い関数も、戻り値はあります。「何もない」を表す None が返ります。" },
+    { answer: 0, why: "引数は関数に渡す材料です。関数が返す結果の方は「戻り値」と呼びます。" }
+  ],
+  answerCode: 'def greet(name):\n    return f"こんにちは、{name}さん！"\n\nmessage = greet("クミ")\nprint(message)\nprint(greet("アク"))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンは、だいご章の復習です。関数は、処理に名前をつけて、使い回す仕組みです。定義は、レシピを書くようなもので、書いただけでは実行されません。名前を呼んで、呼び出したときに、初めて実行されます。引数は、関数に渡す材料です。戻り値は、結果として、呼び出し元に返る値です。結果を返さない関数は、「何もない」を表す値を返します。左のステージで、定義と呼び出しの違いを見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>
