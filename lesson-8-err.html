@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>よくあるエラー集 — 第8章の逆引き表 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第8章 モジュール ／ よくあるエラー集</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第8章で出会うエラーを1つの表に集約しました。症状が出たら、この表で引き、「意味」と「直し方」を確認してください。モジュール系のエラーは、メッセージの最終行に加えて、<code>__file__</code> と現在地（カレントディレクトリ）の確認が近道です。</p>
+      <table style="border-collapse:collapse;width:100%;font-size:14px">
+        <tr>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">症状・エラーメッセージ</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">意味（何が起きたか）</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">直し方</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">該当レッスン</th>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>ImportError: attempted relative import with no known parent package</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">パッケージ内のモジュールをファイルパスで直接実行した</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>python -m mytools.calc</code> の形で、親フォルダから実行する</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">8-5 パッケージ入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>ModuleNotFoundError: No module named 'mytools'</code>（ファイルを直接実行したとき）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">スクリプトのあるフォルダが <code>sys.path</code> の先頭に入り、親の場所が探されない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>python -m</code> で実行するか、カレントディレクトリをパッケージの親に移す</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">8-5 パッケージ入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>AttributeError: module 'mytools' has no attribute 'calc'</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>import mytools</code> だけではサブモジュールは入らない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>import mytools.calc</code> か <code>from mytools import calc</code> を使う</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">8-5 パッケージ入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>AttributeError: partially initialized module 'circ_a' has no attribute 'x' (most likely due to a circular import)</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">循環 import。読み込み途中のモジュールを触った</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">共通部分を3つ目のモジュールに切り出す（関数内 import は応急処置）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">8-5 パッケージ入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>python -m greet.py</code> で <code>Error while finding module specification for 'greet.py'</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>-m</code> の引数はモジュール名で、<code>.py</code> は付けない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>python -m greet</code> と書く</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">8-4 __main__ の実践</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">import しただけでテストコードや処理が走る</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">トップレベルに実行コードが書かれている</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">実行コードを <code>if __name__ == "__main__":</code> の中へ移す</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">8-4 __main__ の実践</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>No module named plainpkg.__main__; 'plainpkg' is a package and cannot be directly executed</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">パッケージに <code>__main__.py</code> が無い</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>__main__.py</code> を置いてから <code>python -m パッケージ名</code> で実行する</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">8-4 __main__ の実践</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>from mytools import *</code> でサブモジュールが入らない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>__all__</code> が無いとサブモジュールは <code>import *</code> の対象にならない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>__init__.py</code> に <code>__all__</code> を書くか、明示的に <code>from mytools import calc</code> と書く</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">8-5 パッケージ入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>ModuleNotFoundError: No module named 'mytools'</code>（<code>python -m</code> で実行したのに）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">カレントディレクトリがパッケージの親ではない。<code>-m</code> は「今いる場所」から探す</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">現在地を確認し、パッケージの親フォルダへ移動する</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">8-5 パッケージ入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>NameError: name 'add' is not defined</code>（<code>import mytools.calc</code> の直後）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>import mytools.calc</code> では <code>add</code> は名前空間に入らない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>mytools.calc.add(1, 2)</code> と書くか <code>from mytools.calc import add</code> を使う</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">8-5 パッケージ入門</td>
+        </tr>
+      </table>
+      <p>表にないエラーに出会ったら、0-3 の手順（最終行 → 行番号 → 該当行を読む）で読み解くのが基本です。モジュール系のエラーは <code>__file__</code> と現在地の確認が近道です。</p>
+      <p>⚠ 先回り：モジュール系のエラーは、コードの書き方ではなく「どこから・どう実行したか」が原因のことが多いものです。慌ててコードを直す前に、実行の仕方と現在地を確認する習慣をつけましょう。左のステージでは、代表的なエラーの出方と直し方を見せます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① エラーを体験：</strong>下の欄のコードをそのまま実行して、どんなエラーが出るか確認しましょう。これは、<code>import mytools.calc</code> だけでは <code>add</code> が名前空間に入らない、という表の最後の行の状態を、1ファイルで再現したものです。最終行に何と書かれているかを読むのがポイントです。</p>
+      <p><strong>② 直してみる：</strong>直し方は「関数まで取り込む」ことです。この欄では、<code>add = _add</code> の1行を加えるのが、<code>from mytools.calc import add</code> にあたる取り込みになります。その1行を <code>print</code> の前に足して、3 が表示できるよう直しましょう。</p>
+      <p><strong>③ 自力：</strong>同じ考え方で、<code>_sub</code> 関数（引き算）を用意し、取り込んでから <code>sub(10, 4)</code> で 6 を表示してみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false"># calc.py のつもりで用意した関数（アンダースコア付きは「モジュールの中」の印）
+def _add(a, b):
+    return a + b
+
+# import mytools.calc だけの状態では、add は使えません
+print(add(1, 2))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>ImportError: attempted relative import with no known parent package</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">パッケージ内のモジュールをファイルパスで直接実行したから</button><button data-opt="1">__all__ を書いていないから</button><button data-opt="2">-m の引数に .py を付けたから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>AttributeError: module 'mytools' has no attribute 'calc'</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">循環 import だから</button><button data-opt="1">カレントディレクトリが違うから</button><button data-opt="2">import mytools だけではサブモジュールは入らないから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>python -m</code> で実行したのに <code>ModuleNotFoundError: No module named 'mytools'</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">カレントディレクトリがパッケージの親ではないから（-m は「今いる場所」から探す）</button><button data-opt="1">__main__.py が無いから</button><button data-opt="2">相対 import を書いたから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>Error while finding module specification for 'greet.py'</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">ガード（if __name__）を書いたから</button><button data-opt="1">-m の引数に .py を付けたから</button><button data-opt="2">import を2回書いたから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>トレースバックの読み方。</strong>エラーが出ると、Pythonは「トレースバック」という記録を表示します。読む順番は、まず<strong>最終行</strong>です。そこにエラーの名前（<code>ImportError</code> など）と理由が書かれています。次に、その少し上にある<strong>行番号</strong>を確認し、自分のコードのその行を読むと、原因の箇所が分かります。上から全部を読む必要はありません。</p>
+      <p>モジュール系のエラーでは、もう2つ確認ポイントがあります。1つは<strong>現在地</strong>です。<code>python -m</code> は「今いる場所」から探すので、カレントディレクトリがパッケージの親でないと、ファイルがあっても見つかりません。もう1つは <code>__file__</code> です。import したモジュールの <code>__file__</code> を見ると、「どこのファイルが実際に読み込まれたか」が分かり、同名ファイルの取り違えに気づけます。</p>
+      <p>たとえば左のステージの例では、最終行が <code>ImportError: attempted relative import with no known parent package</code> です。「親パッケージが分からないまま相対 import をしようとした」という意味で、ファイルを直接実行したことが原因だと分かります。直し方は、親フォルダから <code>python -m</code> の形で実行することです。</p>
+      <p>公式ドキュメント: <a href="https://docs.python.org/ja/3/library/exceptions.html" target="_blank" rel="noopener">組み込み例外（Python公式ドキュメント）</a> — エラーの名前ごとの意味を引けます。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/import.html" target="_blank" rel="noopener">import システム（Python公式ドキュメント）</a> — import の探索の仕組みそのものの解説です。</p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>よくあるエラー集 — 第8章の逆引き表（読むだけ版）</h2>
+    <p>第8章で出会う、モジュールとパッケージまわりのエラーを集めた逆引き表です。エラーが出たら、まずメッセージの最終行を見て、エラーの名前を表で引いてください。</p>
+    <p>パッケージ内のファイルを直接実行すると相対 import のエラーに、パッケージだけを読み込んで中のモジュールを使おうとすると属性のエラーに、実行する場所が違うと「モジュールが見つからない」エラーになります。</p>
+    <p>直し方の代表例は、親フォルダからモジュールとして実行すること、サブモジュールを明示的に読み込むこと、現在地を確認することです。パソコンでは、エラーが出る様子をステージで見たり、エラーになるコードを直す練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'from .calc import add',
+  tokens: ["from ", ".", "calc", " import ", "add"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4], focus: "相対 import の1行", note: "パッケージの中のファイルに書かれた、相対 import の1行です。", code: 'from .calc import add' },
+    { hl: [1], focus: "「.」の意味", note: "先頭の「.」は「このパッケージの中」という印です。親パッケージが分かっているときにだけ使えます。", code: 'from .calc import add' },
+    { hl: [0, 1, 2], focus: "エラー発生", note: "このファイルを直接実行すると、親パッケージが分からず ImportError になります。", code: 'from .calc import add', bubble: "ImportError" },
+    { hl: [3, 4], focus: "直し方", note: "実行は親フォルダから python -m mytools.calc の形で。親経由で読まれれば、相対 import は解決できます。", code: 'from .calc import add', bubble: "実行できた" }
+  ],
+  quiz: [
+    { answer: 0, why: "相対 import は、パッケージの一部として読まれたときにだけ使えます。ファイルを直接実行すると親パッケージが分からず、このエラーになります。直し方は親フォルダから python -m で実行することです。" },
+    { answer: 2, why: "import mytools だけではサブモジュールは名前空間に入りません。import mytools.calc か from mytools import calc を使います。" },
+    { answer: 0, why: "-m はカレントディレクトリを sys.path の先頭に置いて探します。現在地がパッケージの親でないと、ファイルがあっても見つかりません。" },
+    { answer: 1, why: "-m の引数はモジュール名です。.py を付けると、このエラーになります。python -m greet と書きます。" }
+  ],
+  answerCode: 'def _add(a, b):\n    return a + b\n\nadd = _add  # from mytools.calc import add にあたる「取り込み」\nprint(add(1, 2))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このページは、だいはち章で出会うエラーを集めた、逆引き表です。エラーが出たら、まず、メッセージの、最後の行を見てください。モジュール関係のエラーは、コードの書き方ではなく、どこから、どう実行したかが、原因のことが多いものです。パッケージの中のファイルを、直接実行すると、相対インポートのエラーになります。実行は、親フォルダから、モジュールとして行うのが正解です。パッケージだけを読み込んで、中のモジュールを使おうとすると、属性のエラーになります。サブモジュールは、明示的に読み込んでください。実行する場所が違うと、モジュールが見つからないエラーになります。現在地の確認が、近道です。左のステージで、エラーが出る様子と直し方を確認してから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

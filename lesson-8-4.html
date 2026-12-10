@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8-4 __main__ の実践 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第8章 モジュール ／ 8-4 __main__ の実践</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>8-1 で import の仕組みを学びました。このレッスンは、その実践編です。中心は <code>if __name__ == "__main__":</code> という型です。</p>
+      <p>ファイルには「直接実行される顔」と「import される顔」の2つがあります。どちらの顔で読まれたかは、モジュールごとに自動で用意される名前 <code>__name__</code> が教えてくれます。直接実行されたファイルでは <code>__name__</code> は <code>"__main__"</code> になり、import されたファイルではモジュール名（<code>'greet'</code> など）になります。</p>
+      <p>まずは完成形です（<code>greet.py</code>）。</p>
+      <pre style="background:#f4f7fb;border:1px solid #d5dee9;border-radius:8px;padding:10px 12px;overflow-x:auto"><code># greet.py
+def hello(name):
+    return f"こんにちは、{name}さん"
+
+print("greet.py の __name__ は:", __name__)
+
+if __name__ == "__main__":
+    # 直接実行されたときだけ、ここが動く
+    print(hello("クミ"))</code></pre>
+      <p>直接実行（<code>python greet.py</code>）すると「<code>__name__</code> は: <code>__main__</code>」と挨拶が出ます。別のファイルから <code>import greet</code> すると「<code>__name__</code> は: <code>greet</code>」とだけ出て、挨拶は出ません。ガードの外の <code>print</code> は import でも実行されます。だから「import しただけで処理が走る」事故は、ガードの外に実行コードを書くことから起きます。</p>
+      <p><strong>部品の読み方。</strong><code>__name__</code> は Python が管理する値なので、自分で代入してはいけません。ガードの比較先は <code>"main"</code> ではなく <code>"__main__"</code>（前後のアンダースコア2つずつ）です。メイン処理は <code>def main():</code> と関数にまとめ、ガードの中から <code>main()</code> を呼ぶ形が実務の標準形です（関数にすると単体でテストできます）。</p>
+      <p><strong><code>python -m</code> 実行。</strong><code>python -m greet</code> のように、モジュールをスクリプトとして実行できます。引数は「ファイル名」ではなく「モジュール名」なので、<code>.py</code> は付けません。パッケージの場合は、中に置いた <code>__main__.py</code> が <code>python -m パッケージ名</code> の入口になります（8-5）。</p>
+      <p>⚠ 先回り1（中心）：トップレベルに書いた実行コードは、import された瞬間にも実行されます。テスト表示の <code>print</code> や重い計算が勝手に走る事故のもとです。定義（<code>def</code>・<code>class</code>）だけを外に置き、実行コードはガードの中へ移してください。</p>
+      <p>⚠ 先回り2：<code>python -m greet.py</code> は <code>Error while finding module specification for 'greet.py'</code> になります。<code>-m</code> はモジュール名で探す仕組みです。</p>
+      <p>⚠ 先回り3：<code>python -m</code> はカレントディレクトリを <code>sys.path</code> の先頭に置きます。別のフォルダから実行すると <code>ModuleNotFoundError</code> になります。「あるのに見つからない」ときは現在地を確認してください（8-2 の切り分けの回収）。</p>
+      <p>なお、このページの練習環境でも <code>__name__</code> は <code>"__main__"</code> になり、ガードの判定が動くことは確認できます。一方、<code>python -m</code> の体験や import される側の顔は、複数ファイルが必要なので実環境で試す課題に分けています。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">ファイルが読み込まれる</div><div class="arrow">↓</div>
+        <div class="node">__name__ は "__main__" か？</div><div class="arrow">↓</div>
+        <div class="node">はい（直接実行）：ガードの中を実行する</div><div class="arrow">↓</div>
+        <div class="node">いいえ（import）：定義だけが使われる</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">同じファイルでも、読み込まれ方で <code>__name__</code> の値が変わり、ガードの中が動くかどうかが決まります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行して、<code>__name__</code> の値とガードの動きを見ましょう。「__name__ は: __main__」「スクリプトとして実行されました」「ガードの外は常に出ます」の3行が出れば成功です。</p>
+      <p><strong>② 穴埋め：</strong><code>def main():</code> で「メイン処理が動きました」と表示する関数を作り、<code>if ___ == "___":</code> の空欄を埋めて <code>main()</code> を呼んでみましょう（空欄に入るのは <code>__name__</code> と <code>"__main__"</code> です）。</p>
+      <p><strong>③ 自力：</strong><code>hello(name)</code> を定義し（<code>f"こんにちは、{name}さん"</code> を返す）、直接実行されたときだけ <code>hello("世界")</code> の結果を表示するプログラムを完成させましょう。「こんにちは、世界さん」と出れば成功です。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">print("このファイルの __name__ は:", __name__)
+
+if __name__ == "__main__":
+    print("スクリプトとして実行されました")
+
+print("ガードの外は常に出ます")</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+      <p><strong>実環境で試すこと：</strong>③ のコードを <code>greet.py</code> に保存し、<code>python greet.py</code> と <code>python -m greet</code> の両方で実行できること、別のファイルから <code>import greet</code> しても挨拶が出ないことを確かめてください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. import されたモジュールの <code>__name__</code> は？</p>
+        <div class="opts">
+          <button data-opt="0">"__main__"</button><button data-opt="1">モジュール名（例：'greet'）</button><button data-opt="2">None</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. import しただけで処理が走る事故を防ぐ型は？</p>
+        <div class="opts">
+          <button data-opt="0">実行コードを if __name__ == "__main__": の中に入れる</button><button data-opt="1">ファイル名を大文字にする</button><button data-opt="2">import を2回書く</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>python -m greet.py</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">普通に実行される</button><button data-opt="1">Error while finding module specification（.py は付けない）</button><button data-opt="2">greet.py.py が作られる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>python -m パッケージ名</code> の入口になるファイルは？</p>
+        <div class="opts">
+          <button data-opt="0">__main__.py</button><button data-opt="1">main.py</button><button data-opt="2">start.py</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>sys.argv：</strong>コマンドラインの引数は <code>sys.argv</code>（文字列のリスト）で受け取ります。<code>sys.argv[0]</code> はモジュール名やスクリプト名、<code>sys.argv[1]</code> 以降が実際の引数です。章末プロジェクト wordtools（8-6）で使います。</p>
+      <p><strong>終了コード：</strong><code>sys.exit(1)</code> のように数値を返すと、シェル側で「失敗」を判定できます。正常終了は 0 です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/__main__.html" target="_blank" rel="noopener">__main__（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/using/cmdline.html#cmdoption-m" target="_blank" rel="noopener">コマンドライン -m（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>8-4 __main__ の実践（読むだけ版）</h2>
+    <p>ファイルには「直接実行される顔」と「import される顔」の2つがあります。どちらの顔かは、名前 <code>__name__</code> が教えてくれます。直接実行では <code>"__main__"</code>、import ではモジュール名になります。</p>
+    <p>実行専用の処理は <code>if __name__ == "__main__":</code> の中に入れるのが型です。こうすると、import しただけで処理が走る事故を防げます。</p>
+    <p><code>python -m モジュール名</code> でモジュールをスクリプトとして実行できます。<code>.py</code> は付けません。パソコンでは、ガードの判定が動く様子を練習で確認できます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'if __name__ == "__main__":',
+  tokens: ["if ", "__name__", " == ", '"', "__main__", '"', ":"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "greet.py の2つの顔", note: "greet.py には関数の定義と、ガードの中の実行コードがあります。同じファイルでも、読まれ方で動きが変わります。" },
+    { hl: [1, 2, 3, 4, 5], focus: "直接実行されたとき", note: "直接実行すると __name__ は \"__main__\" になり、ガードの中が動いて挨拶が出ます。", bubble: "こんにちは、クミさん" },
+    { hl: [1], focus: "import されたとき", note: "import されると __name__ は \"greet\"（モジュール名）になり、ガードの中は動きません。定義だけが使われます。" },
+    { hl: [0, 6], focus: "実務の型", note: "だから型は「定義は外、実行はガードの中」です。python -m greet も、直接実行と同じ顔になります。" }
+  ],
+  quiz: [
+    { answer: 1, why: "import されたモジュールの __name__ は、そのモジュール名（例：'greet'）になります。\"__main__\" になるのは直接実行されたときだけです。" },
+    { answer: 0, why: "実行コードをガードの中に入れるのが型です。トップレベルの実行コードは import された瞬間にも動いてしまいます。" },
+    { answer: 1, why: "-m の引数はモジュール名です。.py を付けると Error while finding module specification になります。" },
+    { answer: 0, why: "パッケージの中に __main__.py を置くと、それが python -m パッケージ名 の入口になります。" }
+  ],
+  answerCode: 'def hello(name):\n    return f"こんにちは、{name}さん"\n\nif __name__ == "__main__":\n    print(hello("世界"))',
+  /* 読み上げ専用テキスト（表示用とは別。記号・数字を言葉に展開し、助詞の前に読点を入れる） */
+  speechText: "ファイルには、直接実行される顔と、インポートされる顔の、ふたつがあります。どちらの顔で読まれたかは、特別な名前が、教えてくれます。直接実行されたとき、その名前は、メインを表す値になり、ガードの中の処理が、動きます。インポートされたときは、モジュール名になり、ガードの中は、動きません。定義だけが、使われます。だから実務の型は、定義は外に置き、実行する処理は、ガードの中に入れることです。こうすると、インポートしただけで処理が走る事故を、防げます。モジュールをスクリプトとして実行する書き方では、拡張子は、付けません。左のステージで、ふたつの顔の切り替わりを見てから、練習に進んでください。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

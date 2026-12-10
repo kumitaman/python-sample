@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8-2 自作ファイル名の衝突・循環 import・pip名≠import名 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第8章 モジュール ／ 8-2 自作ファイル名の衝突・循環 import・pip名≠import名</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>前のレッスンの規則——「<code>sys.path</code> の先頭はスクリプトのあるディレクトリで、最初に見つかったファイルが勝つ」——は、裏返すと事故の規則でもあります。自分のフォルダに <code>random.py</code> というファイルがあると、探索はそこで終了し、標準ライブラリの <code>random</code> は<strong>二度と届かなくなります</strong>。これが「覆い隠し」事故です。ニセモノの <code>random.py</code> があるフォルダで <code>random.random()</code> を呼ぶと <code>AttributeError: module 'random' has no attribute 'random'</code> という一見おかしな文面になります。「自分自身が無い」という文面を見たら、まず自分のフォルダに <code>random.py</code> が無いか疑ってください。</p>
+      <p>切り分けの第一歩は決まっています。<code>print(random.__file__)</code> で<strong>「どこのファイルを読んだか」</strong>を見ることです。名前ではなく場所を確認するのが、このレッスン全体の型です。そして予防はただ1つ、<strong>標準ライブラリと同じ名前のファイルは作らない</strong>こと。<code>random.py</code> / <code>test.py</code> は初心者が最も作りやすい2つで、<code>json.py</code> / <code>csv.py</code> / <code>datetime.py</code> なども危険です。なお <code>sys</code> / <code>math</code> のような組み込みモジュールは <code>sys.path</code> を見る前に見つかるため覆い隠せませんが、名前自体を避けるのが安全です。迷ったら <code>my_random.py</code> や <code>omikuji.py</code> のように、被らない名前を付けてください。</p>
+      <p>もう1つの事故が<strong>循環 import</strong>です。<code>a.py</code> が <code>b</code> を import し、<code>b.py</code> が <code>a</code> を import すると、読み込み途中の <code>a</code> が使われてしまい、<code>AttributeError: partially initialized module 'a' has no attribute 'x' (most likely due to a circular import)</code> になります。直し方の第一の正解は「共通部分を3つ目のモジュールに切り出す」ことです。import の順番を入れ替えても、反対側が未完成になるだけです。</p>
+      <p>最後に、<code>pip install</code> する名前（配布名）と <code>import</code> する名前（モジュール名）は<strong>別の名前空間</strong>で、一致するとは限りません。たとえば <code>Pillow</code> → <code>import PIL</code>、<code>PyYAML</code> → <code>import yaml</code>、<code>beautifulsoup4</code> → <code>from bs4 import BeautifulSoup</code> です。典型的な失敗は <code>pip install bs4</code>（存在しない名前）。調べ方は <code>pip show &lt;名前&gt;</code> と、PyPI のプロジェクトページの Quick start を見ることです。</p>
+      <p>⚠ 先回り：① 「昨日まで動いた import が今日は変」と感じたら、フォルダに新しいファイルを作らなかったか確認してください。覆い隠しは、そのフォルダで別のプログラムを動かしたときに表面化します。② <code>ModuleNotFoundError</code> で即「インストールし直す」は最後の手段です。名前→場所→インタープリタ→venv の順に確認してから判断します。③ 循環 import を「import の順番を入れ替える」で直そうとしないこと。輪そのものをほどくのが正解です。</p>
+      <p>※ 事故の再現（ニセモノの <code>random.py</code> を実際に作る、循環 import の再現）は自分のパソコンの環境で行う課題です。このサイト内の練習では、<code>__file__</code> の見方と「危険なファイル名」の判定をプログラムで体験します。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">ModuleNotFoundError ／ 様子がおかしい</div><div class="arrow">↓</div>
+        <div class="node">① 名前を確認する（pip名と import名は別物か）</div><div class="arrow">↓</div>
+        <div class="node">② 場所を確認する（print(モジュール.__file__) と sys.path）</div><div class="arrow">↓</div>
+        <div class="node">③ インタープリタを確認する（sys.executable）</div><div class="arrow">↓</div>
+        <div class="node">④ venv を確認する（activate し忘れていないか）</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">切り分けは順番を固定するのがコツです。順番は「名前 → 場所 → インタープリタ → venv」。特に ② の <code>__file__</code> は、覆い隠し事故を一発で見抜きます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄は、<code>__file__</code> の値から「本物かニセモノか」を判定する練習です。そのまま実行して、「判定: 自分のファイルが標準ライブラリを覆い隠しています」と出ることを確認しましょう。<code>found_path</code> を <code>"/usr/lib/python3.12/random.py"</code> に変えると、判定が「本物」に変わります。</p>
+      <p><strong>② 穴埋め：</strong>危険なファイル名チェッカーを作ります。「作ってはいけないリスト」<code>dangerous = ["random.py", "json.py", "csv.py", "math.py", "os.py", "sys.py", "test.py", "string.py", "datetime.py", "email.py", "collections.py", "typing.py"]</code> を用意し、<code>name = "random.py"</code> がそのリストに含まれているかを <code>in</code> で判定して、「random.py は危険：標準ライブラリと同じ名前です」と表示してみましょう。<code>name</code> を <code>"omikuji.py"</code> に変えると「OK です」になります。</p>
+      <p><strong>③ 自力：</strong>ファイル名候補 <code>["omikuji.py", "test.py", "scores.py", "json.py"]</code> を1つずつチェックし、危険なものには「名前を変えましょう」、安全なものには「OK」と表示するプログラムを書いてください。あわせて、対応表の辞書 <code>{"Pillow": "PIL", "PyYAML": "yaml", "beautifulsoup4": "bs4"}</code> から、<code>"Pillow"</code> の import 名を引いて表示してください。</p>
+      <p>※ 自分のパソコンでは、空フォルダにニセモノ <code>random.py</code> と <code>main.py</code> を作って <code>random.__file__</code> を確認し、<code>random.py</code> を削除すると本物に戻ることを確かめてみてください。循環 import の再現も同様です。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false"># __file__ で「どこのファイルを読んだか」を確認する練習（値のシミュレーション）
+# 探索は sys.path の「最初に見つかった場所」で止まる
+found_path = "/home/user/project/random.py"   # print(random.__file__) の結果だと思ってください
+
+print("読み込まれたファイル:", found_path)
+if "python3" in found_path:
+    print("判定: 本物の標準ライブラリです")
+else:
+    print("判定: 自分のファイルが標準ライブラリを覆い隠しています")</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>import random</code> の様子がおかしいとき、切り分けの第一歩は？</p>
+        <div class="opts">
+          <button data-opt="0">Python をインストールし直す</button><button data-opt="1">print(random.__file__) で、どこのファイルを読んだか確認する</button><button data-opt="2">random を再 import する</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>AttributeError: module 'random' has no attribute 'random'</code> の読み方は？</p>
+        <div class="opts">
+          <button data-opt="0">自分のフォルダに random.py がある（覆い隠し）の疑いが濃い</button><button data-opt="1">標準ライブラリのバグである</button><button data-opt="2">random.random() という関数は存在しない</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 循環 import の第一の直し方は？</p>
+        <div class="opts">
+          <button data-opt="0">import 文の順番を入れ替える</button><button data-opt="1">片方の import をコメントアウトする</button><button data-opt="2">共通部分を3つ目のモジュールに切り出す</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>pip install beautifulsoup4</code> したのに <code>import beautifulsoup4</code> が失敗します。なぜ？</p>
+        <div class="opts">
+          <button data-opt="0">インストールに失敗しているから</button><button data-opt="1">import 名は配布名と別で、この場合は from bs4 import BeautifulSoup と書くから</button><button data-opt="2">再起動が必要だから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>なぜ「読み込み途中」のモジュールが見えるのか：</strong>モジュールは、読み込みが始まった時点で <code>sys.modules</code> に登録されます。これは循環 import のときに無限ループにならないための仕組みですが、代償として「まだ中身が途中」のモジュールが相手から見えてしまいます。<code>partially initialized module</code>（部分的に初期化されたモジュール）という文面は、その状態を指す言葉です。</p>
+      <p><strong>関数内 import が応急処置になる理由：</strong>関数の中で import すれば、その import は「関数が呼ばれた時点」まで遅れます。その頃には両モジュールの読み込みが終わっているため、未完成の問題は起きません。ただし「なぜトップレベルで import できない設計なのか」という根本は残るため、第一の正解は3つ目のモジュールへの切り出しです。</p>
+      <p><strong>__init__.py と隠蔽防止：</strong>公式チュートリアルは、パッケージに <code>__init__.py</code> が必要な理由の1つとして、「<code>string</code> のようなよくある名前のディレクトリにより、モジュール検索パスの後の方で見つかる正しいモジュールが意図せず隠蔽されてしまうのを防ぐため」と説明しています。覆い隠しはファイルだけでなく、フォルダ名でも起こりうるのです。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/modules.html#the-module-search-path" target="_blank" rel="noopener">モジュールの検索パス（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/sys_path_init.html" target="_blank" rel="noopener">sys.path の初期化（Python公式ドキュメント）</a></p>
+      <p>PyPI: <a href="https://pypi.org/project/beautifulsoup4/" target="_blank" rel="noopener">beautifulsoup4（Quick start で import 名を確認）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>8-2 自作ファイル名の衝突・循環 import・pip名≠import名（読むだけ版）</h2>
+    <p>自分のフォルダに <code>random.py</code> のようなファイルがあると、探索がそこで終わり、標準ライブラリが二度と届かなくなります。これが「覆い隠し」事故です。予防はただ1つ、標準ライブラリと同じ名前のファイルを作らないことです。</p>
+    <p>「import したのに様子がおかしい」ときは、<code>print(モジュール.__file__)</code> で「どこのファイルを読んだか」を見るのが第一歩です。切り分けは「名前 → 場所 → インタープリタ → venv」の順に進めます。</p>
+    <p>モジュール同士が互いを import し合う循環 import の直し方は、共通部分を3つ目のモジュールに切り出すことです。また、<code>pip install</code> する名前と <code>import</code> する名前は別物で、一致するとは限りません。パソコンでは、事故の仕組みを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'import random',
+  tokens: ["import", " ", "random"],
+  steps: [
+    { hl: [0], focus: "import の実行", note: "import random と書くと、Pythonは random を探しに行きます。" },
+    { hl: [2], focus: "最初に探す場所", note: "sys.path の先頭は、スクリプトのある自分のフォルダです。標準ライブラリより先に、ここが探されます。" },
+    { hl: [0, 1, 2], focus: "自分の random.py があった", bubble: "読まれたのは自分のファイル", note: "自分のフォルダに random.py があると、探索はそこで終了します。" },
+    { hl: [2], focus: "本物に届かない", note: "標準ライブラリの random には二度と届きません。random.random() が無い、というエラーになります。" },
+    { hl: [0], focus: "循環 import", code: "a が b を、b が a を import", note: "モジュール同士が互いを import し合うと、片方が読み込み途中のまま使われてしまいます。" },
+    { hl: [0, 2], focus: "切り分けの型", note: "様子がおかしいときは print(モジュール.__file__) で、「どこのファイルを読んだか」を見るのが第一歩です。" }
+  ],
+  quiz: [
+    { answer: 1, why: "名前ではなく場所を確認します。print(random.__file__) で、読まれたファイルの場所を見れば、本物か自分のファイルかが一発で分かります。" },
+    { answer: 0, why: "ニセモノの random.py には random という関数が定義されていない、という意味です。「自分自身が無い」文面は覆い隠しのサインです。" },
+    { answer: 2, why: "共通部分を3つ目のモジュールに切り出せば、輪がほどけます。順番の入れ替えでは反対側が未完成になります。" },
+    { answer: 1, why: "pip の配布名と import 名は別の名前空間です。beautifulsoup4 の import 名は bs4 で、from bs4 import BeautifulSoup と書きます。" }
+  ],
+  answerCode: 'dangerous = ["random.py", "json.py", "csv.py", "math.py", "os.py", "sys.py", "test.py", "string.py", "datetime.py", "email.py", "collections.py", "typing.py"]\nmy_files = ["omikuji.py", "test.py", "scores.py", "json.py"]\npip_to_import = {"Pillow": "PIL", "PyYAML": "yaml", "beautifulsoup4": "bs4"}\nfor name in my_files:\n    if name in dangerous:\n        print(name, "→ 危険！ 名前を変えましょう")\n    else:\n        print(name, "→ OK")\nprint("Pillow の import 名:", pip_to_import["Pillow"])',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "前のレッスンの規則は、裏返すと、事故の規則でもあります。自分のフォルダに、標準ライブラリと同じ名前のファイルがあると、探索はそこで終わってしまい、本物には二度と届きません。これが、覆い隠し事故です。予防は、ただ一つ。標準ライブラリと同じ名前のファイルは、作らないことです。様子がおかしいときの、切り分けの第一歩は、決まっています。モジュールが、どこのファイルを読んだかを、目で確認することです。名前ではなく、場所を見るのが型です。もう一つの事故が、循環インポートです。二つのモジュールが互いを取り寄せ合うと、読み込み途中のものが使われて、エラーになります。直し方は、共通部分を三つ目のモジュールに切り出すことです。順番を入れ替えても、直りません。最後に、インストールする名前と、インポートする名前は、別物です。一致するとは限らないので、使う前に、対応を調べる習慣を付けましょう。左のステージで、事故の仕組みを見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

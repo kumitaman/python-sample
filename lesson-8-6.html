@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8-6 wordtools — 自作パッケージの小さなコマンド | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第8章 モジュール ／ 8-6 wordtools 実務ミニプロジェクト</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第8章の総仕上げです。8-4 の <code>__main__</code> と <code>-m</code> 実行、8-5 のパッケージ構造と相対 import を、1つの道具にまとめます。テキストファイルの行数・単語数・文字数を数えるコマンド <code>wordtools</code> です。集計の考え方は 7-4 の応用になります。</p>
+      <p><strong>仕様 — 3つのファイルで組み立てます。</strong>① 数える部品：<code>count.py</code> に <code>count_text()</code> と <code>summarize()</code>。import して単体でも使える「ライブラリの顔」です。② コマンドの入口：<code>__main__.py</code> が <code>sys.argv</code> からファイル名を受け取り、相対 import で部品を呼ぶ「スクリプトの顔」です。③ 印を付ける：<code>__init__.py</code> に docstring と <code>__version__</code> を置いて、パッケージとして印付けます。</p>
+      <pre style="background:#f4f7fb;border:1px solid #d5dee9;border-radius:8px;padding:10px 12px;overflow-x:auto"><code># wordtools/__init__.py
+"""テキストの行数・単語数・文字数を数える小さな道具箱。"""
+__version__ = "0.1.0"
+
+# wordtools/count.py
+def count_text(text):
+    """行数・単語数・文字数を数えて辞書で返す。単語は空白区切り。"""
+    lines = text.splitlines()
+    words = text.split()
+    return {"lines": len(lines), "words": len(words), "chars": len(text)}
+
+def summarize(path):
+    with open(path, encoding="utf-8") as f:
+        return count_text(f.read())
+
+# wordtools/__main__.py
+"""python -m wordtools ファイル名 で集計する。"""
+import sys
+from .count import summarize
+
+def main():
+    if len(sys.argv) &lt; 2:
+        print("使い方: python -m wordtools ファイル名")
+        return
+    result = summarize(sys.argv[1])
+    print(f"行数: {result['lines']}行")
+    print(f"単語数: {result['words']}語")
+    print(f"文字数: {result['chars']}文字")
+
+if __name__ == "__main__":
+    main()</code></pre>
+      <p>入力 <code>sample.txt</code>（3行：<code>Hello world</code>／<code>Python is fun</code>／<code>Modules and packages</code>、末尾の改行込み）での検証済み出力は「行数: 3行／単語数: 8語／文字数: 47文字」です。引数なしで実行すると「使い方: python -m wordtools ファイル名」が出ます。<code>count_text('a b\nc')</code> は <code>{'lines': 2, 'words': 3, 'chars': 5}</code>、<code>count_text('')</code> は全て 0 です（検証済み）。</p>
+      <p>完成の目印は2つです。<code>python -m wordtools sample.txt</code> で 3行・8語・47文字が出れば、相対 import と <code>-m</code> 実行がつながった証拠です。<code>count_text</code> を対話環境で単体でも使えれば、同じパッケージが「ライブラリの顔」と「コマンドの顔」の二役を持つことの実演になります。</p>
+      <p>なお、<code>python -m</code> 実行とファイル読み込みは実環境の話のため、このプロジェクトの組み立ては実環境（自分の PC の Python）で試してください。このページの練習では、数える部品 <code>count_text</code> を先に仕上げて検証します。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">python -m wordtools ファイル名</div><div class="arrow">↓</div>
+        <div class="node">__main__.py が sys.argv からファイル名を受け取る</div><div class="arrow">↓</div>
+        <div class="node">相対 import で summarize() を呼ぶ</div><div class="arrow">↓</div>
+        <div class="node">count_text() が行数・単語数・文字数を数える</div><div class="arrow">↓</div>
+        <div class="node">結果を表示する</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">入口（<code>__main__.py</code>）と部品（<code>count.py</code>）を分けるのが、このプロジェクトの骨格です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経（このページで実行できます）：</strong>下の欄の <code>count_text</code> を実行し、<code>{'lines': 2, 'words': 3, 'chars': 5}</code> が出ることを確認しましょう。</p>
+      <p><strong>② 確かめる：</strong>呼び出しを <code>count_text("")</code> に変えると全て 0 になること、<code>count_text("Hello world\nPython is fun\nModules and packages\n")</code> で <code>{'lines': 3, 'words': 8, 'chars': 47}</code> になることを確かめましょう。</p>
+      <p><strong>③ 実環境で組み立てる：</strong><code>wordtools/</code> フォルダに <code>__init__.py</code>・<code>count.py</code>・<code>__main__.py</code> の3ファイルを作り、<code>sample.txt</code> を用意して、親フォルダから <code>python -m wordtools sample.txt</code> を実行しましょう。「行数: 3行／単語数: 8語／文字数: 47文字」が出れば完成です。引数なしで実行すると「使い方」が出ることも確認してください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def count_text(text):
+    lines = text.splitlines()
+    words = text.split()
+    return {"lines": len(lines), "words": len(words), "chars": len(text)}
+
+print(count_text("a b\nc"))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+      <p><strong>発展課題：</strong>（ア）7-4 の <code>Counter</code> で単語を数え、<code>most_common(3)</code> を表示する。（イ）集計結果を 7-1 の書き込みで <code>summary.txt</code> に保存する。（ウ）<code>wordtools/greet.py</code> を追加し、引数がないときの使い方表示に挨拶を添える。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>python -m wordtools</code> の入口になるファイルは？</p>
+        <div class="opts">
+          <button data-opt="0">__main__.py</button><button data-opt="1">count.py</button><button data-opt="2">__init__.py</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>__main__.py</code> がコマンドのファイル名を受け取る仕組みは？</p>
+        <div class="opts">
+          <button data-opt="0">sys.argv</button><button data-opt="1">input()</button><button data-opt="2">__all__</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>count_text("a b\nc")</code> の単語数（words）は？</p>
+        <div class="opts">
+          <button data-opt="0">2</button><button data-opt="1">3</button><button data-opt="2">5</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>from .count import summarize</code> の <code>.</code> の意味は？</p>
+        <div class="opts">
+          <button data-opt="0">親フォルダ</button><button data-opt="1">このパッケージの中</button><button data-opt="2">実行中のフォルダ</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>2つの顔の二役。</strong>wordtools は、<code>count_text</code> を import して使う「ライブラリの顔」と、<code>python -m wordtools</code> で動く「コマンドの顔」を持ちます。部品（<code>count.py</code>）と入口（<code>__main__.py</code>）を分けたからこそ、部品だけを単体でテストしたり、別のプログラムから再利用したりできます。</p>
+      <p><strong>sys.argv のおさらい。</strong><code>sys.argv[0]</code> はモジュール名やスクリプト名、<code>sys.argv[1]</code> 以降が実際の引数です。wordtools では <code>len(sys.argv) &lt; 2</code> のチェックで「引数が無いときは使い方を出す」分岐を作っています。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/sys.html#sys.argv" target="_blank" rel="noopener">sys.argv（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/collections.html" target="_blank" rel="noopener">collections（Python公式ドキュメント）</a> — 発展課題の Counter はこちらです。</p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>8-6 wordtools — 自作パッケージの小さなコマンド（読むだけ版）</h2>
+    <p>第8章の総仕上げとして、テキストファイルの行数・単語数・文字数を数えるコマンド <code>wordtools</code> を、自作パッケージとして組み立てます。</p>
+    <p>数える部品は <code>count.py</code>、コマンドの入口は <code>__main__.py</code>、パッケージの印は <code>__init__.py</code> です。入口と部品を分けることで、部品だけを単体で使うこともできます。</p>
+    <p>サンプルの文章では、行数3・単語数8・文字数47 になることが確認済みです。パソコンでは、数える部品の動きを練習で確かめられます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'words = text.split()',
+  tokens: ["words", " = ", "text", ".", "split", "(", ")"],
+  steps: [
+    { hl: [2], focus: "テキストを受け取る", note: "count_text は、数えたいテキストを丸ごと受け取ります。" },
+    { hl: [2, 3, 4, 5, 6], focus: "単語に分ける", note: "split() は空白や改行で区切って、単語のリストにします。「a b」と改行と「c」なら、単語は3つです。", bubble: "3語" },
+    { hl: [0], focus: "数えた結果をためる", note: "行数は splitlines()、文字数は len(text) で数えます。単語数は、このリストの長さです。" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "辞書で返す", note: "3つの数を辞書にまとめて返します。count_text('a b\\nc') の結果は {'lines': 2, 'words': 3, 'chars': 5} です（検証済み）。", bubble: "{'lines': 2, 'words': 3, 'chars': 5}" }
+  ],
+  quiz: [
+    { answer: 0, why: "パッケージの中の __main__.py が、python -m パッケージ名 の入口になります。" },
+    { answer: 0, why: "コマンドラインの引数は sys.argv（文字列のリスト）で受け取ります。sys.argv[1] がファイル名です。" },
+    { answer: 1, why: "「a b」と改行と「c」で、単語は a・b・c の3つです。5 は文字数（chars）です。" },
+    { answer: 1, why: "相対 import の . は「このパッケージの中」を指します。from .count import summarize は、同じパッケージの count.py から取り込む書き方です。" }
+  ],
+  answerCode: 'def count_text(text):\n    lines = text.splitlines()\n    words = text.split()\n    return {"lines": len(lines), "words": len(words), "chars": len(text)}\n\nprint(count_text("a b\\nc"))\nprint(count_text(""))\nprint(count_text("Hello world\\nPython is fun\\nModules and packages\\n"))',
+  /* 読み上げ専用テキスト（表示用とは別。記号・数字を言葉に展開し、助詞の前に読点を入れる） */
+  speechText: "このプロジェクトでは、テキストファイルの、行数と、単語数と、文字数を数える、小さなコマンドを作ります。数える部品と、コマンドの入口を、別のファイルに分けるのが、骨格です。部品は、インポートして単体でも使える、ライブラリの顔を持ちます。入口は、ファイル名を受け取って部品を呼ぶ、スクリプトの顔を持ちます。サンプルの文章では、行数が三、単語数が八、文字数が四十七に、なることが確認済みです。引数がないときは、使い方を表示します。左のステージで、数える仕組みを見てから、練習に進んでください。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

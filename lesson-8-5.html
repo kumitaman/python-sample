@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8-5 パッケージ入門 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第8章 モジュール ／ 8-5 パッケージ入門</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>モジュールが増えてきたら、フォルダで束ねます。それが<strong>パッケージ</strong>です。中心は4点です。① <code>__init__.py</code> のあるフォルダがパッケージになる、② <code>import mytools.calc</code> と <code>from mytools import calc</code> の2つの読み方、③ パッケージの中での相対 import（<code>from .calc import add</code>）、④ <code>__all__</code> の役割、です。</p>
+      <p>まずは完成形です（<code>mytools</code> パッケージ）。</p>
+      <pre style="background:#f4f7fb;border:1px solid #d5dee9;border-radius:8px;padding:10px 12px;overflow-x:auto"><code># フォルダ構成
+# mytools/
+#   __init__.py   （空でもよい）
+#   calc.py
+
+# mytools/calc.py
+def add(a, b):
+    return a + b
+
+def sub(a, b):
+    return a - b
+
+# 使い方1：import でフルパス
+import mytools.calc
+print(mytools.calc.add(2, 3))   # 5
+
+# 使い方2：from でサブモジュールを取り出す
+from mytools import calc
+print(calc.sub(10, 4))          # 6
+
+# 使い方3：関数まで取り出す
+from mytools.calc import add
+print(add(1, 2))                # 3</code></pre>
+      <p><code>import mytools</code> だけでは <code>calc</code> は使えません。<code>AttributeError: module 'mytools' has no attribute 'calc'</code> になります。サブモジュールは明示的に import するのが原則です。また <code>import mytools.calc</code> の直後に <code>add(1, 2)</code> と書いても <code>NameError</code> です。名前空間に入るのは <code>mytools</code> という名前だけだからです（8-1 の回収）。</p>
+      <p><strong>部品の読み方。</strong><code>__init__.py</code> はフォルダをパッケージとして印付けるファイルで、中身は空でよいものです。<code>from .calc import add</code> の <code>.</code> は「このパッケージの中」を指し、パッケージ内部のモジュール同士で使います。<code>__all__ = ["calc"]</code> は <code>from mytools import *</code> で取り出す対象のリストで、<code>__init__.py</code> に書きます（<code>__all__</code> が無いと <code>import *</code> でサブモジュールは入りません。そもそも <code>import *</code> 自体、実務では避けるのが無難です）。<code>__main__.py</code> は <code>python -m mytools</code> の入口です（8-4）。</p>
+      <p>⚠ 先回り1（中心）：パッケージ内のファイルは直接実行しません。<code>python mytools/calc.py</code> のようにファイルパスで実行すると、そのファイルのあるフォルダが <code>sys.path</code> の先頭に入り、親パッケージが見えなくなります。相対 import は <code>ImportError</code>、親経由の import は <code>ModuleNotFoundError: No module named 'mytools'</code> になります。パッケージの実行は、親フォルダに居て <code>python -m mytools.calc</code> の形が正解です。</p>
+      <p>⚠ 先回り2：循環 import はパッケージでも起きます。2つのモジュールが互いを import し合うと <code>AttributeError: partially initialized module ... (most likely due to a circular import)</code> になります（8-2 の回収）。直し方は「共通部分を3つ目のモジュールに切り出す」ことです。関数の中での import は応急処置に留めます。</p>
+      <p>⚠ 先回り3：<code>__init__.py</code> が無いフォルダも、名前空間パッケージとして import できる場合があります。ただし意図せず同名フォルダを拾う事故のもとにもなります。自分のパッケージには <code>__init__.py</code> を置くのが型です。</p>
+      <p>なお、パッケージの import 自体は実環境の Python で動く仕組みですが、このページの練習環境は仮想ファイルを事前に登録できないため、このレッスンの練習は実環境（自分の PC の Python）で試します。練習パネルでは、まず考え方を追う練習をし、各コードには検証済みの期待出力を付けています。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">フォルダに __init__.py を置く</div><div class="arrow">↓</div>
+        <div class="node">フォルダがパッケージになる</div><div class="arrow">↓</div>
+        <div class="node">中の .py はサブモジュールになる</div><div class="arrow">↓</div>
+        <div class="node">import で読み込む（フルパス／from で取り出す）</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">パッケージは「フォルダ＝名前空間」です。フォルダの道が、そのまま名前の道（<code>mytools.calc</code>）になります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>考え方を追う練習（このページで実行できます）：</strong>下の欄では、<code>calc.py</code> の中身を1ファイルにまとめてあります。本来は <code>import mytools.calc</code> と書き、<code>mytools.calc.add(2, 3)</code> のようにフルパスで呼びます。実行して 5 と 6 が出ることを確認し、「フォルダの道＝名前の道」の対応を追ってください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false"># calc.py の中身（この欄では1ファイルにまとめています）
+def add(a, b):
+    return a + b
+
+def sub(a, b):
+    return a - b
+
+# 本来の書き方: import mytools.calc として
+# mytools.calc.add(2, 3) のようにフルパスで呼びます
+print(add(2, 3))    # 5
+print(sub(10, 4))   # 6</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+      <p><strong>実環境で試す課題：</strong></p>
+      <p><strong>① 写経：</strong><code>mytools/__init__.py</code>（空）と <code>mytools/calc.py</code>（解説の完成形の内容）を作り、<code>import mytools.calc</code> で <code>mytools.calc.add(2, 3)</code> → 5、<code>from mytools import calc</code> で <code>calc.sub(10, 4)</code> → 6 を確認しましょう。<code>import mytools</code> だけでは <code>calc</code> が使えず <code>AttributeError</code> になることも確かめてください。</p>
+      <p><strong>② 穴埋め：</strong><code>mytools/__main__.py</code> に <code>from ___ import add</code> と書き、<code>if __name__ == "__main__":</code> の中で <code>print("5 + 6 =", add(5, 6))</code> する入口を作りましょう。空欄は <code>.calc</code> です。実行は親フォルダで <code>python -m mytools</code> とします（ファイルを直接実行すると相対 import は失敗します）。</p>
+      <p><strong>③ 自力：</strong><code>mytools/greet.py</code> に <code>hello(name)</code> を作り、<code>__main__.py</code> から相対 import で呼んで「こんにちは、クミさん」と表示してください。さらに <code>__init__.py</code> に <code>__all__ = ["calc", "greet"]</code> を書いて、<code>from mytools import *</code> で両方が入ることも確かめましょう（<code>__all__</code> を消すと入らなくなるのが、役割の実演です）。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. フォルダをパッケージにする印は？</p>
+        <div class="opts">
+          <button data-opt="0">__init__.py を置く</button><button data-opt="1">フォルダ名を大文字にする</button><button data-opt="2">package.txt を置く</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>import mytools</code> の直後に <code>mytools.calc</code> と書くと？</p>
+        <div class="opts">
+          <button data-opt="0">自動で読み込まれる</button><button data-opt="1">AttributeError（サブモジュールは明示的に import する）</button><button data-opt="2">None になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. パッケージ内での相対 import の書き方は？</p>
+        <div class="opts">
+          <button data-opt="0">from .calc import add（. が「このパッケージの中」）</button><button data-opt="1">from ../calc import add</button><button data-opt="2">import ./calc</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. パッケージ内のモジュールの正しい実行方法は？</p>
+        <div class="opts">
+          <button data-opt="0">python mytools/calc.py（ファイルパスで直接）</button><button data-opt="1">親フォルダから python -m mytools.calc</button><button data-opt="2">python calc.py（フォルダに入ってから）</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>importlib：</strong>import をプログラムから操作する道具です。<code>importlib.import_module("mytools.calc")</code> で文字列から import でき、<code>importlib.reload(mod)</code> で読み直しもできます。プラグインのような動的な読み込みで使います（このページの練習環境では未実装のため実環境専用です）。</p>
+      <p><strong>名前空間パッケージ：</strong><code>__init__.py</code> の無いフォルダ同士を、複数の場所から1つのパッケージとして合体させる仕組みです。大規模なライブラリの分割配布で使われます。意図せず同名フォルダを拾うこともあるので、「印なしでも動くことがある」とだけ覚えてください。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/modules.html#packages" target="_blank" rel="noopener">パッケージ（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/import.html" target="_blank" rel="noopener">import システム（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>8-5 パッケージ入門（読むだけ版）</h2>
+    <p>モジュールが増えてきたら、フォルダで束ねます。それがパッケージです。フォルダに <code>__init__.py</code> を置くとパッケージになり、中のファイルはサブモジュールになります。</p>
+    <p>読み方は2つです。<code>import mytools.calc</code> ならフルパスで使い、<code>from mytools import calc</code> なら短く書けます。パッケージの中では、相対 import も使えます。</p>
+    <p>パッケージ内のファイルは直接実行せず、親フォルダから <code>python -m</code> の形で実行するのが型です。パソコンでは、考え方を追う練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'from mytools import calc',
+  tokens: ["from ", "mytools", " import ", "calc"],
+  steps: [
+    { hl: [0, 1, 2, 3], focus: "mytools フォルダ", note: "mytools フォルダです。__init__.py が「パッケージ」の印、calc.py がサブモジュールです。" },
+    { hl: [1, 3], focus: "名前空間に写る", note: "import mytools.calc と書くと、フォルダからファイルへの道が、名前空間に写ります。" },
+    { hl: [3], focus: "フルパスで使う", note: "import の形では mytools.calc.add(2, 3) とフルパスで書きます。結果は 5 です。", bubble: "5" },
+    { hl: [0, 1, 2, 3], focus: "from で取り出す", note: "from mytools import calc なら calc.add(...) と短く書けます。パッケージの中では相対 import（from .calc import ...）も使えます。" }
+  ],
+  quiz: [
+    { answer: 0, why: "__init__.py を置いたフォルダがパッケージになります。中身は空でもよいものです。" },
+    { answer: 1, why: "import mytools だけではサブモジュールは入らず、AttributeError になります。import mytools.calc か from mytools import calc を使います。" },
+    { answer: 0, why: "相対 import は from .calc import add と書きます。先頭の . が「このパッケージの中」を指します。" },
+    { answer: 1, why: "パッケージ内のファイルは直接実行せず、親フォルダから python -m mytools.calc の形で実行します。" }
+  ],
+  answerCode: 'def add(a, b):\n    return a + b\n\ndef sub(a, b):\n    return a - b\n\nprint(add(2, 3))\nprint(sub(10, 4))',
+  /* 読み上げ専用テキスト（表示用とは別。記号・数字を言葉に展開し、助詞の前に読点を入れる） */
+  speechText: "モジュールが増えてきたら、フォルダで束ねます。それが、パッケージです。フォルダに、印になるファイルを置くと、そのフォルダは、パッケージになります。中のファイルは、サブモジュールと呼ばれます。読み方は、ふたつあります。ひとつは、フォルダからファイルまでの道を、そのまま名前として書く方法です。もうひとつは、サブモジュールを、取り出して短く書く方法です。パッケージの中では、相対インポートという書き方も使えます。パッケージ内のファイルは、直接実行してはいけません。親フォルダから、モジュールとして実行するのが、正しい形です。左のステージで、フォルダと名前の対応を見てから、練習に進んでください。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

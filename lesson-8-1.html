@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8-1 モジュールと import の仕組み — 「おまじない1行」の正体 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第8章 モジュール ／ 8-1 モジュールと import の仕組み — 「おまじない1行」の正体</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>これまで <code>import csv</code> や <code>import random</code> を「おまじない1行」として使ってきました。その正体を明かします。<strong>モジュールとは「Python の定義や文が入った .py ファイル」</strong>のことです。<code>fibo.py</code> というファイルを作れば、それが <code>fibo</code> モジュールになります。そして <code>import</code> は「そのファイルの名前空間を取り寄せる」仕組みです。</p>
+      <p><code>import fibo</code> で<strong>名前空間に入るのは <code>fibo</code> という名前だけ</strong>です。中の関数には <code>fibo.fib(100)</code> のようにモジュール名を付けてアクセスします。だから <code>fib(100)</code> と直接書くと <code>NameError</code> になります。<code>from fibo import fib</code> と書けば <code>fib</code> が直接入って <code>fib(100)</code> と書けますが、自分の変数と衝突しうるので、迷ったら <code>import モジュール名</code> の形が標準の型です。別名を付ける <code>import fibo as fb</code> もあります（長い名前を短くする常套手段）。<code>from fibo import *</code> は、知らない名前が入り込んで定義済みの名前を上書きする事故のもとなので、<strong>使わないのが正解</strong>です。</p>
+      <p><code>import</code> の探索順も決まっています。まず組み込みモジュールかどうかを確認し、次に <code>sys.path</code> というフォルダのリストを<strong>先頭から順に</strong>探して、最初に見つかった場所で止まります。<code>sys.path</code> の先頭は「スクリプトのあるディレクトリ」、その後に <code>PYTHONPATH</code>、標準ライブラリ、<code>site-packages</code> と続きます。どこにも無ければ <code>ModuleNotFoundError</code> です。また、モジュールは1セッションで1回だけ実行され、読み込み済みは <code>sys.modules</code> に記録されます。再 import しても再実行はされません。</p>
+      <p>ファイルが直接実行されたとき、そのモジュールの <code>__name__</code> は <code>"__main__"</code> になります。テスト用の実行コードは <code>if __name__ == "__main__":</code> の中に書くのが決まりです。こうしておけば、import されたときには実行されません。知らないモジュールに出会ったら、<code>dir(fibo)</code> で中身の名前一覧を眺めるのが歩き方の第一歩です。</p>
+      <p>⚠ 先回り：① <code>fib(100)</code> の <code>NameError</code> は「取り込み方の違い」です。まず取り込み方を疑ってください。② モジュールを直しても、実行中のセッションでは古いままです。直したらインタープリタを再起動するのが基本です。③ <code>ModuleNotFoundError</code> は「組み込みにも <code>sys.path</code> のどこにも無かった」という結果報告です。</p>
+      <p>※ このサイト内の練習環境では、複数ファイルの import は動かない可能性があります。そのため練習は「1ファイルにまとめた形」で体験し、本物の2ファイル import は自分のパソコンの環境で試してください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">import が実行される</div><div class="arrow">↓</div>
+        <div class="node">組み込みモジュールか？（Yes ならそのまま使う）</div><div class="arrow">↓</div>
+        <div class="node">sys.path の先頭のフォルダで探す</div><div class="arrow">↓</div>
+        <div class="node">見つからなければ次のフォルダへ（順に繰り返す）</div><div class="arrow">↓</div>
+        <div class="node">見つかれば読み込んで sys.modules に記録</div><div class="arrow">↓</div>
+        <div class="node">全部探して無ければ ModuleNotFoundError</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">ポイントは2つ。組み込みモジュールは <code>sys.path</code> を見る前に見つかること、そして <code>sys.path</code> は先頭から順に探し、最初に見つかった場所で止まることです。この「先に見つかった方が勝つ」が、次のレッスンの事故の種になります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄は、公式チュートリアルの <code>fibo.py</code> の中身を1ファイルに写したものです。そのまま実行して、「0 1 1 2 3 5 8 13 21 34 55 89 144 233 377 610 987」と「[0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89]」が出ることを確認しましょう。</p>
+      <p><strong>② 穴埋め：</strong><code>sys.path</code> の探索の再現に挑戦です。フォルダの中身を辞書 <code>folders = {"script_dir": ["main.py", "fibo.py"], "stdlib": ["random.py", "json.py", "csv.py"], "site-packages": ["requests.py"]}</code> で表し、<code>sys_path = ["script_dir", "stdlib", "site-packages"]</code> を先頭から順に見て、<code>"json.py"</code> が最初に見つかった場所を表示するプログラムを書いてみましょう（<code>for place in sys_path:</code> の中で <code>folders[place]</code> を調べ、見つけたら <code>break</code> します）。「stdlib で見つかりました」と出れば成功です。</p>
+      <p><strong>③ 自力：</strong>偶数かどうかを判定する関数 <code>is_even(n)</code> と、リストの中の偶数の個数を数える関数 <code>count_even(nums)</code> を定義し、テスト用の呼び出しは <code>if __name__ == "__main__":</code> の中だけに書いてください。<code>count_even([1, 2, 3, 4, 5, 6])</code> が <code>3</code> になり、<code>print(__name__)</code> で <code>__main__</code> が出れば成功です。</p>
+      <p>※ 自分のパソコンでは、①の関数部分を <code>fibo.py</code> として保存し、別のファイルから <code>import fibo</code> して <code>fibo.fib(1000)</code> / <code>fibo.__name__</code> / <code>dir(fibo)</code> を試してみてください。それが本物の2ファイル import の体験です。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false"># fibo.py の中身を、この1ファイルに写したもの（サイト内練習用）
+def fib(n):
+    a, b = 0, 1
+    while a &lt; n:
+        print(a, end=" ")
+        a, b = b, a + b
+    print()
+
+def fib2(n):
+    result = []
+    a, b = 0, 1
+    while a &lt; n:
+        result.append(a)
+        a, b = b, a + b
+    return result
+
+fib(1000)
+print(fib2(100))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>import fibo</code> のあとに <code>fib(100)</code> と書くとどうなりますか？</p>
+        <div class="opts">
+          <button data-opt="0">fibo.fib(100) と同じ結果になる</button><button data-opt="1">NameError。名前空間に入るのは fibo だけなので、fibo.fib(100) と書く</button><button data-opt="2">ModuleNotFoundError になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. モジュールのトップレベルの文が実行される回数は？</p>
+        <div class="opts">
+          <button data-opt="0">import を書いた回数だけ実行される</button><button data-opt="1">ファイルを開くたびに実行される</button><button data-opt="2">1セッションで1回だけ。読み込み済みは sys.modules に記録され、再 import しても再実行されない</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>sys.path</code> の探索で、最初に探される場所は？</p>
+        <div class="opts">
+          <button data-opt="0">スクリプトのあるディレクトリ（対話型・-c ではカレントディレクトリ）</button><button data-opt="1">site-packages</button><button data-opt="2">標準ライブラリ</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>from fibo import *</code> を使わないのが正解とされる理由は？</p>
+        <div class="opts">
+          <button data-opt="0">実行速度が遅くなるから</button><button data-opt="1">知らない名前が入り込み、定義済みの名前を上書きしてしまう可能性があるから</button><button data-opt="2">Python 3 では文法エラーになるから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>lazy import（遅延 import）：</strong>Python 3.14 で導入された新しい書き方で、<code>lazy import fibo</code> のように書くと、実際に使われるまで読み込みを遅らせて起動を速くできます。対象は Python 3.15 なので文法としては使えますが、3.12 以前の環境では <code>SyntaxError</code> になります。実環境のバージョンが混在するうちは、必須の書き方としては使わないでください。</p>
+      <p><strong>__all__：</strong><code>from モジュール import *</code> で取り込まれる名前は、モジュール側の <code>__all__ = ['good']</code> というリストで制御できます。とはいえ結論は同じで、<code>import *</code> 自体を使わないのが正解です。</p>
+      <p><strong>__pycache__：</strong>import すると、コンパイル済みモジュールが <code>__pycache__/fibo.cpython-315.pyc</code> のような名前で自動的にキャッシュされます。ソースの変更日時と比べて自動で再コンパイルされるので、通常は意識不要です。</p>
+      <p><strong>reload：</strong>モジュールを直したのに再 import しても変わらないのは、<code>sys.modules</code> の記録が返されるためです。応用として <code>importlib.reload(モジュール)</code> で強制的に読み直せますが、基本はインタープリタの再起動です。</p>
+      <p><strong>パッケージ：</strong>モジュールをフォルダでまとめて <code>sound.effects.echo</code> のようにドットで構造化する仕組みです。フォルダをパッケージとして扱わせるには原則として <code>__init__.py</code> が必要です（この章の後半で扱います）。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/modules.html" target="_blank" rel="noopener">モジュール（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/sys.html#sys.path" target="_blank" rel="noopener">sys.path（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/sys_path_init.html" target="_blank" rel="noopener">sys.path の初期化（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>8-1 モジュールと import の仕組み — 「おまじない1行」の正体（読むだけ版）</h2>
+    <p>モジュールとは「Python の定義や文が入った .py ファイル」のことです。<code>import</code> は、そのファイルの名前空間を取り寄せる仕組みです。</p>
+    <p><code>import fibo</code> で名前空間に入るのは <code>fibo</code> という名前だけなので、中の関数は <code>fibo.fib(100)</code> のようにモジュール名を付けて使います。探索は、組み込みモジュールの確認のあと、<code>sys.path</code> のフォルダを先頭から順に行われ、最初に見つかった場所で止まります。</p>
+    <p>テスト用の実行コードは <code>if __name__ == "__main__":</code> の中に書くのが決まりです。パソコンでは、探索の動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'import fibo',
+  tokens: ["import", " ", "fibo"],
+  steps: [
+    { hl: [0], focus: "おまじないの正体", note: "import fibo の1行は、「fibo というモジュールを取り寄せて」という命令です。" },
+    { hl: [2], focus: "モジュール＝ファイル", note: "fibo は fibo.py というファイルのこと。モジュールとは、定義や文が入った .py ファイルです。" },
+    { hl: [0, 2], focus: "まず組み込みを探す", note: "Pythonはまず、組み込みモジュールかどうかを確認します。fibo は組み込みではないので、次へ進みます。" },
+    { hl: [0, 2], focus: "sys.path を順に探す", note: "次に sys.path のフォルダを先頭から順に探し、最初に見つかった場所で止まります。" },
+    { hl: [0, 1, 2], focus: "名前空間に入るのは fibo だけ", bubble: "fibo.fib(100) が使える", note: "読み込まれると、fibo.fib(100) のようにモジュール名を付けて、中の関数を使えます。" },
+    { hl: [0], focus: "見つからなければ", note: "どこにも無ければ ModuleNotFoundError。これは「探し尽くした」という結果報告です。" }
+  ],
+  quiz: [
+    { answer: 1, why: "import fibo で名前空間に入るのは fibo だけです。中の関数には fibo.fib(100) のようにモジュール名を付けてアクセスします。" },
+    { answer: 2, why: "モジュールは1セッションで1回だけ実行され、読み込み済みは sys.modules に記録されます。再 import しても再実行されません。" },
+    { answer: 0, why: "sys.path の先頭はスクリプトのあるディレクトリです（対話型や -c ではカレントディレクトリ）。標準ライブラリより前に探されます。" },
+    { answer: 1, why: "import * は知らない名前を取り込み、定義済みの名前を上書きしてしまう事故のもとになります。公式も使わないよう明記しています。" }
+  ],
+  answerCode: 'def is_even(n):\n    return n % 2 == 0\n\ndef count_even(nums):\n    c = 0\n    for n in nums:\n        if is_even(n):\n            c += 1\n    return c\n\nif __name__ == "__main__":\n    print(count_even([1, 2, 3, 4, 5, 6]))\n    print(__name__)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "これまで、おまじないとして使ってきたインポートの、正体を明かします。モジュールとは、パイソンの定義や文が入った、ファイルのことです。ファイルを作れば、それがモジュールになります。インポートは、そのファイルの名前空間を取り寄せる仕組みです。インポートで名前空間に入るのは、モジュールの名前だけです。中の関数を使うときは、モジュール名を付けて呼びます。直接、関数名だけを書くと、エラーになります。探索の順番も、決まっています。まず、組み込みモジュールかどうかを確認し、次に、探索リストを先頭から順に探して、最初に見つかった場所で止まります。どこにも無ければ、見つからなかったというエラーになります。また、モジュールが実行されるのは、一つのセッションで一回だけです。テスト用の実行コードは、決まった型の中に書きます。そうしておけば、取り寄せられたときには、実行されません。左のステージで、探索の動きを見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

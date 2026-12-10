@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8-3 よく使う標準ライブラリ・ツアー — 「やりたいこと」から探す | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第8章 モジュール ／ 8-3 よく使う標準ライブラリ・ツアー — 「やりたいこと」から探す</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p><code>csv</code> / <code>json</code> / <code>os</code> / <code>pathlib</code> / <code>random</code>——これらは全部、<strong>標準ライブラリ</strong>という同じ道具箱の仲間です。標準ライブラリは Python に最初から付いてくる道具箱で、<strong>pip install は不要、<code>import</code> するだけで使えます</strong>。標準ライブラリに無いものが欲しくなったとき初めて、<code>pip install</code> の出番です。このレッスンでは、モジュール名を暗記するのではなく、「やりたいことから探す（逆引き）」習慣を身につけます。</p>
+      <p>逆引きの入口はこうです。計算・丸め・平方根は <code>math</code>（<code>math.sqrt(16)</code> は <code>4.0</code>、<code>math.floor(3.7)</code> は <code>3</code>、<code>math.gcd(12, 18)</code> は <code>6</code>）。乱数・くじ引きは <code>random</code>（<code>choice</code> で1つ選ぶ、<code>randint</code> で範囲内の整数）。日付・時刻の計算は <code>datetime</code>。平均・中央値・ばらつきは <code>statistics</code>。数える作業は <code>collections</code> の <code>Counter</code> です。分からなければ、公式のライブラリリファレンスの目次を「やりたいこと」で眺めるのが歩き方です。</p>
+      <p><code>datetime</code> には名前の2重構造があります。<code>datetime</code> モジュールの中に <code>datetime</code> クラスがあるのです。<code>import datetime as dt</code> と別名を付ける公式の書き方なら、<code>dt.date</code>（日付）／ <code>dt.datetime</code>（日付＋時刻）／ <code>dt.timedelta</code>（期間）と区別して書けます。日付同士の引き算は期間（<code>timedelta</code>）を返し、期間を足せば日付が進みます。<code>strftime</code> は日付を文字列に整形する道具です。</p>
+      <p><code>statistics.mean</code> は、以前自分で書いた「合計 ÷ 個数」を1行にしてくれる道具です。<code>Counter</code> は「数える」専用の辞書で、<code>Counter("banana")</code> は <code>Counter({'a': 3, 'n': 2, 'b': 1})</code> になり、<code>most_common()</code> で多い順に取り出せます。<code>defaultdict(int)</code> は、無いキーにアクセスしても <code>KeyError</code> にならず <code>0</code> が返る辞書です。ファイル名をパターンで集める <code>glob</code>、文字列のパターン検索の <code>re</code>（正規表現）は、名前と入口だけ覚えておけば十分です（<code>re</code> は「文字列メソッドで足りなければ使う道具」として紹介のみ）。</p>
+      <p>⚠ 先回り：① <code>import collections</code> だけでは <code>Counter</code> は使えません。<code>NameError</code> になります。<code>from collections import Counter</code> とするか、<code>collections.Counter</code> と書いてください。② <code>datetime</code> の2重構造で迷子になったら、<code>import datetime as dt</code> の形に統一を。③ <code>random</code> の写経結果が合わないときは、まず <code>seed</code> の有無を疑ってください。乱数は毎回変わるのが正常で、教材と比べたいときは <code>seed(0)</code> で並びを固定します（このサイト内の疑似環境では、乱数の並び自体が実環境と異なる場合があります）。</p>
+      <p>※ 練習は、このサイト内の環境で動くものに絞っています。環境によっては一部のモジュールが動かない場合があります。その場合は無理に追わず、自分のパソコンの環境で試してください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">やりたいことを言葉にする（計算？ 数える？ 日付？）</div><div class="arrow">↓</div>
+        <div class="node">逆引きでモジュールを選ぶ（math / random / datetime / statistics / collections）</div><div class="arrow">↓</div>
+        <div class="node">import する（pip install は不要）</div><div class="arrow">↓</div>
+        <div class="node">モジュール名を付けて使う（math.sqrt(16) など）</div><div class="arrow">↓</div>
+        <div class="node">分からなければ公式リファレンスの目次を「やりたいこと」で眺める</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">標準ライブラリは「やりたいこと → モジュール」の逆引きで探す道具箱です。名前を暗記するのではなく、引き方を覚えるのがこのレッスンの目的です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄は <code>math</code> ツアーです。そのまま実行して、コメントの値がそのまま7行出ることを確認しましょう（円周率・平方根・切り捨て・切り上げ・最大公約数・階乗・対数）。</p>
+      <p><strong>② 穴埋め：</strong><code>datetime</code> で日付の差と1週間後を求めます。<code>import datetime as dt</code> のあと、<code>d1 = dt.date(2026, 1, 1)</code> と <code>d2 = dt.date(2026, 12, 9)</code> の差 <code>diff = d2 - d1</code> から日数を取り出す属性（<code>diff.</code> の後ろ）と、<code>d2 + dt.timedelta(days= )</code> の日数を埋めて、「342」「2026-12-16」と表示してみましょう。<code>d2.strftime("%A")</code> は曜日名で、この環境では英語の <code>Wednesday</code> になります（ロケール依存）。</p>
+      <p><strong>③ 自力：</strong><code>from collections import Counter</code> で取り込み、<code>Counter("banana")</code> の結果と <code>most_common(2)</code> を表示してください。あわせて <code>import statistics</code> して、<code>data = [2.75, 1.75, 1.25, 0.25, 0.5, 1.25, 3.5]</code> の平均（<code>mean</code>）と中央値（<code>median</code>）を表示してください。平均が <code>1.6071428571428572</code>、中央値が <code>1.25</code> になれば成功です。</p>
+      <p>※ 自分のパソコンでは、<code>random.seed(0)</code> の再現確認、<code>glob.glob('*.py')</code> で自分のフォルダの .py 一覧を見る体験、<code>dt.date.today()</code> で今日の日付と曜日を表示する体験も試してみてください。サイト内の疑似環境では、乱数の並びやファイル一覧が実環境と異なります。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">import math
+
+print(math.pi)             # 3.141592653589793 のはず
+print(math.sqrt(16))       # 4.0 のはず
+print(math.floor(3.7))     # 3 のはず
+print(math.ceil(3.2))      # 4 のはず
+print(math.gcd(12, 18))    # 6 のはず
+print(math.factorial(5))   # 120 のはず
+print(math.log(1024, 2))   # 10.0 のはず</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 平均と中央値を出す標準モジュールは？</p>
+        <div class="opts">
+          <button data-opt="0">math</button><button data-opt="1">statistics</button><button data-opt="2">collections</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>import collections</code> だけを書いて <code>Counter("banana")</code> と書くとどうなりますか？</p>
+        <div class="opts">
+          <button data-opt="0">NameError。from collections import Counter とするか collections.Counter と書く</button><button data-opt="1">自動で取り込まれて動く</button><button data-opt="2">ModuleNotFoundError になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>random.choice(...)</code> の結果が実行のたびに違うのはなぜ？</p>
+        <div class="opts">
+          <button data-opt="0">プログラムのバグ</button><button data-opt="1">写し間違いをしているから</button><button data-opt="2">乱数は毎回変わるのが正常。結果を固定したいときは seed() で並びを決める</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 標準ライブラリのモジュールを使うのに必要なことは？</p>
+        <div class="opts">
+          <button data-opt="0">pip install してから import する</button><button data-opt="1">import するだけ。pip install は不要（最初から入っている）</button><button data-opt="2">公式サイトからダウンロードする</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>seed と再現性：</strong><code>random.seed(0)</code> のように種（seed）を決めると、乱数の並びがいつも同じになります。テストや教材で「同じ結果を再現したい」ときの道具です。逆に、種を決めなければ実行のたびに違う並びになります。なお暗号用途には <code>random</code> ではなく <code>secrets</code> モジュールを使うのが公式の推奨です（名前だけ紹介）。</p>
+      <p><strong>歩き方の道具：</strong>知らないモジュールに出会ったら、<code>dir(モジュール)</code> で名前の一覧を、<code>help(モジュール)</code> で説明を眺めるのが公式も勧める調べ方です。そして最後はライブラリリファレンスの目次を「やりたいこと」で引く——このレッスンの逆引きは、その目次の歩き方そのものです。</p>
+      <p><strong>batteries included（バッテリー同梱）：</strong>Python の哲学を表す言葉で、「電池も一緒に入っている＝道具が最初から揃っている」という意味です。公式チュートリアルでも、<code>json</code> / <code>csv</code> / <code>sqlite3</code> など「同梱の道具」の豊かさが挙げられています。これまで使ってきた <code>csv</code> / <code>json</code> も、このバッテリーの一部でした。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/stdlib.html" target="_blank" rel="noopener">標準ライブラリをひとめぐり（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/index.html" target="_blank" rel="noopener">ライブラリリファレンス目次（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/math.html" target="_blank" rel="noopener">math（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/datetime.html" target="_blank" rel="noopener">datetime（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/collections.html" target="_blank" rel="noopener">collections（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/statistics.html" target="_blank" rel="noopener">statistics（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>8-3 よく使う標準ライブラリ・ツアー — 「やりたいこと」から探す（読むだけ版）</h2>
+    <p>標準ライブラリは、Python に最初から付いてくる道具箱です。インストールは不要で、<code>import</code> するだけで使えます。</p>
+    <p>探し方は「やりたいこと」からの逆引きです。計算は <code>math</code>、乱数は <code>random</code>、日付は <code>datetime</code>、平均や中央値は <code>statistics</code>、数える作業は <code>collections</code> の <code>Counter</code>。名前を暗記するのではなく、引き方を覚えるのがコツです。</p>
+    <p>乱数は実行のたびに変わるのが正常で、結果を固定したいときは <code>seed</code> で並びを決めます。パソコンでは、道具箱の入口をひとめぐりしながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'import math',
+  tokens: ["import", " ", "math"],
+  steps: [
+    { hl: [0, 2], focus: "道具箱を取り寄せる", note: "標準ライブラリは最初から入っているので、import するだけで使えます。pip install は不要です。" },
+    { hl: [2], focus: "math：計算", code: "print(math.sqrt(16))", bubble: "4.0", note: "計算・丸め・平方根は math です。sqrt(16) は 4.0 になります。" },
+    { hl: [0], focus: "random：乱数", code: "random.seed(0)", note: "乱数は毎回変わるのが正常です。seed で並びを固定すると、教材と結果を比べられます。" },
+    { hl: [0], focus: "datetime：日付", code: "import datetime as dt", note: "日付と時刻は datetime です。別名 dt を付ける書き方が、公式の型です。" },
+    { hl: [2], focus: "collections：数える", code: 'Counter("banana")', bubble: "a が 3つ、n が 2つ、b が 1つ", note: "数える作業は collections の Counter です。平均や中央値は statistics が担当します。" },
+    { hl: [0, 1, 2], focus: "逆引きの習慣", note: "モジュール名を暗記するのではなく、「やりたいこと」から探すのが道具箱の歩き方です。" }
+  ],
+  quiz: [
+    { answer: 1, why: "平均（mean）・中央値（median）・分散は statistics モジュールの担当です。以前自分で書いた「合計 ÷ 個数」を1行にしてくれます。" },
+    { answer: 0, why: "Counter は collections モジュールの中のクラスです。import collections だけでは Counter という名前は名前空間に入りません。" },
+    { answer: 2, why: "乱数は毎回変わるのが正常です。結果を比べたいときは seed() で並びを固定します。" },
+    { answer: 1, why: "標準ライブラリは Python に最初から付いてくる道具箱です。pip install が必要になるのは、標準ライブラリに無いものが欲しくなったときだけです。" }
+  ],
+  answerCode: 'from collections import Counter\nimport statistics\n\nc = Counter("banana")\nprint(c)\nprint(c.most_common(2))\n\ndata = [2.75, 1.75, 1.25, 0.25, 0.5, 1.25, 3.5]\nprint(statistics.mean(data))\nprint(statistics.median(data))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "標準ライブラリは、パイソンに最初から付いてくる、道具箱です。インストールは不要で、インポートするだけで使えます。このレッスンでは、名前を暗記するのではなく、やりたいことから探す、逆引きの習慣を身につけます。計算や丸めや平方根は、数学の道具箱。乱数や、くじ引きは、乱数の道具箱。日付や時刻の計算は、日付の道具箱です。平均や中央値は、統計の道具箱が、いち行で出してくれます。数える作業には、数える専用の辞書があります。日付の道具箱には、モジュールとクラスが同じ名前という、二重構造があるので、短い別名を付けて取り込むのが、公式の型です。乱数は、実行のたびに変わるのが正常です。教材と結果を比べたいときは、種を決めて、並びを固定します。左のステージで、道具箱の入口をひとめぐりしてから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>
