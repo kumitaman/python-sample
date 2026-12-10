@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>よくあるエラー集 — 第9章の逆引き表 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第9章 環境構築 ／ よくあるエラー集</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第9章で出会うエラーを1つの表に集約しました。環境のエラーは「メッセージの種類」で当たりが付きます。まず最終行を読み、この表で引いてください。対処の多くは、自分の PC のターミナルで行います。</p>
+      <table style="border-collapse:collapse;width:100%;font-size:14px">
+        <tr>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">症状・エラーメッセージ</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">意味（何が起きたか）</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">直し方</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">該当レッスン</th>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>bash: python: command not found</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>python</code> コマンドが無い環境</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>python3</code> を使うか、インストールし直す</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">9-5 トラブルシューティング</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>error: externally-managed-environment</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">システムの Python に pip で直接入れようとした</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">venv を作ってその中で入れる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">9-5 トラブルシューティング</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>ModuleNotFoundError: No module named 'colorama'</code>（入れたはずなのに）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">別環境に入れたか、有効化忘れ</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>sys.executable</code> と <code>pip list</code> で今の環境を確認する</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">9-5 トラブルシューティング</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>bash: .venv/bin/activate: Permission denied</code>（終了コード126）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">activate は source で読むもの</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>source .venv/bin/activate</code> と書く</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">9-5 トラブルシューティング</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>No module named pip</code>（<code>python -m pip --version</code> で）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>--without-pip</code> で作った venv</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>python -m ensurepip --default-pip</code> で pip を入れる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">9-5 トラブルシューティング</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>ERROR: Could not find a version that satisfies the requirement reqeusts==2.34.2</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">パッケージ名の綴りミス</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>pip show</code> / PyPI で正しい名前を確認する</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">9-4 requirements.txt</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>ERROR: Could not find a version that satisfies the requirement requests==99.0</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">存在しないバージョンを指定した</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">エラーの末尾のバージョン一覧から実在する版を選ぶ</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">9-4 requirements.txt</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>requests 2.34.2 has requirement idna&lt;4,&gt;=2.5, but you have idna 2.0.</code>（<code>pip check</code>）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">依存のバージョンを手で下げて衝突させた</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">衝突したパッケージを上げ直すか、<code>requirements.txt</code> から作り直す</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">9-4 requirements.txt</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>/bin/bash: .../bin/pip: cannot execute: required file not found</code>（終了コード127）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">venv を移動・コピーした。shebang が指す元の場所が無い</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">新しい場所で作り直す</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">9-5 トラブルシューティング</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>git status</code> に <code>.venv/</code> が大量に出る</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>.venv</code> を git に入れようとしている</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">プロジェクト直下の <code>.gitignore</code> に <code>.venv/</code> と書く</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">9-5 トラブルシューティング</td>
+        </tr>
+      </table>
+      <p>表にないエラーに出会ったら、まず「今いる Python の特定」（<code>sys.executable</code>）から始めてください。環境の問題は、場所の確定で半分が解けます。</p>
+      <p>⚠ 先回り：環境のエラーは、プログラムの書き方のエラーとは種類が違います。再インストールを繰り返す前に、メッセージの種類で当たりを付け、「今いる環境」と「入れた環境」が同じかどうかを確かめるのが先です。左のステージでは、代表的な「入れたのに見えない」の発生の仕方を見せます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① エラーを体験（サイト内）：</strong>下の欄のコードをそのまま実行してみましょう。このサイトの環境には <code>requests</code> が入っていないため、<code>ModuleNotFoundError</code> が出ます。最終行に何と書かれているかを読むのがポイントです。</p>
+      <p><strong>② 対処手順をたどる（実環境）：</strong>自分の PC で「入れたはずなのに見えない」ときは、次の順に確かめます。手順1：<code>python -c "import sys; print(sys.executable)"</code> で今いる Python を特定する。手順2：<code>python -m pip list</code> で、その環境の一覧に目的のパッケージがあるか見る。手順3：プロンプトに <code>(.venv)</code> の印があるか確認する。入れた先と動かす先がずれていたら、有効化するか、今の環境に入れ直すのが直し方です。</p>
+      <p><strong>③ 確認（サイト内）：</strong>解答例を表示すると、手順1のコードに切り替わります。実行して、このサイトの環境の場所が表示されることを確認してください。実環境では、ここに自分の <code>.venv</code> のパスが出ます。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">import requests
+print("読み込めました")</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 入れたはずなのに <code>ModuleNotFoundError: No module named 'colorama'</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">別環境に入れたか、有効化のし忘れ</button><button data-opt="1">Python 本体が壊れた</button><button data-opt="2">パソコンの容量不足</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>bash: python: command not found</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">pip のバージョンが古い</button><button data-opt="1">python コマンドが無い環境だから</button><button data-opt="2">venv が移動されて壊れたから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>.venv/bin/activate: Permission denied</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">ファイルが壊れている</button><button data-opt="1">ネットワークにつながっていない</button><button data-opt="2">source で読むものを、直接実行したから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>pip check</code> で <code>requests 2.34.2 has requirement idna&lt;4,&gt;=2.5, but you have idna 2.0.</code> と出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">依存のバージョンを手で下げて、衝突させたから</button><button data-opt="1">パッケージ名の綴りミス</button><button data-opt="2">有効化のし忘れ</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>環境エラーの読み方。</strong>環境まわりのメッセージは、プログラムの実行中に出るトレースバックとは顔つきが違います。シェルが出すもの（<code>command not found</code>、<code>Permission denied</code>、<code>cannot execute</code>）は「コマンドやファイルの場所の問題」、pip が出すもの（<code>Could not find a version...</code>、<code>externally-managed-environment</code>）は「名前・版・入れ先の問題」、Python が出す <code>ModuleNotFoundError</code> は「今の環境に無い」という問題です。種類で当たりを付けてから、このページの表を引くのが速い読み方です。</p>
+      <p>どの種類でも、最初の一手は同じです。<code>sys.executable</code> で今いる Python を特定し、<code>pip list</code> で一覧と比べる。環境の問題は、場所の確定で半分が解けます。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/venv.html" target="_blank" rel="noopener">venv（Python公式ドキュメント）</a> — 仮想環境の作り方と有効化の仕様です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/sys.html#sys.executable" target="_blank" rel="noopener">sys.executable（Python公式ドキュメント）</a> — 今動いている Python の場所を返す値です。</p>
+      <p>公式ドキュメント: <a href="https://pip.pypa.io/en/stable/cli/pip_check/" target="_blank" rel="noopener">pip check（pip 公式）</a> — 依存の衝突を点検するコマンドの仕様です。</p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>よくあるエラー集 — 第9章の逆引き表（読むだけ版）</h2>
+    <p>第9章で出会う環境まわりのエラーを集めた逆引き表です。環境のエラーは、メッセージの種類で当たりが付きます。まず最終行を読んで、表で引いてください。</p>
+    <p>コマンドが見つからない、読み込みの許可がない、移動した仮想環境が実行できない、といったシェルのメッセージは、場所の問題です。版が見つからない、システム環境への直接インストールが拒否される、といった配達人のメッセージは、名前と版と入れ先の問題です。読み込もうとした部品が今の環境に無い、というエラーは、別の環境に入れたか、有効化のし忘れが定番の原因です。</p>
+    <p>どの種類でも、最初の一手は、今動いている Python の場所を特定することです。パソコンでは、代表的なエラーの出方をステージで見たり、対処手順をたどる練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'import requests',
+  tokens: ["import", " ", "requests"],
+  steps: [
+    { hl: [0, 1, 2], focus: "プログラム全体", note: "入れたはずの requests を読み込む、たった1行のプログラムです。", code: "import requests" },
+    { hl: [2], focus: "名前は合っている", note: "requests という名前そのものは正しく書けています。それでもエラーが出ることがあります。" },
+    { hl: [0, 1, 2], focus: "エラー発生", note: "今の環境に requests が無いため、ModuleNotFoundError が発生します。「入れたはずなのに」の代表例です。", bubble: "ModuleNotFoundError" },
+    { hl: [0], focus: "最終行から読む", note: "最終行は「requests というモジュールが見つからない」という意味です。原因の第一候補は、別環境に入れたか、有効化のし忘れです。" },
+    { hl: [0, 1, 2], focus: "対処の第一歩", note: "まず sys.executable で今いる Python を特定し、pip list の一覧と比べます。場所の確定が、対処の始まりです。", code: "import sys; print(sys.executable)", bubble: "/home/user/project/.venv/bin/python" }
+  ],
+  quiz: [
+    { answer: 0, why: "入れた環境と動かしている環境が違うか、有効化を忘れているのが定番の原因です。sys.executable と pip list で確認します。" },
+    { answer: 1, why: "python コマンドが無い環境があります。python3 を使うか、インストール方法を見直します。" },
+    { answer: 2, why: "activate は source で読み込ませるスクリプトです。直接実行すると Permission denied になります。" },
+    { answer: 0, why: "pip check のこの文は、依存が要求する版と実際の版の衝突を伝えています。手で下げた版を上げ直すか、requirements.txt から作り直します。" }
+  ],
+  answerCode: 'import sys\nprint(sys.executable)\n# 実環境では、表示されたパスに .venv が含まれているかを確認します\n# 目的のパッケージは python -m pip list の一覧と見比べます',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このページは、だいきゅう章で出会う、環境まわりのエラーを集めた逆引き表です。環境のエラーは、メッセージの種類で、当たりが付きます。まず、最後の行を読んで、この表で引いてください。コマンドが見つからない、というメッセージは、そのコマンドが無い環境だという意味です。読み込みの許可がない、というメッセージは、読み込ませるはずのものを、直接実行してしまったサインです。入れたはずの部品が見つからない、というエラーは、別の環境に入れたか、有効化のし忘れが、定番の原因です。どの種類でも、最初の一手は、今動いているパイソンの場所を特定することです。環境の問題は、場所の確定で、半分が解けます。左のステージで、代表的なエラーの出方を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

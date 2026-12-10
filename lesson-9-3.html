@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9-3 pipとパッケージ管理 — python -m pip を標準にする | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第9章 環境構築 ／ 9-3 pipとパッケージ管理 — python -m pip を標準にする</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>対象バージョン：Python 3.15（3.15.2 で動作確認）</p>
+      <p>9-2 でプロジェクト専用の箱（仮想環境）ができました。このレッスンでは、その箱の中へ<strong>パッケージ（ライブラリ）</strong>を入れる道具 <strong>pip</strong> を学びます。pip は、世界中の公開ライブラリ置き場 <strong>PyPI</strong> からパッケージを取得して、<strong>今有効な環境</strong>の中へ入れてくれる配達人です。そして第9章の約束：コマンドは <code>pip ...</code> ではなく <strong><code>python -m pip ...</code> の形を標準</strong>にします。理由は 9-1 の「複数ある Python」問題への構造的な対策だからです。</p>
+      <p><strong>なぜ <code>python -m pip</code> なのか。</strong><code>pip</code> とだけ打つと、PATH（コマンドを探す住所録）の先頭にある<strong>別の Python の pip</strong> が動いてしまうことがあります。<code>python -m pip</code> なら「<strong>今この python に付属の pip</strong>」が確実に動きます。「入れたのに import できない」事故の多くは、この別人問題が原因です。読み方のポイント：<code>-m</code> は「モジュールとして実行する」という指定で、<code>pip</code> というモジュールを<strong>今の python の中から</strong>探して動かします。だから <code>python</code> の指す先（＝今有効な環境）がそのまま install 先になります。</p>
+      <p><strong>pip の基本コマンド</strong>（すべて <code>python -m pip</code> の形で）：<br>
+      <code>python -m pip install requests</code>（インストール：最新版）<br>
+      <code>python -m pip install requests==2.6.0</code>（バージョンを指定して入れる。<code>==2.6.0</code> は「その版ちょうど」という意味で、教材の再現や版固定に使います）<br>
+      <code>python -m pip install --upgrade requests</code>（新しい版へ上げる）<br>
+      <code>python -m pip uninstall requests</code>（アンインストール）<br>
+      <code>python -m pip show requests</code>（詳細を見る：版・場所・依存関係）<br>
+      <code>python -m pip list</code>（入っているものの一覧）</p>
+      <p><strong>検証済みの実例 — 1個入れたのに、list が増える理由。</strong><code>python -m pip install requests</code> で requests 2.34.2 が入ると同時に、依存パッケージ4個（certifi / charset-normalizer / idna / urllib3）も一緒に入ります。<code>requests</code> は単独では動かず、通信や証明書の処理を他のパッケージに頼っています（これを<strong>依存関係</strong>と呼びます）。pip は依存関係を自動で解決し、必要なものをまとめて入れてくれるので、list を見ると<strong>指定した1個＋依存4個＝5個</strong>が増えています。「頼んでいないものが入った」のは異常ではなく、pip が正しく仕事をした証拠です。<code>python -m pip show requests</code> の <code>Requires</code> 欄に、その依存先が書かれています。</p>
+      <p><strong>requirements.txt — 環境の記録と復元。</strong><code>python -m pip freeze &gt; requirements.txt</code> で今の環境を一覧ファイルに書き出し、<code>python -m pip install -r requirements.txt</code> でファイルの内容をまとめて入れます（復元）。<code>freeze</code> は「今の環境に入っている全パッケージと版」を <code>名前==版</code> の形で出力します（例：<code>certifi==2026.11.27</code>、<code>requests==2.34.2</code>、<code>urllib3==2.5.0</code> など）。これを保存しておけば、9-2 で学んだ「箱を作り直す」ときも、別の PC に環境を移すときも、<code>install -r</code> の1コマンドで同じ環境が再現できます。<strong>プロジェクトと一緒に requirements.txt を保存しておく</strong>のが実務の習慣です。</p>
+      <p><strong>pip名 ≠ import名。</strong>install のときに使う名前と、コードの中で <code>import</code> する名前は<strong>別の名前空間</strong>です（8-2 で学んだ対応表の再掲）：<code>Pillow</code> → <code>import PIL</code>／<code>PyYAML</code> → <code>import yaml</code>／<code>python-dateutil</code> → <code>import dateutil</code>／<code>beautifulsoup4</code> → <code>from bs4 import BeautifulSoup</code>／<code>opencv-python</code> → <code>import cv2</code>／<code>scikit-learn</code> → <code>import sklearn</code>。<code>requests</code> のように一致する例も多いのですが、保証はありません。「install できたのに import できない」の一因は、この名前の取り違えです。</p>
+      <p>⚠ 先回り1：<strong><code>pip</code> 単体コマンドの「別人」問題</strong> —— <code>pip install requests</code> と打ったとき、PATH の先頭にある別の Python の pip が動くと、パッケージは<strong>その Python の環境</strong>へ入ります。今の <code>python</code> からは永遠に見えません。対策は最初から <code>python -m pip</code> で入れることです。</p>
+      <p>⚠ 先回り2：<strong>「1個入れたのに list が5個」は正常</strong> —— 依存パッケージが一緒に入ります。消したり疑ったりする必要はありません。逆に、依存を勝手に消すと本体が壊れます。</p>
+      <p>⚠ 先回り3：<strong>箱の外（全体環境）への install は原則しない</strong> —— 仮想環境を有効化していない状態で install すると、パッケージは PC 全体の環境へ入ります。プロジェクトを汚染しないためにも、install の前には必ずプロンプトの <code>(.venv)</code> を確認する習慣を（9-2）。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">入れたのに import できない（見えない）</div><div class="arrow">↓</div>
+        <div class="node">1. 本当に入っているか：python -m pip list に名前があるか</div><div class="arrow">↓</div>
+        <div class="node">2. Python は同一人物か：python -m pip --version と python --version を比べる</div><div class="arrow">↓</div>
+        <div class="node">3. venv の有効化忘れ：プロンプトの (.venv) と sys.executable を確認</div><div class="arrow">↓</div>
+        <div class="node">4. 名前の取り違え：pip名≠import名の対応表で確認</div><div class="arrow">↓</div>
+        <div class="node">5. エディタのインタープリタ：エディタが別の Python を使っていないか</div><div class="arrow">↓</div>
+        <div class="node">上から順に潰す：ほとんどは 2 か 3 が原因です</div>
+      </div>
+      <p style="margin-top:12px">いきなり入れ直す前に、このフローで「どの部屋に入ったか」を確かめるのが型です。<code>python -m pip</code> の形で入れていれば、2 の事故は最初から起きません。8-2 の切り分けフロー（名前→場所→インタープリタ→venv）と同じ発想です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p>pip の操作はサイト内の疑似環境では再現できないため、練習はコマンド写経と出力の読み取り（自分のPCで実行）です。9-2 の箱を有効化した状態で進めてください。</p>
+      <p><strong>① 自分のPCで確認（実環境）— requests を入れて、増え方を観察する：</strong></p>
+      <p><code>python -m pip install requests</code><br>
+      <code>python -m pip list</code><br>
+      <code>python -m pip show requests</code></p>
+      <p>確認項目：install の前に <code>(.venv)</code> を確認した／<code>list</code> に requests と依存4個（certifi / charset-normalizer / idna / urllib3）が並んだ／<code>show</code> の <code>Requires</code> 欄に依存先が書かれていた。</p>
+      <p><strong>② 自分のPCで確認（実環境）— requirements.txt の往復：</strong></p>
+      <p><code>python -m pip freeze &gt; requirements.txt</code>（ファイルを開いて、名前==版 の行が並んでいることを確認する）<br>
+      <code>python -m pip uninstall requests</code><br>
+      <code>python -m pip install -r requirements.txt</code><br>
+      <code>python -m pip list</code>（最初の状態と一致すれば、記録と復元の往復が完成）</p>
+      <p>あわせて、箱を作り直す場合の手順（<code>.venv</code> 削除 → 作り直し → 有効化 → <code>install -r requirements.txt</code>）を自分の言葉で言えるか確認しましょう。</p>
+      <p><strong>③ サイト内で試せる読み取り練習：</strong><code>freeze</code> の出力は「名前==版」の行の集まりです。下の欄のプログラムは、その行を名前と版に分けて読み取るもので、ステージ①の <code>list</code> を見て「自分が指定したもの」と「依存で入ったもの」を区別する練習につながります。また、<code>python -m pip --version</code> の出力には、どの Python 向けの pip か（パスに <code>.venv</code> や版 3.15）が含まれます。フローチャートの 2 番で使う読み取りです。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">lines = ["certifi==2026.11.27", "requests==2.34.2", "urllib3==2.5.0"]
+for line in lines:
+    name, ver = line.split("==")
+    print(name, "の版は", ver)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+      <p>「解答例を表示」では、自分のPCで実行するコマンド列（写経と往復）と、読み取りプログラムの完成形を確認できます（コマンド列はコメントとして載せてあるので、そのまま実行してもエラーになりません）。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>python -m pip install</code> の形を標準にする理由は？</p>
+        <div class="opts">
+          <button data-opt="0">打つ文字数が少なくて速いから</button><button data-opt="1">今この python に付属の pip が確実に動き、別の Python の pip が動く事故を防げるから</button><button data-opt="2">pip 単体は廃止されたから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>requests</code> を1個入れたのに <code>list</code> が5個に増えました。理由は？</p>
+        <div class="opts">
+          <button data-opt="0">同じものが重複して入ったバグ</button><button data-opt="1">間違えて5回 install したから</button><button data-opt="2">依存パッケージ4個（certifi など）が自動で一緒に入ったから。正常な動作</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>python -m pip install Pillow</code> のあと、コードでは何と import しますか？</p>
+        <div class="opts">
+          <button data-opt="0">import Pillow</button><button data-opt="1">import PIL（pip名と import 名は別の名前空間）</button><button data-opt="2">import pillow</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 環境を記録して、別の箱に復元するコマンドの組み合わせは？</p>
+        <div class="opts">
+          <button data-opt="0">python -m pip freeze &gt; requirements.txt で記録し、python -m pip install -r requirements.txt で復元する</button><button data-opt="1">python -m pip list の画面を写真に撮る</button><button data-opt="2">.venv フォルダを丸ごとコピーする</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>freeze は「全部」出ます：</strong><code>freeze</code> は今の環境に入っている全パッケージ（依存で入ったものも含む）を出力します。だからこそ復元が完全になるのですが、「自分が直接指定したものだけ」を分けたい場合は、<code>requirements.txt</code> に直接指定分だけを手で書く運用もあります。まずは freeze の往復に慣れるのが先です。</p>
+      <p><strong>版指定の書き方：</strong><code>requests==2.6.0</code> の <code>==</code> は「ちょうどその版」。他にも <code>&gt;=</code>（以上）などの書き方がありますが、再現性を重視する requirements.txt では <code>==</code> で固定するのが基本です。版を上げるときは <code>--upgrade</code> を明示します（黙って上がることはありません）。</p>
+      <p><strong>pip 自体の更新：</strong>pip もパッケージの一種で、古いと警告が出ることがあります。更新も同じ型で <code>python -m pip install --upgrade pip</code> です。「pip の pip 問題」も、結局は <code>-m</code> の形で「今の環境の pip」を指すことで一貫します。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/venv.html#managing-packages-with-pip" target="_blank" rel="noopener">パッケージのインストール（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/installing/index.html" target="_blank" rel="noopener">Python モジュールのインストール（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>9-3 pipとパッケージ管理 — python -m pip を標準にする（読むだけ版）</h2>
+    <p>pip は、世界中の公開ライブラリ置き場 PyPI からパッケージを取得して、今有効な環境の中へ入れてくれる配達人です。コマンドは、今のパイソンに付属のピップが確実に動く形に統一します。別のパイソンのピップが動くと、パッケージが別の環境へ入って見えなくなるからです。</p>
+    <p>1個入れたのに一覧が増えるのは、依存パッケージが一緒に入るためで、正常な動作です。環境は記録ファイルに書き出して、別の箱に復元できます。パソコンでは、パッケージが今有効な環境へ届く様子をステップで見ながら、自分のPCでの操作手順を練習できます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'python -m pip install requests',
+  tokens: ["python", " -m", " pip", " install", " requests"],
+  steps: [
+    { hl: [], focus: "PyPI と pip", note: "PyPI は世界中のパッケージが置かれた倉庫です。pip はそこから配達する役目です。", code: "PyPI（倉庫） → pip（配達人）" },
+    { hl: [0, 1, 2, 3, 4], focus: "今の python の pip", note: "python -m pip install requests — 「今この python の pip」が、倉庫へ requests を取りに行きます。", bubble: "requests を取りに行く" },
+    { hl: [0], focus: "今有効な環境", note: "パッケージは「今有効な環境」の中へ入ります。有効化した .venv が受け取り先です。", bubble: "requests を .venv へ" },
+    { hl: [], focus: "依存パッケージ", note: "requests 2.34.2 と一緒に、依存パッケージ4個も入ります。「1個入れたのに list が増える」理由です。", code: "python -m pip list", bubble: "5個に増えた" },
+    { hl: [], focus: "別室への誤配", note: "対比 — 有効化していないと、パッケージは別の部屋（全体環境）へ入ってしまい、プロジェクトからは見えません。", code: "pip install requests", bubble: "別の部屋へ…" },
+    { hl: [0, 1, 2], focus: "型を守る", note: "まとめ — 配達先は「今有効な環境」。だから python -m pip の形と (.venv) の確認が効きます。", bubble: "正しく配達" }
+  ],
+  quiz: [
+    { answer: 1, why: "python -m pip なら、今この python に付属の pip が確実に動きます。pip 単体だと、PATH の先頭にある別の Python の pip が動く事故があります。" },
+    { answer: 2, why: "requests が頼っている依存パッケージ4個（certifi など）が自動で一緒に入ったためです。pip が正しく仕事をした証拠で、正常な動作です。" },
+    { answer: 1, why: "pip で入れる名前（Pillow）と import する名前（PIL）は別の名前空間です。一致する例も多いのですが、保証はありません。" },
+    { answer: 0, why: "freeze で今の環境を requirements.txt に記録し、install -r でファイルの内容をまとめて入れ直すと、同じ環境が復元できます。" }
+  ],
+  answerCode: '# 自分のPCで実行するコマンド列（9-2 の箱を有効化した状態で）\n# python -m pip install requests       入れる（前に (.venv) を確認）\n# python -m pip list                   一覧：requests と依存4個が並ぶ\n# python -m pip show requests          詳細：Requires 欄に依存先\n# python -m pip freeze > requirements.txt   環境を記録\n# python -m pip uninstall requests     いったん消す\n# python -m pip install -r requirements.txt 記録から復元\n# python -m pip list                   最初の状態と一致するか確認\n\n# サイト内で試せる読み取り練習（freeze の「名前==版」を分ける）\nlines = ["certifi==2026.11.27", "requests==2.34.2", "urllib3==2.5.0"]\nfor line in lines:\n    name, ver = line.split("==")\n    print(name, "の版は", ver)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "ピップは、世界中の公開ライブラリ置き場からパッケージを取得して、今有効な環境の中へ入れてくれる配達人です。このレッスンの約束は、ピップを単体で呼ばず、今のパイソンに付属のピップを使う形に統一することです。ピップ単体だと、別のパイソンのピップが動いて、パッケージが別の環境へ入ってしまう事故があるからです。1個入れたのに一覧が5個に増えることがあります。これは、頼りにしている依存パッケージが4個、一緒に入ったためで、正常な動作です。環境は、記録ファイルに書き出しておけば、箱を作り直したときも、別のパソコンでも、同じ組み合わせを復元できます。入れる名前と、プログラムで読み込む名前が違うパッケージもあるので、その取り違えにも注意しましょう。左のステージで、パッケージが今有効な環境へ届く様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

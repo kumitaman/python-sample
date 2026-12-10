@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9-1 Pythonのインストールと「複数あるPython」 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第9章 環境構築 ／ 9-1 Pythonのインストールと「複数あるPython」</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>対象バージョン：Python 3.15（3.15.2 で動作確認）</p>
+      <p>これまではサイトの中の疑似環境で Python を動かしてきましたが、自分のパソコンで本物のプログラムを書くには、まず<strong>ランタイム（Python 本体）</strong>をパソコンに入れる必要があります。そして最初に知っておくべき事実はこれです：<strong>1台のパソコンには複数の Python が共存し得て、<code>python</code> コマンドがどれを指すかは設定で決まります</strong>。「入れたのに見つからない」「古い Python が動く」という事故は、ほぼすべてこの仕組みを知らないことが原因です。</p>
+      <p><strong>「今動いている Python」は名前ではなく場所で特定します。</strong><code>import sys; print(sys.executable)</code> —— この1行が、第9章すべての切り分けの土台です。</p>
+      <p><strong>Windows — 推奨ルートは「Python インストールマネージャ」。</strong>2026年12月時点の公式ドキュメントでは、Windows での推奨ルートが変わっています。主役は<strong>Python インストールマネージャ（pymanager）</strong>——Python 本体そのものではなく、「Python の版を入れて・切り替えるための管理人」です。① python.org/downloads または Microsoft Store からマネージャを入手 → ② <code>python</code> と打つとマネージャが最新版の Python を自動で用意し、起動できる → ③ 版は <code>py</code> で管理（<code>py list</code> で一覧、<code>py install</code> で追加、<code>py -V:</code> で版指定）。ポイントは役割分担です。<strong>ふだん使うのは <code>python</code></strong>、<strong><code>py</code> は「版の管理と指定」のためのコマンド</strong>です。</p>
+      <p><strong>macOS — python.org の .pkg インストーラ。</strong>インストール先は決まっています。本体の実体は <code>/Library/Frameworks/Python.framework</code>、IDLE や付属ツールは <code>/Applications/Python 3.15/</code>、コマンドとして使えるようにするリンクは <code>/usr/local/bin</code> に置かれます。インストールが終わったら、<code>/Applications/Python 3.15/</code> の中の <strong><code>Install Certificates.command</code> をダブルクリックして1回実行</strong>してください。証明書（Web 通信の安全性を確認するための仕組み）を Python に設定する手順で、忘れると後で <code>pip</code> や Web アクセスのときに証明書エラーに悩まされます。最初に済ませておくのが正解です。</p>
+      <p><strong>PATH — 「コマンドを探す住所録」。</strong>ターミナルで <code>python</code> と打つと Python が起動します。なぜ場所を指定していないのに見つかるのでしょうか。PATH には「コマンドを探しに行くフォルダの一覧」が順番に登録されています。<code>python</code> と打つと、OS は住所録の先頭のフォルダから順に <code>python</code> という実行ファイルを探し、<strong>最初に見つかったもの</strong>を起動します。これは第8章で学んだ <code>sys.path</code> の探索とまったく同じ「先に見つかった方が勝つ」構造です。「入れたのに見つからない」のは住所録に登録されていない（または後ろの方にある）から。「古い Python が動く」のは住所録の先頭の方に古い Python のフォルダがあるから。どちらも Python 本体の故障ではなく、<strong>住所録（PATH）の問題</strong>です。</p>
+      <p>コマンドの事情は OS で違います。Windows では <code>python</code> が標準で、<code>py</code> がマネージャの管理コマンド。macOS・Linux では <code>python</code> が<strong>無い場合があり</strong>、基本は <code>python3</code> です。ただし macOS の <code>python3</code> が Apple 提供の古い方を指すこともあるので、「<code>python3</code> なら安全」とも限りません。だからこそ <code>sys.executable</code> による「場所の確認」が効きます。</p>
+      <p>⚠ 先回り1：<strong>入れたのに見つからない／古い Python が動く</strong> —— 第9章で最も多い事故で、正体はほぼ PATH です。<code>sys.executable</code> と <code>which</code>（Windows は <code>py list</code>）で「実際に指している先」を見てから対処してください。やみくもな再インストールは、住人を増やして混乱を深くします。</p>
+      <p>⚠ 先回り2：<strong>エディタのインタープリタが別物</strong> —— ターミナルで確認した Python と、VS Code などのエディタが使っている Python（インタープリタ）は別設定です。「ターミナルでは 3.15 なのに、エディタで実行すると古い版のエラーが出る」はこの事故。フローチャートの ③ で必ずそろえてください。</p>
+      <p>⚠ 先回り3：<strong><code>python</code> が無い環境で「壊れた」と思わない</strong> —— macOS・Linux では <code>python</code> が無く <code>python3</code> だけの環境が普通にあります。コマンドが見つからない＝インストール失敗、ではありません。まず <code>python3 --version</code> を試してください。</p>
+      <p>⚠ <strong>/usr/bin/python3 は Apple 提供のもの。決して変更・削除しないこと。</strong>macOS には最初から <code>/usr/bin/python3</code> という Python が入っていますが、これは Apple がシステム用に用意した古い Python です。OS の道具が裏側で使っていることがあるため、変更したり削除したりしてはいけません。自分で入れた Python 3.15（<code>/usr/local/bin</code> 側）とは別物として共存させるのが正解です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">インストール完了</div><div class="arrow">↓</div>
+        <div class="node">① バージョン確認：python --version → Python 3.15.x と出るか</div><div class="arrow">↓</div>
+        <div class="node">② 実行確認：python を起動し print と sys.executable を試す</div><div class="arrow">↓</div>
+        <div class="node">③ エディタのインタープリタ確認：VS Code が ② と同じ Python を指しているか</div><div class="arrow">↓</div>
+        <div class="node">3つそろえば準備完了 → 9-2 仮想環境へ</div>
+      </div>
+      <p style="margin-top:12px">途中で違う版が出たら、故障ではなく「別の Python を指している」サインです。<code>sys.executable</code> の場所を見て、指す先を確かめましょう。③ を飛ばすと、「ターミナルでは動くのにエディタでは動かない」という、初心者が最も混乱する事故になります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p>第9章の練習は、サイト内の疑似環境では実機のインストール状態を再現できないため、<strong>チェックリスト形式</strong>を標準にします。各項目を自分の環境で確認し、結果を声に出して／メモして進めてください。</p>
+      <p><strong>① 自分のPCで確認（実環境）：</strong>次のコマンドを自分のパソコンのターミナルで実行し、結果をメモしましょう。</p>
+      <p><code>python --version</code>（無ければ <code>python3 --version</code>）…… 表示が <code>Python 3.15.x</code> になっているか。違う版が出たら、それは「別の Python を指している」サインです。<br>
+      <code>python -VV</code> …… 詳しい版情報が出ることを確認。<code>--version</code> との違い（情報量）を目で比べます。<br>
+      対話モードで <code>import sys</code> → <code>print(sys.executable)</code> …… 出てきたフルパスをメモする。これが「今動いている Python」の住所です。<br>
+      OS 別の棚卸し …… Windows：<code>py list</code> で一覧を確認。macOS・Linux：<code>which python3</code> で指す先を確認。<br>
+      仕上げに、フローチャートの ①→②→③ を通し、macOS の人は <code>Install Certificates.command</code> を実行済みか確認しましょう。</p>
+      <p><strong>② サイト内で試せる読み取り練習：</strong><code>sys.executable</code> のパスを読み解く練習は、このサイトの中でもできます。下の欄のプログラムは、パスの文字列から「版の数字」「場所」「Apple 提供かどうか」の手がかりを探すものです。パスを <code>/usr/bin/python3</code> に書き換えると判定がどう変わるかも試してみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">path = "/usr/local/bin/python3.15"
+print("版 3.15 の手がかりがある:", "3.15" in path)
+print("場所は /usr/local/bin:", "/usr/local/bin" in path)
+print("Apple 提供（/usr/bin）の疑い:", path.startswith("/usr/bin/"))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+      <p>「解答例を表示」では、自分のPCで実行する確認コマンド列と、読み取りプログラムの完成形を確認できます（コマンド列はコメントとして載せてあるので、そのまま実行してもエラーになりません）。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 2026年12月時点の公式ドキュメントで、Windows の推奨ルートは？</p>
+        <div class="opts">
+          <button data-opt="0">従来型インストーラで「Add Python to PATH」にチェックする</button><button data-opt="1">Python インストールマネージャ（pymanager）を入れ、python コマンドで最新版を起動する</button><button data-opt="2">コマンドプロンプトを管理者権限で開く</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. PATH の役割を比喩で言うと？</p>
+        <div class="opts">
+          <button data-opt="0">Python のバージョンを記録する表</button><button data-opt="1">プログラムを保存するフォルダ</button><button data-opt="2">コマンドを探す住所録。フォルダを順に探し、最初に見つかった実行ファイルを起動する</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 「今動いている Python」を確実に特定する方法は？</p>
+        <div class="opts">
+          <button data-opt="0">import sys; print(sys.executable) で場所（フルパス）を表示する</button><button data-opt="1">デスクトップのアイコン名で判断する</button><button data-opt="2">python と打てたかどうかで判断する</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. macOS の <code>/usr/bin/python3</code> について正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0">古いので削除して、自分で入れた版に置き換える</button><button data-opt="1">Apple 提供の Python で、変更・削除してはいけない。自分で入れた 3.15 と共存させる</button><button data-opt="2">python3 コマンドの実体なので、常に最新になる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>従来型インストーラの話：</strong>古い記事や書籍では、python.org のインストーラを実行し、最初の画面で「Add Python to PATH」にチェックを入れる手順が定番でした。このチェックは「Python のフォルダを住所録（PATH）に登録する」という意味で、忘れると「入れたのに見つからない」の典型事故になりました。現在の Windows の推奨はインストールマネージャ経由で、この手作業そのものが不要になっています。古い記事を読むときは「いつの・どのルートの話か」を意識してください。</p>
+      <p><strong>ストア版について：</strong>Microsoft Store から直接 Python を入れる方法もあります。手軽な反面、ファイルの置き場所が特殊で教材と食い違いやすい面がありました。インストールマネージャも Microsoft Store から入手できますが、こちらは「管理人」を入れる形で、その後の版管理が <code>py</code> コマンドに一本化されるのが利点です。</p>
+      <p><strong>ランタイムという言葉：</strong>「ランタイム（runtime）」は、プログラムを実行するための土台一式のこと。このサイトで「Python をインストールする」と言っているのは、正確には Python のランタイム（インタープリタ本体＋標準ライブラリ）をパソコンに用意することです。第9章ではこの言葉で統一します。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/using/windows.html" target="_blank" rel="noopener">Windows での Python の利用（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/using/mac.html" target="_blank" rel="noopener">macOS での Python の利用（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>9-1 Pythonのインストールと「複数あるPython」（読むだけ版）</h2>
+    <p>自分のパソコンで本物のプログラムを書くには、まずランタイム（Python 本体）をパソコンに入れます。1台のパソコンには複数の Python が共存し得て、<code>python</code> コマンドがどれを指すかは設定（PATH＝コマンドを探す住所録）で決まります。</p>
+    <p>Windows の推奨は Python インストールマネージャ、macOS は python.org の .pkg インストーラです。「今動いている Python」は名前ではなく場所で特定します。パソコンでは、複数ある Python の中からどれが起動するかをステップで見ながら、自分のPCでの確認手順を練習できます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'import sys; print(sys.executable)',
+  tokens: ["import", " sys", ";", " print", "(", "sys.executable", ")"],
+  steps: [
+    { hl: [], focus: "複数の Python", note: "1台の PC の中には、複数の Python が住めます。出どころも版もバラバラです。", code: "python" },
+    { hl: [], focus: "PATH（住所録）", note: "python と打つと、OS は PATH（コマンドを探す住所録）を先頭から探し、最初に見つかったものを起動します。", code: "python", bubble: "Python 3.15.2" },
+    { hl: [], focus: "指す先が変わる", note: "住所録の並びが変わると、同じ python でも指す先が変わります。「古い Python が動く」事故の正体です。", code: "python", bubble: "Python 3.13（古い方）" },
+    { hl: [], focus: "py list（Windows）", note: "Windows の py list なら、住んでいる Python の一覧と版がそのまま見えます。", code: "py list", bubble: "3.15 / 3.13" },
+    { hl: [4, 5, 6], focus: "sys.executable", note: "sys.executable は「今この瞬間に動いている Python」の住所そのもの。切り分けの決定打です。", code: "print(sys.executable)", bubble: "/usr/local/bin/python3.15" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "場所で特定する", note: "まとめ — Python は名前ではなく「場所（パス）」で特定する。第9章すべての切り分けはここから始まります。", bubble: "/usr/local/bin/python3.15" }
+  ],
+  quiz: [
+    { answer: 1, why: "現在の推奨はインストールマネージャ（pymanager）経由です。「Add Python to PATH」は従来型インストーラの話です。" },
+    { answer: 2, why: "PATH はコマンドを探す住所録。フォルダを順に探し、最初に見つかった実行ファイルを起動します。" },
+    { answer: 0, why: "sys.executable が「今動いている Python」の場所（フルパス）を教えてくれます。切り分けでは名前より場所が決定的です。" },
+    { answer: 1, why: "/usr/bin/python3 は Apple 提供で、OS の道具が使うことがあります。変更・削除せず、自分で入れた 3.15 と共存させます。" }
+  ],
+  answerCode: '# 自分のPCで実行する確認コマンド列\n# python --version        バージョンの短い表示（例：Python 3.15.2）\n# python -VV              バージョンの詳しい表示\n# python                  対話モードを起動して、次の2行を試す\n#   import sys\n#   print(sys.executable)   「今動いている Python」の場所（フルパス）\n# py list                 （Windows）インストール済みの一覧\n# which python3           （macOS・Linux）python3 がどのファイルを指すか\n\n# サイト内で試せる読み取り練習（パスの手がかりを3つ探す）\npath = "/usr/local/bin/python3.15"\nprint("版 3.15 の手がかりがある:", "3.15" in path)\nprint("場所は /usr/local/bin:", "/usr/local/bin" in path)\nprint("Apple 提供（/usr/bin）の疑い:", path.startswith("/usr/bin/"))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "自分のパソコンで本物のプログラムを書くには、まず、パイソン本体をパソコンに入れる必要があります。ここで知っておくべき事実は、ひとつです。1台のパソコンには、複数のパイソンが共存し得て、どのパイソンが動くかは、設定で決まります。入れたのに見つからない、古いパイソンが動く、という事故は、ほぼすべて、この仕組みを知らないことが原因です。今動いているパイソンは、名前ではなく、場所で特定します。ウインドウズの推奨は、インストールマネージャという管理人を入れる方法です。マックでは、公式サイトのインストーラを使い、終わったら証明書の設定を1回実行します。コマンドが見つかる仕組みは、住所録にたとえられます。住所録の先頭から順に探して、最初に見つかったものが起動します。だから、事故の多くは本体の故障ではなく、住所録の問題なのです。左のステージで、指す先が設定で変わる様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

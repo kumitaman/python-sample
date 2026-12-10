@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9-4 requirements.txt と再現性のある環境 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第9章 環境構築 ／ 9-4 requirements.txt と再現性のある環境</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>9-3 で <code>python -m pip</code> と <code>requirements.txt</code> の入口を学びました。このレッスンは、その実践編です。中心は「<strong>環境を文章で記録して、別の場所で同じ環境を作り直す</strong>」こと。<code>pip freeze</code> で今の環境を書き出し、<code>pip install -r</code> で再現し、<code>pip check</code> で依存の衝突を点検する——この往復が「再現性」です。</p>
+      <p>対象バージョン：Python 3.15（3.15.3 で動作確認）。環境構築は本物のターミナルの話のため、このレッスンの練習は<strong>実環境（自分の PC）</strong>で試します。各コマンドには検証済みの期待結果を付けています。</p>
+      <p><strong>このレッスンでできること</strong></p>
+      <ul>
+        <li><strong>freeze で環境を書き出せる</strong> — <code>python -m pip freeze &gt; requirements.txt</code> で、今入っているパッケージとバージョンを <code>名前==バージョン</code> の形で記録する。</li>
+        <li><strong>-r で環境を再現できる</strong> — 新しい venv で <code>python -m pip install -r requirements.txt</code> を実行すれば、同じ組み合わせが入る。</li>
+        <li><strong>pip check で衝突を点検できる</strong> — 依存の要求と実際のバージョンの食い違いを、動かす前に見つける点検コマンド。</li>
+      </ul>
+      <p><strong>まずは完成形 — 書き出して、作り直す</strong></p>
+      <pre style="background:#f4f7fb;border:1px solid #d5dee9;border-radius:8px;padding:10px 12px;overflow-x:auto"><code># 今の環境を記録する（venv を有効化した状態で）
+$ python -m pip freeze &gt; requirements.txt
+$ cat requirements.txt
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.21
+requests==2.34.2
+urllib3==2.8.0
+
+# 別の venv で同じ環境を作り直す
+$ python -m venv .venv
+$ source .venv/bin/activate        # Windows は .venv\Scripts\Activate.ps1
+$ python -m pip install -r requirements.txt
+$ python -m pip check
+No broken requirements found.</code></pre>
+      <p><code>==</code> は「そのバージョンちょうど」という指定（ピン留め）です。freeze の出力には、自分が直接入れた <code>requests</code> だけでなく、依存として連れてこられた <code>certifi</code> なども全部載ります——「環境の再現」には依存の全部が必要だからです。検証では、この5行の組み合わせで <code>pip check</code> が <code>No broken requirements found.</code> になることを確認済みです。</p>
+      <p><strong>再現性の部品 — コマンドを1つずつ読む</strong></p>
+      <table style="border-collapse:collapse;width:100%;font-size:14px">
+        <tr>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">書き方</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">何が起きるか・なぜ書くか</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">よくあるミス・注意</th>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>pip freeze</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">今の環境のパッケージ一覧を <code>名前==バージョン</code> で標準出力に出す。ファイルへの保存はシェルの <code>&gt;</code> で行う</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">venv を有効化せずに freeze して、システム環境の一覧を記録してしまうこと</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>名前==バージョン</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">バージョンのピン留め。「以上」ではなく「ちょうどその版」を要求する</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>requests&gt;=2</code> のような緩い書き方だけを記録すること。再現性が下がります（手書きの入口としては可）</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>pip install -r requirements.txt</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">ファイルの各行を順に入れる。<code>-r</code> は requirement（要求）の頭文字</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">入れる先の venv を有効化し忘れること。「入れたのに見えない」の大半はこれです（9-5）</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>pip check</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">依存の衝突を点検する。問題なければ <code>No broken requirements found.</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">衝突を放置して実行時に踏むこと。例：<code>requests 2.34.2 has requirement idna&lt;4,&gt;=2.5, but you have idna 2.0.</code>（検証済み）</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>pip show 名前</code> / <code>pip list</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">入っているかの確認。<code>show</code> は1つの詳細、<code>list</code> は一覧</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">名前の綴り違い（例：<code>reqeusts</code>）に気づかないこと。<code>Could not find a version that satisfies the requirement</code> は綴りミスの合図です（検証済み）</td>
+        </tr>
+      </table>
+      <p>⚠ 先回り 1.（中心）<strong>freeze は「有効化中の環境」を写します。</strong>freeze が記録するのは、コマンドを実行した瞬間に有効な環境です。venv に入っていない状態で freeze すると、関係ないパッケージまで記録され、再現先で余計なものが入ります。freeze の前に「今どの環境にいるか」を <code>sys.executable</code> で確認するのが型です（9-5 のチェックリスト）。</p>
+      <p>⚠ 先回り 2. <strong>存在しないバージョンはエラーで止まります。</strong><code>requests==99.0</code> のような存在しないピンは <code>ERROR: Could not find a version that satisfies the requirement requests==99.0</code> になります（検証済み）。エラーの末尾には「実在するバージョンの一覧」が出るので、そこから正しい版を選んでください。</p>
+      <p>⚠ 先回り 3. <strong>pip名とimport名は別物です（8-2 の回収）。</strong><code>pip install PIL</code> は失敗します（検証済み）。正しくは <code>pip install Pillow</code> で、import 名は <code>PIL</code> です。requirements.txt に書くのは pip 名の方です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">venv を有効化する</div><div class="arrow">↓</div>
+        <div class="node">sys.executable で今の環境を確認</div><div class="arrow">↓</div>
+        <div class="node">freeze で requirements.txt に書き出す</div><div class="arrow">↓</div>
+        <div class="node">別の場所で新しい venv を作る</div><div class="arrow">↓</div>
+        <div class="node">install -r で同じ環境を再現する</div><div class="arrow">↓</div>
+        <div class="node">pip check で衝突を点検する</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">環境が「文章」になって旅をし、別の場所で同じ姿に復元される流れです。書き出す前の「今の環境の確認」が、往復の成否を決めます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p>このレッスンのコマンドは、<strong>自分の PC のターミナルで実行する課題</strong>です（サイトの中では本物の環境は作れません）。下の3段階を、自分の PC で順に試してください。サイト内で試せる「行の読み方」の練習は、最後の入力欄でできます。</p>
+      <p><strong>① 写経（実環境）— freeze して眺める：</strong>自分の PC で次を実行し、直接入れたのは <code>requests</code> だけなのに依存も含めて5行出ることを確認しましょう。各行が <code>名前==バージョン</code> の形になっていることも見てください。</p>
+      <pre style="background:#f4f7fb;border:1px solid #d5dee9;border-radius:8px;padding:10px 12px;overflow-x:auto"><code>$ python -m venv .venv
+$ source .venv/bin/activate
+$ python -m pip install requests
+$ python -m pip freeze
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.21
+requests==2.34.2
+urllib3==2.8.0</code></pre>
+      <p><strong>② 穴埋め（実環境）— 再現のコマンドを補う：</strong>次の <code>___</code> に入る言葉を考えてから、自分の PC で実行して確かめましょう。</p>
+      <pre style="background:#f4f7fb;border:1px solid #d5dee9;border-radius:8px;padding:10px 12px;overflow-x:auto"><code>$ python -m pip ___ &gt; requirements.txt   # 今の環境を書き出す
+$ python -m pip install ___ requirements.txt  # 別の venv で再現する
+$ python -m pip ___                        # 依存の衝突を点検する</code></pre>
+      <p>答えは <code>freeze</code> ／ <code>-r</code> ／ <code>check</code> です。<code>-r</code> はファイルから読むときの必須の印、<code>No broken requirements found.</code> が「衝突なし」の合図です。</p>
+      <p><strong>③ 自力（実環境）— 環境を引っ越しさせる：</strong>今の venv の環境を freeze で <code>requirements.txt</code> に保存し、新しいフォルダに新しい venv を作って <code>-r</code> で再現してください。最後に、両方の環境で <code>pip freeze</code> の出力が一致することと、<code>pip check</code> が通ることを確認してください。2つの freeze 出力の一致が「再現できた」証拠で、元の venv を消しても新しい方で動けば、環境が文章で持ち運べることの実演になります。</p>
+      <p><strong>サイト内で試せる部分 — requirements.txt の行の読み方：</strong>1行は <code>名前==バージョン</code> の形をしています。下の欄では、その行を名前とバージョンに分解する小さなプログラムを実行できます。行を増やしたり、版を書き換えたりして試してください（本物のインストールは行いません）。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">lines = ["certifi==2026.11.20", "requests==2.34.2"]
+for line in lines:
+    name, _, version = line.partition("==")
+    print(name, "→", version)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 今の環境を requirements.txt に書き出すコマンドは？</p>
+        <div class="opts">
+          <button data-opt="0">python -m pip freeze &gt; requirements.txt</button><button data-opt="1">python -m pip save</button><button data-opt="2">python -m pip export</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>requests==2.34.2</code> の <code>==</code> の意味は？</p>
+        <div class="opts">
+          <button data-opt="0">そのバージョンちょうど（ピン留め）</button><button data-opt="1">2.34.2 以上なら何でもよい</button><button data-opt="2">比較演算子で、実行すると True になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 依存の衝突を点検するコマンドは？</p>
+        <div class="opts">
+          <button data-opt="0">pip list</button><button data-opt="1">python -m pip check</button><button data-opt="2">pip show</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>Could not find a version that satisfies the requirement reqeusts==...</code> の第一の容疑は？</p>
+        <div class="opts">
+          <button data-opt="0">パッケージ名の綴りミス</button><button data-opt="1">ネットが遅い</button><button data-opt="2">Python のバージョンが古い</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>手書きの入口：</strong>自分が直接使うパッケージだけを緩く書いた <code>requirements.in</code> のようなファイルを用意し、freeze でピン留め版を作る運用もあります。「なぜ入っているか分からない依存」と「自分が欲しいもの」を分ける考え方です。</p>
+      <p><strong>-r の入れ子：</strong>requirements.txt の中に <code>-r other.txt</code> と書くと、別のファイルも読み込まれます。共通部分と環境別の差分を分けるときに使います。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/venv.html" target="_blank" rel="noopener">仮想環境とパッケージ（Python公式ドキュメント）</a></p>
+      <p>公式ドキュメント: <a href="https://pip.pypa.io/en/stable/cli/pip_freeze/" target="_blank" rel="noopener">pip freeze（pip 公式）</a></p>
+      <p>まとめ：環境は「文章で記録して、作り直せる」がゴールです。次は、環境まわりで詰まったときの切り分け手順を1枚の流れにまとめます（対象バージョン：Python 3.15）。</p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>9-4 requirements.txt と再現性のある環境（読むだけ版）</h2>
+    <p>環境は「文章で記録して、作り直せる」ことがゴールです。今の環境は freeze というコマンドで、パッケージ名とバージョンの一覧としてファイルに書き出せます。</p>
+    <p>書き出したファイルが requirements.txt です。別の場所で新しい仮想環境を作り、このファイルを指定してインストールすれば、同じ組み合わせの環境が再現できます。バージョンは「ちょうどその版」と指定するのが、再現の決め手です。</p>
+    <p>書き出す前に「今どの環境にいるか」を確認すること、点検コマンドで依存の衝突がないか確かめることが大切です。パソコンでは、自分の環境で書き出しと再現を実際に試せます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'python -m pip freeze > requirements.txt',
+  tokens: ["python", " -m ", "pip", " freeze", " > ", "requirements.txt"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5], focus: "完成形のコマンド", note: "今の環境を requirements.txt に書き出すコマンドです。環境が文章になって保存されます。" },
+    { hl: [0, 1, 2], focus: "python -m pip の形", note: "「今の python に付属の pip を使う」という指定です。別の環境の pip が動く事故を防ぎます。" },
+    { hl: [3], focus: "freeze", note: "freeze は、今入っているパッケージとバージョンを「名前==バージョン」の形で一覧にする命令です。" },
+    { hl: [4, 5], focus: "ファイルへ保存", note: "「>」はシェルの働きで、出力を requirements.txt というファイルに保存します。" },
+    { hl: [5], focus: "書き出された中身", note: "直接入れた requests だけでなく、依存のパッケージも全部載ります。これが再現のための設計図です。", bubble: "requests==2.34.2" },
+    { hl: [0, 1, 2, 3, 4, 5], focus: "再現と点検", note: "別の venv で install -r requirements.txt を実行すれば同じ環境が再現でき、pip check で依存の衝突を点検できます。", code: "python -m pip install -r requirements.txt", bubble: "No broken requirements found." }
+  ],
+  quiz: [
+    { answer: 0, why: "freeze が今の環境の一覧を「名前==バージョン」の形で出し、「>」でファイルに保存します。" },
+    { answer: 0, why: "== は「そのバージョンちょうど」という指定（ピン留め）です。「以上」ではありません。" },
+    { answer: 1, why: "依存の衝突の点検は pip check です。問題なければ No broken requirements found. と出ます。" },
+    { answer: 0, why: "Could not find a version... は、まずパッケージ名の綴りミスを疑います（例：reqeusts）。" }
+  ],
+  answerCode: 'lines = ["certifi==2026.11.20", "charset-normalizer==3.5.3", "idna==3.21", "requests==2.34.2", "urllib3==2.8.0", "", "# コメント行"]\nfor line in lines:\n    if not line or line.startswith("#"):\n        continue\n    name, _, version = line.partition("==")\n    print(name, "→", version)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンは、環境を文章で記録して、別の場所で同じ環境を作り直す、実践編です。今の環境を書き出す、別の場所で再現する、依存の衝突を点検する、この往復が、再現性です。書き出しでは、自分が直接入れたものだけでなく、依存として連れてこられたパッケージも、全部記録されます。再現には、その全部が必要だからです。バージョンの指定は、以上ではなく、ちょうどその版、と決めるのが大切です。そして、書き出す前に、今どの環境にいるかを確認するのが型です。違う環境で書き出すと、関係ないものまで記録されてしまいます。環境は、文章で記録して、作り直せることがゴールです。左のステージで、環境が文章になって旅をする流れを見てから、自分のパソコンで試してみましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

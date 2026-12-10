@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9-5 仮想環境のトラブルシューティングと実務フロー | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第9章 環境構築 ／ 9-5 仮想環境のトラブルシューティングと実務フロー</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>「入れたのに見えない」「昨日まで動いたのに」——環境のトラブルは、勘で触ると長引きます。このレッスンは、9-1〜9-4 の切り分けを<strong>上から順に試すチェックリスト</strong>にまとめた実務編です。中心は「① 今いる Python を特定する（<code>sys.executable</code>）→ ② 有効化を確認する → ③ 一覧で確かめる」の順序。あわせて、システム Python を守る <code>externally-managed-environment</code> や、venv を移動すると壊れる理由まで扱います。</p>
+      <p>対象バージョン：Python 3.15（3.15.3 で動作確認）。このレッスンの練習はすべて<strong>実環境（自分の PC のターミナル）</strong>で試します。エラー文はすべて実環境で再現確認済みのものです。</p>
+      <p><strong>このレッスンでできること</strong></p>
+      <ul>
+        <li><strong>「今の Python」を特定できる</strong> — <code>sys.executable</code> とプロンプトの表示で、「どの環境で動いているか」を最初に確定できる。</li>
+        <li><strong>症状から原因を切り分けられる</strong> — <code>ModuleNotFoundError</code> の大半は「別環境に入れた」か「有効化忘れ」。順序立てて確かめられる。</li>
+        <li><strong>壊れた venv は作り直せる</strong> — venv は移動・コピーすると壊れる作り。直すのではなく、<code>requirements.txt</code> から作り直すのが正解と判断できる。</li>
+      </ul>
+      <p><strong>まずは完成形 — 切り分けチェックリスト</strong></p>
+      <pre style="background:#f4f7fb;border:1px solid #d5dee9;border-radius:8px;padding:10px 12px;overflow-x:auto"><code># 症状：ModuleNotFoundError: No module named 'requests'（入れたはずなのに）
+# 手順1：今動いている Python を特定する
+$ python -c "import sys; print(sys.executable)"
+/home/user/project/.venv/bin/python     # ← .venv の中なら有効化できている
+
+# 手順2：その環境の一覧に本当に入っているか
+$ python -m pip list | grep requests
+requests        2.34.2                  # ← 無ければ「入れた先が別環境」
+
+# 手順3：入れた先と動かす先が同じか、プロンプトで確認する
+(.venv) $                               # ← (.venv) の印が有効化の合図</code></pre>
+      <p>環境トラブルの大半は、この3手順のどこかで原因が見えます。特に「入れたのに見えない」は、手順1と手順2の食い違い——つまり<strong>入れた環境と動かしている環境が違う</strong>——が正体です（検証済み）。勘で再インストールを繰り返す前に、まず「今いる場所」を確定させてください。</p>
+      <p><strong>切り分けの道具 — 書き方を1つずつ読む</strong></p>
+      <table style="border-collapse:collapse;width:100%;font-size:14px">
+        <tr>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">書き方</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">何が起きるか・なぜ書くか</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">よくあるミス・注意</th>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>import sys; print(sys.executable)</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">「今動いている Python」の場所を表示する。切り分けの第一歩</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">パスの見た目だけで判断すること。<code>.venv</code> が含まれているかが要点です</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>source .venv/bin/activate</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">有効化は「読む」もの。<code>source</code> を付けてシェルに読み込ませる（Windows は <code>.venv\Scripts\Activate.ps1</code>）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>.venv/bin/activate</code> を直接実行すること。<code>Permission denied</code>（終了コード126）になります（検証済み）</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>error: externally-managed-environment</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">システムの Python に直接 pip で入れようとしたときの拒否（OS が管理する環境を守る仕組み）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>--break-system-packages</code> で強行すること。venv を作ってその中に入れるのが正解です</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>python -m ensurepip --default-pip</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>No module named pip</code>（pip なしで作った venv）の直し方</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">venv 自体を作り直すことでも直ります。原因は <code>--without-pip</code> で作ったことです</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">venv の移動・コピー</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">venv 内のスクリプトは元の場所を shebang に刻んでいるため、移動すると <code>cannot execute: required file not found</code>（終了コード127）になる（検証済み）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">直そうと中身を書き換えること。新しい場所で作り直し、<code>requirements.txt</code> から復元するのが正解です</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>.gitignore</code> に <code>.venv/</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">venv は作り直せるものなので、git には入れない。<code>git status</code> に大量のファイルが出たらこのサイン（検証済み）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>requirements.txt</code> まで無視すること。環境の設計図は必ずコミットします</td>
+        </tr>
+      </table>
+      <p>⚠ 先回り 1.（中心）<strong>「入れたのに見えない」は環境の取り違えです。</strong>再インストールの前に、手順1（<code>sys.executable</code>）と手順2（<code>pip list</code>）を比べてください。入れた先と動かす先が違えば、何度入れても見えません。ターミナルを新しく開くと有効化は切れている、というのも定番の原因です。</p>
+      <p>⚠ 先回り 2. <strong>python コマンドが無い環境があります。</strong><code>bash: python: command not found</code> は実在します（検証済み）。<code>python3</code> を使うか、インストール方法を見直してください。このサイトのコマンド例は <code>python</code> で統一していますが、自分の環境の実名に読み替える場面です。</p>
+      <p>⚠ 先回り 3. <strong>venv は使い捨てが前提です。</strong>壊れた・汚れた・移動した venv は、直すより作り直す方が速くて確実です。そのために <code>requirements.txt</code> を常に手元に置く——これが 9-4 とこのレッスンをつなぐ実務の型です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート（ModuleNotFoundError が出た）</div><div class="arrow">↓</div>
+        <div class="node">手順1：sys.executable で今いる Python を特定</div><div class="arrow">↓</div>
+        <div class="node">パスに .venv が含まれている？</div><div class="arrow">↓</div>
+        <div class="node">No → 有効化忘れ。source で activate を読み込む</div><div class="arrow">↓</div>
+        <div class="node">Yes → 手順2：pip list に目的のパッケージがある？</div><div class="arrow">↓</div>
+        <div class="node">No → 入れた先が別環境。この環境に入れ直す</div><div class="arrow">↓</div>
+        <div class="node">Yes → 名前の綴り・pip名とimport名の違い・自作ファイル名の衝突を確認</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">上から順に確かめるのが型です。Yes の先は「名前の綴り」と「pip名≠import名」（8-2）を確認し、それでも合わない場合は、自分の <code>requests.py</code> のようなファイル名の衝突を疑います。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p>このレッスンの練習はすべて、<strong>自分の PC のターミナルで実行する課題</strong>です。下の3段階を順に試してください。サイト内で試せる確認（手順1のコードの形）は、最後の入力欄でできます。</p>
+      <p><strong>① 写経（実環境）— 自分の環境を3手順で点検する：</strong>自分の PC で次を実行してください。3つの出力が「同じ環境」を指していること（executable の場所、pip の場所、一覧の3点がそろうこと）が正常な状態です。有効化の前後で実行し直すと、executable が変わる様子も見られます。プロンプトの <code>(.venv)</code> と見比べてください。</p>
+      <pre style="background:#f4f7fb;border:1px solid #d5dee9;border-radius:8px;padding:10px 12px;overflow-x:auto"><code>$ python -c "import sys; print(sys.executable)"
+$ python -m pip --version
+$ python -m pip list</code></pre>
+      <p><strong>② 穴埋め（実環境）— 症状と直し方の対応を補う：</strong>次の <code>___</code> に入る言葉を考えてから、自分の PC で確かめましょう。</p>
+      <pre style="background:#f4f7fb;border:1px solid #d5dee9;border-radius:8px;padding:10px 12px;overflow-x:auto"><code># 症状 → 直し方
+# bash: .venv/bin/activate: Permission denied
+#   → ___ を付けて読み込む
+# No module named pip
+#   → python -m ___ --default-pip で pip を入れる
+# error: externally-managed-environment
+#   → ___ を作ってその中に入れる</code></pre>
+      <p>答えは <code>source</code> ／ <code>ensurepip</code> ／ <code>venv</code> です。activate は実行ファイルではなく、シェルに読み込ませるスクリプトです。システム Python への拒否は「守られている」証拠で、venv が受け皿になります。</p>
+      <p><strong>③ 自力（実環境）— わざと壊して、作り直す：</strong>練習用 venv を作って <code>requests</code> を入れ、フォルダごと別名に移動して壊れることを確認してください。そのあと元の場所に新しい venv を作り、事前に保存した <code>requirements.txt</code> から復元し、<code>pip check</code> と import の成功を確認してください。移動した venv が <code>cannot execute</code> になるのは、shebang に元の場所が刻まれているためです。「壊れたら作り直す」が実務の正解です。</p>
+      <p><strong>サイト内で試せる部分 — 手順1のコード：</strong>下の欄で手順1のコードを実行すると、このサイトの疑似環境の Python の場所が表示されます。実環境では、ここに自分の PC の <code>.venv</code> のパスが出ます。「場所で特定する」感覚をつかんでください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">import sys
+print(sys.executable)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 「入れたのに見えない」ときの第一手は？</p>
+        <div class="opts">
+          <button data-opt="0">sys.executable で今の Python を特定する</button><button data-opt="1">とにかく再インストールする</button><button data-opt="2">PC を再起動する</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>.venv/bin/activate: Permission denied</code> の直し方は？</p>
+        <div class="opts">
+          <button data-opt="0">実行権限を付けて直接実行する</button><button data-opt="1">source を付けて読み込む</button><button data-opt="2">sudo で実行する</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>externally-managed-environment</code> が出たら？</p>
+        <div class="opts">
+          <button data-opt="0">venv を作ってその中に入れる</button><button data-opt="1">--break-system-packages で強行する</button><button data-opt="2">Python を入れ直す</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 移動して壊れた venv の正しい直し方は？</p>
+        <div class="opts">
+          <button data-opt="0">shebang を書き換える</button><button data-opt="1">新しい場所で作り直し、requirements.txt から復元する</button><button data-opt="2">元の場所に戻すまで使うのをやめる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>py ランチャ（Windows）：</strong>Windows では <code>py -3.15</code> のようにバージョンを指定して起動できるランチャがあります。「複数ある Python」の使い分けの道具です（9-1）。</p>
+      <p><strong>プロジェクトごとの固定：</strong>チーム開発では「このプロジェクトは 3.15」と決め、venv の作り直し手順まで README に書くのが実務です。環境の手順も「文章で残す」——再現性の考え方はここにも通じます。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/venv.html" target="_blank" rel="noopener">venv（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/sys.html#sys.executable" target="_blank" rel="noopener">sys.executable（Python公式ドキュメント）</a></p>
+      <p>まとめ：環境トラブルは「今いる場所の確定」から。venv は使い捨て、設計図（requirements.txt）で作り直す——これが実務フローです。次は第9章のエラー集です（対象バージョン：Python 3.15）。</p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>9-5 仮想環境のトラブルシューティングと実務フロー（読むだけ版）</h2>
+    <p>環境のトラブルは、勘で触らず、上から順に確かめるのが型です。最初にすることは、「今動いている Python の場所」を表示して、自分がどの環境にいるかを確定させることです。</p>
+    <p>「入れたのに見えない」の大半は、入れた環境と動かしている環境が違うことが原因です。有効化のし忘れも定番です。一覧に目的のパッケージがあるかどうかまで確かめれば、原因の当たりが付きます。</p>
+    <p>壊れた仮想環境は、直すより作り直す方が速くて確実です。そのために、環境の設計図である一覧ファイルを常に手元に置いておきます。パソコンでは、自分の環境で点検の手順を実際にたどれます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'import sys; print(sys.executable)',
+  tokens: ["import sys; ", "print", "(", "sys.executable", ")"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4], focus: "切り分けの第一歩", note: "「入れたのに見えない」ときの第一手は、この1行で今動いている Python の場所を特定することです。" },
+    { hl: [3], focus: "sys.executable", note: "sys.executable は「今この瞬間に動いている Python」の場所そのものです。名前ではなく場所で特定します。" },
+    { hl: [0, 1, 2, 3, 4], focus: "表示された場所を見る", note: "パスに .venv が含まれていれば、その仮想環境の中で動いています。含まれていなければ、有効化できていません。", bubble: "/home/user/project/.venv/bin/python" },
+    { hl: [0, 1, 2, 3, 4], focus: "手順2：一覧で確かめる", note: "次に pip list で、その環境に目的のパッケージが本当に入っているかを確認します。無ければ「入れた先が別環境」です。", code: "python -m pip list" },
+    { hl: [0, 1, 2, 3, 4], focus: "順序が大事", note: "手順1（場所の特定）→手順2（一覧）→プロンプトの (.venv) の確認。この順序で確かめれば、大半の原因は見えてきます。勘で再インストールを繰り返さないことが大切です。", code: "python -m pip list" }
+  ],
+  quiz: [
+    { answer: 0, why: "第一手は sys.executable で今の Python を特定することです。入れた先と動かす先の食い違いが大半の原因です。" },
+    { answer: 1, why: "activate は実行するものではなく、source を付けてシェルに読み込ませるスクリプトです。" },
+    { answer: 0, why: "それはシステムの Python を守るための拒否です。venv を作ってその中に入れるのが正解です。" },
+    { answer: 1, why: "venv 内のスクリプトには元の場所が刻まれているため、移動すると壊れます。新しい場所で作り直し、requirements.txt から復元します。" }
+  ],
+  answerCode: 'import sys\nprint(sys.executable)\n# 実環境では、表示されたパスに .venv が含まれているかを確認します\n# 含まれていなければ、有効化（source .venv/bin/activate）のし忘れです',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "入れたのに見えない、昨日まで動いたのに。環境のトラブルは、勘で触ると長引きます。このレッスンは、切り分けを、上から順に試すチェックリストにまとめた実務編です。最初にすることは、今動いているパイソンの場所を特定することです。次に、有効化を確認し、一覧で確かめます。入れたのに見えない、の大半は、入れた環境と、動かしている環境が違うことが正体です。再インストールを繰り返す前に、まず、今いる場所を確定させてください。壊れた仮想環境は、直すより、作り直す方が速くて確実です。そのために、環境の設計図を、常に手元に置いておくのが実務の型です。左のステージで、切り分けの順序を見てから、自分のパソコンで試してみましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

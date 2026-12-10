@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9-6 envkit — 環境再現チェックツール | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第9章 環境構築 ／ 9-6 envkit — 環境再現チェックツール</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第9章の総仕上げです。9-4 の <code>requirements.txt</code> の照合と、9-5 の「今いる環境の特定」を、1つのスクリプトにまとめます。requirements.txt のピンと実際の環境を突き合わせ、ずれがあれば教えてくれる道具 <code>envkit</code> です。集計の部分は 8-4 の wordtools の考え方を再利用します。</p>
+      <p>このプロジェクトは<strong>実環境（自分の PC の Python）</strong>で試してください。照合の仕組みと数値は実環境の Python で検証済みのものです。</p>
+      <p><strong>仕様 — 3ステップで組み立てる</strong></p>
+      <ul>
+        <li><strong>① 今いる環境を表示する</strong> — <code>sys.executable</code> で「どの Python で動いているか」を最初に出す（9-5）。</li>
+        <li><strong>② ピンと実物を照合する</strong> — requirements.txt を1行ずつ読み、<code>importlib.metadata</code> で実際のバージョンと比べる（9-4）。</li>
+        <li><strong>③ 判定を出す</strong> — 全部一致すれば「環境は再現できています」、ずれがあれば行ごとに NG を出す。</li>
+      </ul>
+      <p><strong>完成形 — 照合スクリプト</strong></p>
+      <pre style="background:#f4f7fb;border:1px solid #d5dee9;border-radius:8px;padding:10px 12px;overflow-x:auto"><code># envtool.py
+"""環境再現チェックツール: requirements.txt のピンと実際の環境を突き合わせる。"""
+import sys
+from importlib import metadata
+
+def check_requirements(path="requirements.txt"):
+    """requirements.txt の name==version を1行ずつ照合する。"""
+    ok = True
+    for line in open(path, encoding="utf-8"):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        name, _, version = line.partition("==")
+        try:
+            installed = metadata.version(name)
+        except metadata.PackageNotFoundError:
+            print(f"NG {name}: 未インストール（要求 {version}）")
+            ok = False
+            continue
+        mark = "OK" if installed == version else "NG"
+        if mark == "NG":
+            ok = False
+        print(f"{mark} {name} {installed}（要求 {version}）")
+    return ok
+
+if __name__ == "__main__":
+    print("Python:", sys.executable)
+    print("--- requirements.txt の照合 ---")
+    all_ok = check_requirements("requirements.txt")
+    print("環境は再現できています" if all_ok else "環境に差異があります")</code></pre>
+      <p>照合に使う <code>requirements.txt</code> は 9-4 の5行（certifi / charset-normalizer / idna / requests / urllib3）です。正しく再現した環境では各行が <code>OK 名前 バージョン（要求 バージョン）</code> になり、最後に「環境は再現できています」と出ます（検証済み）。行の分解には 3-4 の <code>partition("==")</code> を使い、空行とコメント行（<code>#</code>）は飛ばします——7-4 のログ集計と同じ「空行を弾く」型です。</p>
+      <p><strong>確認しておくこと</strong></p>
+      <ul>
+        <li><strong>ずらした版で NG が出た</strong> — requirements.txt の1行の版を書き換えると、その行だけ NG になることを確かめてください。</li>
+        <li><strong>未インストールで「未インストール」の表示になった</strong> — <code>PackageNotFoundError</code> を受けて、落ちずに報告できるのが道具の要件です（6-2）。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">① sys.executable で今いる環境を表示</div><div class="arrow">↓</div>
+        <div class="node">requirements.txt を1行ずつ読む</div><div class="arrow">↓</div>
+        <div class="node">空行と # の行は飛ばす</div><div class="arrow">↓</div>
+        <div class="node">② partition("==") で名前と要求バージョンに分ける</div><div class="arrow">↓</div>
+        <div class="node">実際のバージョンと比べて OK / NG を出す</div><div class="arrow">↓</div>
+        <div class="node">③ 全部 OK なら「環境は再現できています」</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">「今いる環境の表示（9-5）」→「ピンの照合（9-4）」→「判定」という、第9章の学びをそのまま組み立てた流れです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p>完成形のスクリプトは、<strong>自分の PC の実環境で実行する課題</strong>です。下の段階を順に進めてください。照合の心臓部である「行の分解と比べ方」は、サイト内の入力欄でも試せるようにしてあります。</p>
+      <p><strong>段階1（実環境）— 写経して動かす：</strong>解説パネルの完成形を <code>envtool.py</code> として保存し、9-4 で作った <code>requirements.txt</code>（5行）と同じフォルダに置いて、venv を有効化した状態で実行してください。各行が <code>OK</code> になり、最後に「環境は再現できています」と出れば成功です。最初に今いる環境（<code>sys.executable</code>）が表示されることも確認してください。</p>
+      <p><strong>段階2（実環境）— ずらして NG を見る：</strong><code>requirements.txt</code> の1行のバージョンを書き換えて再実行し、その行だけ <code>NG</code> になり、最後が「環境に差異があります」になることを確かめてください。終わったら元の版に戻しておきましょう。</p>
+      <p><strong>段階3（実環境）— 未インストールを試す：</strong>入っていないパッケージの行（例：<code>colorama==0.4.6</code>）を1行足して再実行し、プログラムが落ちずに「未インストール」と報告されることを確かめてください。例外を受けて報告するのが、道具としての要件です。</p>
+      <p><strong>サイト内で試せる部分 — 照合ロジックの模型：</strong>下の欄は、「実際の環境」を辞書で代用した模型です。行を分解し、辞書の版と比べて OK / NG を出す流れは完成形と同じです。辞書の版を書き換えると NG が出ます。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">req_lines = ["certifi==2026.11.20", "requests==2.34.2", "", "# コメント行"]
+installed = {"certifi": "2026.11.20", "requests": "2.34.2"}
+for line in req_lines:
+    if not line or line.startswith("#"):
+        continue
+    name, _, version = line.partition("==")
+    if name not in installed:
+        print("NG", name, ": 未インストール（要求", version, "）")
+    elif installed[name] == version:
+        print("OK", name, installed[name], "（要求", version, "）")
+    else:
+        print("NG", name, installed[name], "（要求", version, "）")</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. envkit が最初に表示するのは？</p>
+        <div class="opts">
+          <button data-opt="0">sys.executable で「今いる環境」</button><button data-opt="1">requirements.txt の中身</button><button data-opt="2">pip list の一覧</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 行を名前と要求バージョンに分解するのに使うのは？</p>
+        <div class="opts">
+          <button data-opt="0">strip()</button><button data-opt="1">partition("==")</button><button data-opt="2">join()</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 空行と <code>#</code> で始まる行はどう扱う？</p>
+        <div class="opts">
+          <button data-opt="0">エラーにする</button><button data-opt="1">飛ばす</button><button data-opt="2">バージョンとして読む</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 未インストールのパッケージがあったとき、道具として正しい動作は？</p>
+        <div class="opts">
+          <button data-opt="0">その場でエラーで落ちる</button><button data-opt="1">NG と表示して、照合を続ける</button><button data-opt="2">勝手にインストールする</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>発展課題 1 — ファイル集計を足す：</strong>wordtools の <code>count_text</code> を取り込み、<code>sample.txt</code>（3行：Hello world／Python venv pip／requirements）の行数・単語数・文字数（3行・6語・41文字）を表示してください。</p>
+      <p><strong>発展課題 2 — 終了コードで知らせる：</strong>差異があるときは <code>sys.exit(1)</code> で終わるようにし、シェルから判定できるようにしてください（8-4 の深掘り）。</p>
+      <p><strong>発展課題 3 — 逆向きの点検を足す：</strong>入っているのに requirements.txt に無いパッケージを「記録漏れ」として出す機能を考えてください。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/importlib.metadata.html" target="_blank" rel="noopener">importlib.metadata（Python公式ドキュメント）</a> — インストール済みパッケージのバージョンを取得する仕組みです。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/venv.html" target="_blank" rel="noopener">仮想環境とパッケージ（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>9-6 envkit — 環境再現チェックツール（読むだけ版）</h2>
+    <p>第9章の総仕上げのプロジェクトです。環境の設計図であるファイルと、実際の環境を突き合わせて、ずれがないか点検する小さな道具を作ります。</p>
+    <p>道具は、まず今いる環境を表示し、次に設計図を1行ずつ読んで、実際に入っているバージョンと比べます。空行とコメント行は飛ばします。全部一致すれば「再現できています」、ずれがあればその行に印を付けて知らせます。</p>
+    <p>未入りのパッケージがあっても、落ちずに報告するのが道具の要件です。パソコンでは、自分の環境で実際に照合を試せます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'name, _, version = line.partition("==")',
+  tokens: ["name", ", _", ", version", " = ", "line", ".partition", "(", '"=="', ")"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8], focus: "照合の心臓部", note: "requirements.txt の1行を、パッケージ名と要求バージョンに分解する行です。" },
+    { hl: [4, 5], focus: "partition", note: "partition は、指定した目印（==）の前・目印・後の3つに文字列を分けます。" },
+    { hl: [0], focus: "名前", note: "左側がパッケージ名です。この名前で、実際の環境に問い合わせます。" },
+    { hl: [2], focus: "要求バージョン", note: "右側が、設計図が要求するバージョンです。真ん中の _ は、目印そのものを受け取る捨て場所です。" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8], focus: "実物と比べる", note: "importlib.metadata で実際のバージョンを取得し、要求と一致するか比べます。", code: "installed = metadata.version(name)" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8], focus: "判定", note: "一致すれば OK、ずれれば NG、入っていなければ「未インストール」と報告します。全部 OK なら「環境は再現できています」です。", code: "installed = metadata.version(name)", bubble: "OK requests 2.34.2（要求 2.34.2）" }
+  ],
+  quiz: [
+    { answer: 0, why: "最初に sys.executable で今いる環境を表示します（9-5 の型）。どの環境を点検しているかを確定させるためです。" },
+    { answer: 1, why: "行の分解には partition(\"==\") を使います。前・目印・後の3つに分かれるので、名前と版を取り出しやすい形です。" },
+    { answer: 1, why: "空行とコメント行（#）は照合の対象ではないので飛ばします。ログ集計と同じ「空行を弾く」型です。" },
+    { answer: 1, why: "例外を受けて NG と報告し、照合を続けるのが道具の要件です。落ちてしまっては点検になりません。" }
+  ],
+  answerCode: 'req_lines = ["certifi==2026.11.20", "charset-normalizer==3.5.3", "idna==3.21", "requests==2.34.2", "urllib3==2.8.0", "", "# コメント行", "colorama==0.4.6"]\ninstalled = {"certifi": "2026.11.20", "charset-normalizer": "3.5.3", "idna": "3.21", "requests": "2.34.2", "urllib3": "2.8.0"}\nok = True\nfor line in req_lines:\n    if not line or line.startswith("#"):\n        continue\n    name, _, version = line.partition("==")\n    if name not in installed:\n        print("NG", name, ": 未インストール（要求", version, "）")\n        ok = False\n    elif installed[name] == version:\n        print("OK", name, installed[name], "（要求", version, "）")\n    else:\n        print("NG", name, installed[name], "（要求", version, "）")\n        ok = False\nprint("環境は再現できています" if ok else "環境に差異があります")',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "だいきゅう章の総仕上げとして、環境が再現できているかを点検する、小さな道具を作ります。道具は、まず、今いる環境を表示します。次に、環境の設計図を、いち行ずつ読んで、実際に入っているバージョンと比べます。空行と、コメントの行は、飛ばします。全部一致すれば、再現できています、と出し、ずれがあれば、その行に印を付けて知らせます。入っていないパッケージがあっても、落ちずに報告するのが、道具としての要件です。これは、設計図の照合と、今いる環境の特定という、この章で学んだ二つを、一つのプログラムにまとめたものです。左のステージで、照合の流れを見てから、自分のパソコンで組み立ててみましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

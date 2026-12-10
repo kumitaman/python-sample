@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9-2 仮想環境 venv — プロジェクトごとの箱 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第9章 環境構築 ／ 9-2 仮想環境 venv — プロジェクトごとの箱</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>対象バージョン：Python 3.15（3.15.2 で動作確認）</p>
+      <p>9-1 で、パソコンに Python 3.15 が入りました。次に必要になるのが<strong>仮想環境（venv）</strong>です。仮想環境とは、プロジェクトフォルダの中に作る<strong>「そのプロジェクト専用の Python 一式の箱」</strong>。箱ごとにライブラリを分けて入れられるので、プロジェクト同士が干渉しません。合言葉は<strong>「1プロジェクトに1つの箱」</strong>。ライブラリのインストール（9-3 の <code>pip</code>）は、原則として<strong>有効化した仮想環境の中</strong>で行います。箱の外（PC 全体）に直接入れる習慣は、衝突事故のもとです。</p>
+      <p><strong>なぜ箱が要るのか。</strong>アプリA はライブラリX の v1.0 でないと動かない、アプリB はライブラリX の v2.0 でないと動かない——1つの環境に X は1つの版しか入らないので、A と B は共存できません。ライブラリは進化するので、版ごとに動きが変わります。全部のプロジェクトが1つの環境を共有していると、ある日 B のために X を v2.0 に上げた瞬間、A が壊れます。解決策は単純で、<strong>プロジェクトごとに環境（箱）を分ける</strong>こと。箱A には X の v1.0、箱B には X の v2.0 を入れれば、両方とも平和に動きます。これが仮想環境の存在理由です。</p>
+      <p><strong>作成と有効化 — コマンドは OS 別。</strong>箱を作るコマンドは、プロジェクトのフォルダで <code>python -m venv .venv</code>（作るのは1回だけ）。有効化（入室）は、Windows が <code>.venv\Scripts\activate</code>、macOS・Linux が <code>source .venv/bin/activate</code>。無効化（退室）はどちらも <code>deactivate</code> です。有効化すると、ターミナルのプロンプトの先頭に <strong><code>(.venv)</code></strong> と表示されます。これが「今この箱の中にいる」サインです。有効化している間、そのターミナルでの <code>python</code> と <code>pip</code> は<strong>箱の中のもの</strong>を指すようになります。</p>
+      <p>フォルダ名に <code>.venv</code> が推奨される理由は3つ：名前を見れば用途が分かること、先頭のドットでシェルの一覧では非表示になり邪魔にならないこと、そして設定ファイル用の <code>.env</code> と名前が衝突しないことです。</p>
+      <p>大事な性質：<strong>venv の中に入る Python の版は、<code>python -m venv</code> を実行した Python の版で決まります</strong>。3.15 で作れば中身は 3.15、古い Python で作れば中身も古いまま。だから作る前に 9-1 の確認（<code>python --version</code>）が効いてきます。また VS Code などのエディタでは、作成した <code>.venv</code> をインタープリタとして選ぶことで、エディタの実行も箱の中の Python になります（ターミナルの有効化とは別設定、という 9-1 の話と同じです）。</p>
+      <p><strong>箱は「作り直せる」のが強み。</strong>仮想環境はプロジェクトフォルダの中のただのフォルダです。調子が悪くなったら <code>.venv</code> を削除して <code>python -m venv .venv</code> からやり直せます。そして、入れていたライブラリの一覧を <code>requirements.txt</code> に記録しておけば、作り直した箱に<strong>一括で復元</strong>できます。その記録と復元の方法が、9-3 の主題です。</p>
+      <p>⚠ 先回り1：<strong>venv の概念そのもので止まらない</strong> —— 「仮想」という言葉に身構えがちですが、実体はただのフォルダです。特別なソフトでも、PC の中に別の PC を作る仕組みでもありません。「プロジェクト専用の Python 一式が入ったフォルダ」と捉えれば十分です。</p>
+      <p>⚠ 先回り2：<strong>有効化忘れは ModuleNotFoundError の主因の1つ</strong> —— 「インストールしたのに <code>ModuleNotFoundError</code>」の多くは、<strong>入れたときと実行するときで環境が違う</strong>ことが原因です。切り分けは2点：プロンプトに <code>(.venv)</code> が付いているか、そして <code>import sys; print(sys.executable)</code> が <code>.venv</code> の中を指しているか。どちらかが違えば、それは「別の部屋」で作業しています。</p>
+      <p>⚠ 先回り3：<strong>Windows PowerShell で activate がブロックされることがある</strong> —— <code>.venv\Scripts\activate</code> の代わりに PowerShell 用の <code>Activate.ps1</code> を使うと、実行ポリシーによってスクリプトの実行がブロックされることがあります。これは venv の故障ではなく PowerShell の安全設定です。対処（ポリシー変更コマンド）は深掘りに置きました。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">① 作成：python -m venv .venv（プロジェクトごとに1回）</div><div class="arrow">↓</div>
+        <div class="node">② 有効化：activate してプロンプトの (.venv) を確認</div><div class="arrow">↓</div>
+        <div class="node">③ インストール：箱の中で python -m pip install（9-3）</div><div class="arrow">↓</div>
+        <div class="node">④ 実行：箱の Python でプログラムを動かす</div>
+      </div>
+      <p style="margin-top:12px">② を飛ばして ③④ を行うのが、有効化忘れの事故パターンです。ターミナルを開き直したら、そのたびに ② が必要だと覚えてください（有効化はターミナルごとの設定です）。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p>venv の操作はサイト内の疑似環境では再現できないため、練習はチェックリスト形式＋コマンド写経（自分のPCで実行）です。</p>
+      <p><strong>① 自分のPCで確認（実環境）— 箱を作って入室する：</strong>練習用フォルダを作って、その中で次を実行しましょう。</p>
+      <p><code>python --version</code>（作る前に版を確認。9-1 の型）<br>
+      <code>python -m venv .venv</code>（箱を作る）<br>
+      Windows の場合：<code>.venv\Scripts\activate</code>／ macOS・Linux の場合：<code>source .venv/bin/activate</code><br>
+      <code>python -c "import sys; print(sys.executable)"</code>（箱の中を指すか確認）<br>
+      <code>deactivate</code>（退室）</p>
+      <p>確認項目：プロジェクトフォルダの中に <code>.venv</code> フォルダができた／有効化でプロンプトに <code>(.venv)</code> が付いた（付かない場合は OS 別表と見比べ、PowerShell のブロックは先回り3を参照）／<code>sys.executable</code> が <code>.venv</code> の中を指した。続けて、<code>deactivate</code> で <code>(.venv)</code> が消えること、ターミナルを開き直すと未有効化に戻ることも確認しましょう。仕上げに、フォルダを2つ作ってそれぞれに <code>.venv</code> を作り、片方の箱が他方に影響しないこと、片方の <code>.venv</code> を削除して作り直せることを確かめます。</p>
+      <p><strong>② サイト内で試せる確認練習：</strong>「入室できているか」の判定は、<code>sys.executable</code> のパスに <code>.venv</code> が含まれているかどうかです。下の欄のプログラムで、その判定の考え方を試せます。パスを箱の外のものに書き換えると、結果がどう変わるかも見てみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">path = "/Users/kumi/projA/.venv/bin/python"
+if ".venv" in path:
+    print("入室中：箱の中の Python です")
+else:
+    print("箱の外：本体の Python です")</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+      <p>「解答例を表示」では、自分のPCで実行するコマンド列（作成→有効化→確認→退室）と、判定プログラムの完成形を確認できます（コマンド列はコメントとして載せてあるので、そのまま実行してもエラーになりません）。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 仮想環境（venv）を作る一番の理由は？</p>
+        <div class="opts">
+          <button data-opt="0">Python の実行速度を上げるため</button><button data-opt="1">プロジェクトごとに環境を分け、ライブラリのバージョン衝突を避けるため</button><button data-opt="2">コードを暗号化するため</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 有効化（activate）できているサインは？</p>
+        <div class="opts">
+          <button data-opt="0">Python のアイコンが変わる</button><button data-opt="1">.venv フォルダが消える</button><button data-opt="2">プロンプトの先頭に (.venv) と表示される</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. venv の中に入る Python のバージョンは何で決まりますか？</p>
+        <div class="opts">
+          <button data-opt="0">python -m venv を実行した Python のバージョン</button><button data-opt="1">常にその時点の最新版が自動で入る</button><button data-opt="2">.venv というフォルダ名で決まる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 仮想環境の調子が悪くなったら？</p>
+        <div class="opts">
+          <button data-opt="0">PC を初期化するしかない</button><button data-opt="1">Python 本体を入れ直す</button><button data-opt="2">.venv フォルダごと削除して作り直せる。requirements.txt があればライブラリも復元できる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>pyvenv.cfg：</strong>箱の中には <code>pyvenv.cfg</code> という設定ファイルがあり、箱の「戸籍」が書かれています。代表的な項目は、<code>home</code>（元になった Python の場所）、<code>include-system-site-packages = false</code>（PC 全体のライブラリを箱から見せない＝分離の宣言）、<code>version</code>（箱の Python の版）、<code>executable</code>（実行ファイルの場所）、<code>command</code>（この箱を作ったときのコマンド）です。<code>sys.executable</code> の指す先と見比べると、箱の仕組みが具体的に見えてきます。</p>
+      <p><strong>PowerShell の実行ポリシー：</strong><code>Activate.ps1</code> がブロックされる場合の代表的な対処は、現在のユーザー範囲だけポリシーを緩めるコマンド <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code> です（管理者権限は不要な範囲指定）。ただしこれは PC の安全設定の変更なので、意味を理解した上で、必要な場合にだけ実行してください。コマンドプロンプト（cmd）では <code>activate</code>（バッチ版）がポリシーの影響を受けないため、そちらで回避する方法もあります。</p>
+      <p><strong>箱の中身の実体：</strong>venv の中の Python は、本体を丸ごと複製したものではなく、元の Python へのリンクや小さな実行ファイルを中心に構成されています。だから箱は軽く、プロジェクトごとに何個作っても負担は小さいのです。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/venv.html" target="_blank" rel="noopener">仮想環境とパッケージ（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/venv.html" target="_blank" rel="noopener">venv（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>9-2 仮想環境 venv — プロジェクトごとの箱（読むだけ版）</h2>
+    <p>仮想環境（venv）は、プロジェクトフォルダの中に作る「そのプロジェクト専用の Python 一式の箱」です。プロジェクトごとに環境を分ければ、ライブラリのバージョン衝突を避けられます。</p>
+    <p>作り方はプロジェクトのフォルダで箱を作るコマンドを1回実行すること。activate で「入室」し、プロンプトの表示と今の Python の場所で入室を確認します。箱はフォルダごと消して作り直せます。パソコンでは、箱ができて入室する様子をステップで見ながら、自分のPCでの作成手順を練習できます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'python -m venv .venv',
+  tokens: ["python", " -m", " venv", " .venv"],
+  steps: [
+    { hl: [], focus: "箱が無い状態", note: "箱が無い状態では、プロジェクトA と B が同じ場所でライブラリを取り合います（v1.0 と v2.0 の衝突）。", code: "A: ライブラリX v1.0 が必要", bubble: "衝突！" },
+    { hl: [0, 1, 2, 3], focus: "箱を作る", note: "python -m venv .venv を実行すると、プロジェクトフォルダの中に専用の箱 .venv ができます。", bubble: ".venv フォルダができた" },
+    { hl: [3], focus: "箱の中身", note: "箱の中には、そのプロジェクト専用の Python 一式が用意されます。版は「作った Python」の版です。", bubble: "Python 3.15 一式" },
+    { hl: [], focus: "入室（activate）", note: "activate は「入室」。プロンプトに (.venv) と表示されるのが、入室できているサインです。", code: "source .venv/bin/activate", bubble: "(.venv) $" },
+    { hl: [], focus: "指す先が箱の中へ", note: "入室中は python も pip も箱の中のものを指します。sys.executable が .venv の中を指すのが証拠です。", code: "print(sys.executable)", bubble: ".../projA/.venv/bin/python" },
+    { hl: [], focus: "退室と作り直し", note: "deactivate で退室。箱はフォルダごと消して作り直せます（復元は requirements.txt ＝ 9-3）。", code: "deactivate" }
+  ],
+  quiz: [
+    { answer: 1, why: "プロジェクトごとに環境を分け、箱ごとに違う版のライブラリを入れられるので、バージョン衝突を避けられます。" },
+    { answer: 2, why: "有効化できると、ターミナルのプロンプトの先頭に (.venv) と表示されます。これが入室のサインです。" },
+    { answer: 0, why: "箱の中に入る Python の版は、python -m venv を実行した Python の版で決まります。作る前の版確認が大事な理由です。" },
+    { answer: 2, why: "仮想環境はプロジェクトフォルダの中のただのフォルダです。削除して作り直せて、requirements.txt があればライブラリも復元できます。" }
+  ],
+  answerCode: '# 自分のPCで実行するコマンド列（プロジェクトのフォルダで）\n# python --version        作る前に版を確認（9-1 の型）\n# python -m venv .venv    箱を作る\n# .venv\\Scripts\\activate        （Windows）入室\n# source .venv/bin/activate     （macOS・Linux）入室\n# python -c "import sys; print(sys.executable)"   箱の中を指すか確認\n# deactivate              退室\n\n# サイト内で試せる確認練習（パスの文字列で入室判定）\npath = "/Users/kumi/projA/.venv/bin/python"\nif ".venv" in path:\n    print("入室中：箱の中の Python です")\nelse:\n    print("箱の外：本体の Python です")',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "仮想環境とは、プロジェクトフォルダの中に作る、そのプロジェクト専用の、パイソン一式の箱のことです。なぜ箱が要るのでしょうか。あるプロジェクトは、ライブラリの古い版でないと動かない。別のプロジェクトは、新しい版でないと動かない。ひとつの環境を共有していると、この衝突が起きて、どちらかが壊れます。箱を分ければ、それぞれに違う版を入れられるので、両方とも平和に動きます。箱の作り方は、プロジェクトのフォルダで作成コマンドを1回実行するだけです。入室すると、画面の端に箱の名前が表示されます。それが、入室できているサインです。箱の中のパイソンの版は、箱を作ったときのパイソンの版で決まります。箱は、調子が悪くなったらフォルダごと消して作り直せます。左のステージで、箱ができて入室する様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>
