@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3-9 集合 — 重複のない集まりと集合演算 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第3章 データ構造 — リスト・辞書・集合 ／ 3-9 集合 — 重複のない集まりと集合演算</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>集合（set）は、<strong>重複を許さない集まり</strong>です。同じ値を何度入れても1つだけが残ります。「重複を取り除きたい」「含まれているかだけ素早く知りたい」「2つのグループの共通点・違いを出したい」——そういう場面の道具です。数学の集合と同じ4つの演算（和・積・差・対称差）がそのまま使えます。</p>
+      <p>たとえば <code>basket = {'apple', 'orange', 'apple', 'pear', 'orange', 'banana'}</code> と書くと、重複した <code>'apple'</code> と <code>'orange'</code> が自動で消え、4種類だけが残ります。波括弧に値を並べる書き方は辞書と似ていますが、<code>キー: 値</code> のペアではなく値だけを並べると集合になります。<code>'orange' in basket</code> のような所属判定は高速で、「あるかどうか」だけ知りたい場面で真価を発揮します。</p>
+      <p><code>set()</code> にリストや文字列を渡すと、その要素の集合になります。<code>a = set('abracadabra')</code> は文字列を1文字ずつばらした集合 <code>{'a', 'b', 'r', 'c', 'd'}</code> です（重複文字はここでも消えます）。</p>
+      <p>4つの演算の整理：和集合 <code>a | b</code> は「どちらかに入っている」（2つの円の全体）、積集合 <code>a &amp; b</code> は「両方に入っている」（重なった部分だけ）、差集合 <code>a - b</code> は「a に入って b に入っていない」（引き算の向きで結果が変わります）、対称差集合 <code>a ^ b</code> は「どちらか一方だけに入っている」（重ならない部分の合計）です。<code>|</code> は「または」、<code>&amp;</code> は「かつ」のイメージで、2-4 の <code>or</code> / <code>and</code> と役割が似ています。</p>
+      <p>⚠ 先回り1：空集合は <code>{}</code> ではなく <code>set()</code> で作ります（最重要の罠）。<code>{}</code> は空の<strong>辞書</strong>です（3-8 でも警告しました）。<code>type({})</code> は <code>dict</code>、<code>type(set())</code> は <code>set</code>。要素が1つでもあれば <code>{'apple'}</code> と書けますが、空のときだけは <code>set()</code> が必須です。</p>
+      <p>⚠ 先回り2：リストは集合の要素になれません。<code>{[1, 2]}</code> → <code>TypeError: unhashable type: 'list'</code>。辞書のキー（3-8）とまったく同じエラー・同じルールです：「要素にできる ＝ 変更できない型だけ」。文字列・数値・タプルは要素になれます。</p>
+      <p>⚠ 先回り3：集合に順序はありません。表示順は当てにならず、<code>basket[0]</code> のようなインデックスもありません（<code>TypeError: 'set' object is not subscriptable</code>）。「順番に取り出したい」なら集合ではなくリストの仕事です。並べたいときは <code>sorted()</code> でリスト化します（深掘り参照）。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄をそのまま実行して、重複のあるリストを <code>set</code> にして重複を取り除いてみましょう。重複が消えた集合／3／True／False と出れば成功です（集合の表示順は環境で変わることがあります）。</p>
+      <p><strong>② 穴埋め：</strong><code>a = {1, 2, 3}</code> と <code>b = {2, 3, 4}</code> に対して、「どちらかに入っている」「両方に入っている」「a だけに入っている」「どちらか一方だけ」を出す演算記号（<code>|</code> <code>&amp;</code> <code>-</code> <code>^</code>）を使い分けてみましょう。詰まったら解答例で確認できます。</p>
+      <p><strong>③ 自力：</strong>2つのグループ（例：サッカー部と吹奏楽部のメンバー）の集合を作り、①両方に所属する人（積集合）、②どちらか一方だけに所属する人（対称差）、③どちらかに所属する人全員（和集合）を表示してみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">nums = [1, 2, 2, 3, 3, 3]
+unique = set(nums)
+print(unique)
+print(len(unique))
+print(2 in unique)
+print(5 in unique)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>{}</code> の型は？</p>
+        <div class="opts">
+          <button data-opt="0">set（空の集合）</button><button data-opt="1">dict（空の辞書。空の集合ではない）</button><button data-opt="2">list</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 空の集合を作る正しい書き方は？</p>
+        <div class="opts">
+          <button data-opt="0">set()（{} は空の辞書になってしまう）</button><button data-opt="1">{ } と空白を入れる</button><button data-opt="2">空の集合は作れない</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>basket = {'apple', 'orange', 'apple'}</code> の要素数 <code>len(basket)</code> は？</p>
+        <div class="opts">
+          <button data-opt="0">3（書いた個数のまま）</button><button data-opt="1">2（重複した 'apple' が自動で消える）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 「a と b の<strong>両方</strong>に入っている要素だけ」を出す演算は？</p>
+        <div class="opts">
+          <button data-opt="0">a | b（和集合）</button><button data-opt="1">a &amp; b（積集合）</button><button data-opt="2">a ^ b（対称差集合）</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>順序が欲しいときは <code>sorted()</code>：</strong>集合そのものに順序はありませんが、<code>sorted({'banana', 'apple'})</code> → <code>['apple', 'banana']</code> のように、並べ替えた<strong>リスト</strong>として取り出せます（3-3 の <code>sorted()</code> の再登場です）。</p>
+      <p><strong>要素の追加と削除：</strong><code>s.add('x')</code> は要素を1つ追加します。削除には2種類あり、<code>s.remove('x')</code> は無い要素だと <code>KeyError</code>、<code>s.discard('x')</code> は無い要素でもエラーになりません。辞書の角括弧と <code>.get()</code> の関係（3-8）と同じ「厳しい版／穏やかな版」のペアです。</p>
+      <p><strong>frozenset の存在だけ：</strong>集合には「変更できない版」の <code>frozenset</code> という型もあります。変更できないので、辞書のキーや、集合の要素になれます。ここでは存在の紹介だけに留めます。</p>
+      <p><strong>タプルでも「中身次第」：</strong>タプルは要素になれますが、中にリストを含むタプル（例：<code>(1, [2, 3])</code>）は要素になれません。変更可能な部分を抱えているためで、辞書のキー（3-8 の深掘り）と同じ判定です。ルールはどこまでも1つ——「変更できないものだけ」です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/stdtypes.html#set-types-set-frozenset" target="_blank" rel="noopener">集合型 — set, frozenset（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/datastructures.html#sets" target="_blank" rel="noopener">集合型（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>3-9 集合 — 重複のない集まりと集合演算（読むだけ版）</h2>
+    <p>集合は、重複を許さない集まりです。同じ値を何度入れても1つだけが残るので、重複を取り除きたい場面や、含まれているかだけを素早く知りたい場面に向いています。</p>
+    <p>数学と同じ4つの演算——どちらかに入っている、両方に入っている、片方だけにある、どちらか一方だけにある——がそのまま使えます。ただし集合に順番はなく、空の集合は <code>set()</code> で作ります（<code>{}</code> は空の辞書です）。</p>
+    <p>パソコンでは、ベン図の重なりが演算結果として色づく様子を動きで見ながら、練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "print(a & b)",
+  tokens: ["print", "(", "a", " & ", "b", ")"],
+  steps: [
+    { hl: [2], focus: "重複は自動で消える", note: "'apple' を2回書いても、残るのは1つだけです。", code: "basket = {'apple', 'orange', 'apple', 'pear'}" },
+    { hl: [0, 1, 5], focus: "所属判定", note: "'orange' in basket は True。集合の所属判定は高速です。", code: "print('orange' in basket)", bubble: "True" },
+    { hl: [3], focus: "和集合 |", note: "a | b は、どちらかに入っている要素すべてです。", code: "print(a | b)", bubble: "{1, 2, 3, 4}" },
+    { hl: [2, 3, 4], focus: "積集合 &", note: "a & b は、両方に入っている要素だけです（重なった部分）。", code: "print(a & b)", bubble: "{2, 3}" },
+    { hl: [3], focus: "差集合 -", note: "a - b は、a に入って b に入っていない要素です。向きで結果が変わります。", code: "print(a - b)", bubble: "{1}" },
+    { hl: [3], focus: "対称差集合 ^", note: "a ^ b は、どちらか一方だけに入っている要素です。", code: "print(a ^ b)", bubble: "{1, 4}" }
+  ],
+  quiz: [
+    { answer: 1, why: "{} は空の辞書 dict です。空の集合は set() で作ります。" },
+    { answer: 0, why: "要素が1つでもあれば {'apple'} と書けますが、空のときだけは set() が必須です。" },
+    { answer: 1, why: "集合は重複を許さないので、重複した 'apple' は自動で消えて2つになります。" },
+    { answer: 1, why: "両方に入っている要素だけを出すのは積集合 a & b です。" }
+  ],
+  answerCode: "a = {1, 2, 3}\nb = {2, 3, 4}\nprint(a | b)\nprint(a & b)\nprint(a - b)\nprint(a ^ b)",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "集合は、重複を許さない集まりです。同じ値を何度入れても、ひとつだけが残ります。含まれているかを調べるのも、得意です。集合には、数学と同じ、四つの演算があります。どちらかに入っているものを集める、両方に入っているものだけを残す、片方だけにあるものを取り出す、といった使い分けができます。ただし、集合に、順番はありません。空の集合を作るときの書き方にも、注意が必要です。左のステージで、演算の違いを見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

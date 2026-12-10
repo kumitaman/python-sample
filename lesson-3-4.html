@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3-4 リストと辞書 — データをまとめて扱う | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第3章 データ構造 — リスト・辞書・集合 ／ 3-4 リストと辞書 — データをまとめて扱う</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>データをまとめて扱う道具は2つあります。<strong>リスト</strong>は「番号で引く並び」、<strong>辞書</strong>は「キー（名前）で引く対応表」です。このレッスンでは、両方を並べて見比べます。</p>
+      <p>リストは 3-2 で学んだ通りです。<code>fruits = ["りんご", "みかん", "ぶどう"]</code> のとき、<code>fruits[0]</code> は <code>りんご</code>（番号は 0 から始まります）、<code>fruits[-1]</code> は <code>ぶどう</code>（後ろから数えます）。<code>fruits.append("もも")</code> で末尾に追加でき、<code>len(fruits)</code> で要素の個数が分かり、<code>fruits[1:3]</code> のようなスライスで「インデックス1以上3未満」を取り出せます。</p>
+      <p>辞書は、キーと値のペアを波括弧で並べます。<code>person = {"name": "クミ", "age": 20}</code> は、「name」というキーに「クミ」、「age」というキーに 20 が対応している対応表です。値を取り出すときは番号ではなくキーを使い、<code>person["name"]</code> で <code>クミ</code> が返ります。</p>
+      <p>まとめると、並びの順番が大事なデータはリスト、名前で引けるようにしたいデータは辞書、という使い分けになります。</p>
+      <p>⚠ 先回り：<code>b = a</code> はコピーではありません。リストでは <code>b = a</code> とすると、<code>b</code> も <code>a</code> も<strong>同じリスト</strong>を指します。<code>b</code> を変えると <code>a</code> も変わります。本当のコピーは <code>b = a.copy()</code>。エラーが出ず結果だけ壊れる、最も気づきにくい落とし穴です（次の 3-5 で詳しく扱います）。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行して、リストは番号で、辞書はキーで引くことを確認しましょう。</p>
+      <p><strong>② 穴埋め：</strong><code>print(fruits[___])</code> で「ぶどう」を表示する式と、<code>print(person[___])</code> で 20 を表示する式を完成させましょう（ぶどうは後ろから数える番号でも取れます。年齢はキーで引きます）。</p>
+      <p><strong>③ 自力：</strong>好きな食べ物を3つ並べたリストと、クミのプロフィール辞書（キー <code>name</code> と <code>age</code>）を作り、リストの最後の要素と、辞書の名前を表示してみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">fruits = ["りんご", "みかん", "ぶどう"]
+print(fruits[0])
+print(fruits[-1])
+fruits.append("もも")
+print(fruits)
+person = {"name": "クミ", "age": 20}
+print(person["name"])</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>fruits = ["りんご", "みかん", "ぶどう"]</code> のとき <code>fruits[0]</code> は？</p>
+        <div class="opts">
+          <button data-opt="0">りんご</button><button data-opt="1">みかん</button><button data-opt="2">ぶどう</button><button data-opt="3">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>fruits[-1]</code> は？</p>
+        <div class="opts">
+          <button data-opt="0">りんご</button><button data-opt="1">みかん</button><button data-opt="2">ぶどう</button><button data-opt="3">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>person = {"name": "クミ", "age": 20}</code> のとき <code>person["age"]</code> は？</p>
+        <div class="opts">
+          <button data-opt="0">クミ</button><button data-opt="1">20</button><button data-opt="2">age</button><button data-opt="3">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 辞書から値を取り出す方法は？</p>
+        <div class="opts">
+          <button data-opt="0">番号で引く</button><button data-opt="1">キーで引く</button><button data-opt="2">順番に数える</button><button data-opt="3">取り出せない</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p>先回りの警告を、もう少し詳しく見ておきましょう。リストで <code>b = a</code> と書いても、リストは複製されません。<code>b</code> と <code>a</code> は同じリストを指すので、<code>b</code> 経由で要素を追加すると、<code>a</code> から見ても増えています。</p>
+      <p>独立したコピーが欲しいときは <code>b = a.copy()</code> と書きます。こうすると新しいリストが作られ、片方を変えても、もう片方は変わりません。なぜ代入だけでは複製にならないのか——「名前札と実体」のモデルで考える方法を、次の 3-5「参照とコピー」で扱います。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/datastructures.html" target="_blank" rel="noopener">データ構造（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/stdtypes.html#list" target="_blank" rel="noopener">list（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/stdtypes.html#dict" target="_blank" rel="noopener">dict（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>3-4 リストと辞書 — データをまとめて扱う（読むだけ版）</h2>
+    <p>データをまとめて扱う道具は2つあります。リストは「番号で引く並び」で、<code>fruits[0]</code> で最初の要素、<code>fruits[-1]</code> で最後の要素が取り出せます。辞書は「キーで引く対応表」で、<code>person["name"]</code> のように、名前（キー）で値を引きます。</p>
+    <p>並びの順番が大事なデータはリスト、名前で引けるようにしたいデータは辞書、という使い分けです。</p>
+    <p>注意点は1つ。<code>b = a</code> はコピーではなく、両方が同じリストを指します。本当のコピーは <code>b = a.copy()</code> です。パソコンでは、リストと辞書の引き方の違いを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'person = {"name": "クミ", "age": 20}',
+  tokens: ["person", " = ", "{", '"name"', ": ", '"クミ"', ", ", '"age"', ": ", "20", "}"],
+  steps: [
+    { hl: [], focus: "リストは番号で引く", note: "fruits = [\"りんご\", \"みかん\", \"ぶどう\"] — fruits[0] は「りんご」。番号は 0 から始まります。", code: 'fruits = ["りんご", "みかん", "ぶどう"]', bubble: "りんご" },
+    { hl: [], focus: "後ろから数える", note: "fruits[-1] は「ぶどう」。負の番号は後ろから数えます。fruits.append(\"もも\") で、末尾への追加もできます。", code: "print(fruits[-1])", bubble: "ぶどう" },
+    { hl: [2, 3, 4, 5, 10], focus: "辞書はキーで引く", note: "person = {\"name\": \"クミ\", \"age\": 20} — 辞書は、キーと値のペアの対応表です。番号ではなくキーで引きます。", code: 'person = {"name": "クミ", "age": 20}', bubble: "対応表ができた" },
+    { hl: [3, 4, 5], focus: "キーで値を取り出す", note: "person[\"name\"] は「クミ」。person[\"age\"] は 20 です。並びはリスト、名前で引きたいデータは辞書、という使い分けです。", code: 'print(person["name"])', bubble: "クミ" }
+  ],
+  quiz: [
+    { answer: 0, why: "りんご です。リストの番号は 0 から始まります。" },
+    { answer: 2, why: "ぶどう です。負の番号は後ろから数え、-1 は最後の要素です。" },
+    { answer: 1, why: "20 です。辞書はキーで引くので、\"age\" に対応する値が返ります。" },
+    { answer: 1, why: "キーで引きます。辞書は、キーと値のペアの対応表です。" }
+  ],
+  answerCode: "fruits = [\"りんご\", \"みかん\", \"ぶどう\"]\nprint(fruits[0])\nprint(fruits[-1])\nfruits.append(\"もも\")\nprint(fruits)\nperson = {\"name\": \"クミ\", \"age\": 20}\nprint(person[\"name\"])\nprint(person[\"age\"])",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "データを、まとめて扱う道具は、ふたつあります。リストは、番号で引く並びです。番号は、ゼロから始まり、マイナスいちは、最後の要素を指します。辞書は、キーで引く、対応表です。名前というキーには、クミ、年齢というキーには、にじゅう、というように、キーと値が、ペアになっています。値を取り出すときは、番号ではなく、キーを使います。並びの順番が大事なデータは、リスト、名前で引けるようにしたいデータは、辞書、という使い分けです。注意が、ひとつあります。リストを、別の変数に代入しても、コピーにはなりません。両方が、同じリストを指すので、片方を変えると、もう片方も、変わってしまいます。本当のコピーの書き方は、次のレッスンで扱います。左のステージで、リストと辞書の引き方の違いを見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

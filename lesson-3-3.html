@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3-3 リストの操作 — 追加・削除・並べ替えと「Noneを返すメソッド」 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第3章 データ構造 — リスト・辞書・集合 ／ 3-3 リストの操作 — 追加・削除・並べ替えと「Noneを返すメソッド」</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>リストには、中身を操作する<strong>メソッド</strong>が一通り揃っています。このレッスンの本丸はメソッドの顔ぶれそのものより、1つの設計原則です：<strong>リストを変更だけするメソッドは <code>None</code> を返す</strong>。<code>x = fruits.sort()</code> と書いてデータを失ったように見える事故は、この原則を知らないことが原因です。先に原則を押さえてから、メソッドを使い倒しましょう。</p>
+      <p>追加は3つ。<code>append('ぶどう')</code> は末尾に要素を1つ追加します。<code>insert(1, 'もも')</code> はインデックス1の要素の<strong>直前</strong>に差し込みます。<code>extend([4, 5])</code> は相手の要素を<strong>ばらして</strong>末尾に足します。戻り値はいずれも <code>None</code> です。</p>
+      <p>削除は、<code>remove('もも')</code> が値の<strong>最初の1つだけ</strong>を消し、<code>pop()</code> は末尾を取り除いて<strong>取り除いた値を返します</strong>（番号も指定できます）。<code>del fruits[1]</code> は番号指定の削除ですが、これはメソッドではなく<strong>文</strong>で、値を返しません。<code>clear()</code> は全要素を削除します。</p>
+      <p>並べ替えは2つの書き方があります。<code>sort()</code> は<strong>元のリストそのもの</strong>を並べ替えて <code>None</code> を返します。<code>sorted(fruits)</code> は並べ替えた<strong>新しいリスト</strong>を返し、元のリストは変わりません。結果を変数で受け取りたいときはこちらです。</p>
+      <p>値を返すメソッドには、ほかに <code>index('バナナ')</code>（最初に現れる位置）と <code>count('りんご')</code>（個数。無い値なら 0 で、エラーにはなりません）があります。整理すると、「変更だけを行う <code>append</code> / <code>insert</code> / <code>remove</code> / <code>sort</code> / <code>reverse</code> / <code>extend</code> / <code>clear</code> は <code>None</code>」、「値を返す <code>pop</code> / <code>index</code> / <code>count</code> は値そのもの」です。この原則は、公式チュートリアルにも「Python の変更可能なデータ構造全てについての設計上の原則」と明記されています。なお、<code>sort()</code> が「元のリストそのものを書き換える」性質は、次の 3-5「参照とコピー」の理解と合流します。</p>
+      <p>⚠ 先回り：いちばん多い事故は <code>x = fruits.sort()</code> で、<code>x</code> は <code>None</code> になります（並べ替え自体は <code>fruits</code> に対して行われています）。また <code>[1, 2].append([3, 4])</code> は <code>[1, 2, [3, 4]]</code> と、リストごと1要素になります。ばらして足したいなら <code>extend</code> です。無い値を <code>remove</code> / <code>index</code> に渡すと <code>ValueError</code>、空リストの <code>pop()</code> は <code>IndexError</code>、型の混ざったリストの <code>sort()</code> は <code>TypeError</code> になります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行しましょう。メソッドの呼び出しを <code>print()</code> で囲んであるので、戻り値がそのまま見えます。<code>None</code> が出る行と、値が出る行を区別してください（None／リスト／None／ぶどう／None／リスト の順に出れば成功です）。</p>
+      <p><strong>② 穴埋め：</strong><code>fruits = ['みかん', 'りんご', 'バナナ']</code> に対して <code>x = fruits.sort()</code> と書くと、<code>x</code> には何が入るか、まず予想しましょう。そのあと、並べ替えた「新しいリスト」を受け取る正しい書き方 <code>y = ___(fruits)</code> を完成させてください。</p>
+      <p><strong>③ 自力：</strong>参加者リスト <code>members = ['クミ', 'アク', 'ゲスト']</code> を作り、①遅れて来た人（'ゲスト2'）を末尾に追加、②欠席者（'ゲスト'）を削除、③名前順に並べ替え、④'クミ' の位置（index）と全体の人数（len）を表示する、一連の操作を書いてください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">fruits = ['りんご', 'バナナ', 'みかん']
+print(fruits.append('ぶどう'))
+print(fruits)
+print(fruits.insert(1, 'もも'))
+print(fruits.pop())
+print(fruits.remove('もも'))
+print(fruits)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>x = fruits.sort()</code> のあと、<code>x</code> の値は？</p>
+        <div class="opts">
+          <button data-opt="0">並べ替え済みのリスト</button><button data-opt="1">None</button><button data-opt="2">元のリストのコピー</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>[1, 2].append([3, 4])</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">[1, 2, 3, 4]</button><button data-opt="1">[1, 2, [3, 4]]</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 末尾の要素を「取り除いて、その値も使いたい」ときに使うのは？</p>
+        <div class="opts">
+          <button data-opt="0">del</button><button data-opt="1">pop()</button><button data-opt="2">remove</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>fruits.remove('なし')</code>（'なし' は含まれていない）を実行すると？</p>
+        <div class="opts">
+          <button data-opt="0">何も起きない</button><button data-opt="1">None が返る</button><button data-opt="2">ValueError になる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p>並べ替えの条件を指定できます。<code>sort()</code> と <code>sorted()</code> には <code>key</code> と <code>reverse</code> が指定でき、<code>key=len</code> は「長さを基準に並べる」という意味です。<code>words = ['bbb', 'a', 'cc']</code> に <code>words.sort(key=len)</code> をすると <code>['a', 'cc', 'bbb']</code>（短い順）になり、<code>sorted(words, key=len, reverse=True)</code> は <code>['bbb', 'cc', 'a']</code>（長い順）を返します。</p>
+      <p><code>fruits.clear()</code> は <code>del fruits[:]</code> と同様です（公式定義）。どちらも全要素を削除します。</p>
+      <p><code>fruits.insert(99, 'x')</code> はエラーにならず、末尾への追加になります。スライスと同じく、範囲外に寛容な設計です。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/datastructures.html#more-on-lists" target="_blank" rel="noopener">リスト型についてもう少し（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/stdtypes.html#mutable-sequence-types" target="_blank" rel="noopener">ミュータブルなシーケンス型（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#sorted" target="_blank" rel="noopener">組み込み関数 sorted()（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/datastructures.html#the-del-statement" target="_blank" rel="noopener">del 文（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>3-3 リストの操作 — 追加・削除・並べ替えと「Noneを返すメソッド」（読むだけ版）</h2>
+    <p>リストには、追加する <code>append</code> / <code>insert</code> / <code>extend</code>、削除する <code>remove</code> / <code>pop</code> / <code>del</code>、並べ替える <code>sort</code> / <code>sorted</code> など、中身を操作するメソッドが揃っています。</p>
+    <p>いちばん大事な設計原則は、「リストを変更だけするメソッドは <code>None</code> を返す」ことです。<code>x = fruits.sort()</code> と書くと <code>x</code> は <code>None</code> になります。並べ替えた結果を受け取りたいときは、新しいリストを返す <code>sorted()</code> を使います。</p>
+    <p>値を返すのは、取り除いた値を返す <code>pop</code>、位置を返す <code>index</code>、個数を返す <code>count</code> などです。パソコンでは、要素の差し込みや並べ替えの様子を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "fruits.append('ぶどう')",
+  tokens: ["fruits", ".", "append", "(", "'ぶどう'", ")"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5], focus: "追加と戻り値", note: "fruits.append('ぶどう') — 末尾に箱が1つ増えました。でも戻り値欄は None。変更だけを行うメソッドは None を返す、という設計原則です。", code: "fruits.append('ぶどう')", bubble: "None" },
+    { hl: [2], focus: "差し込み", note: "fruits.insert(1, 'もも') — 1番の直前に箱が差し込まれ、後ろがずれました。戻り値はやはり None。", code: "fruits.insert(1, 'もも')", bubble: "None" },
+    { hl: [2], focus: "抜き取り", note: "fruits.pop() — 末尾の箱が抜け、取り除いた値 'ぶどう' が戻り値欄に現れました。pop は値を返すメソッドです。", code: "fruits.pop()", bubble: "ぶどう" },
+    { hl: [2], focus: "値で削除", note: "fruits.remove('もも') — 値で探して最初の1つだけが抜けました。戻り値は None に戻ります。", code: "fruits.remove('もも')", bubble: "None" },
+    { hl: [], focus: "並べ替え（元を書き換える）", note: "nums = [3, 1, 2] の nums.sort() — 元の列そのものが [1, 2, 3] に組み替わり、戻り値は None。x = nums.sort() とすると x は None になります。", code: "nums.sort()", bubble: "None" },
+    { hl: [], focus: "新しいリストを返す", note: "sorted([3, 1, 2]) — 元の列は [3, 1, 2] のまま、新しい列 [1, 2, 3] が戻り値として生まれました。sort と sorted の決定的な違いです。", code: "sorted([3, 1, 2])", bubble: "[1, 2, 3]" }
+  ],
+  quiz: [
+    { answer: 1, why: "None です。sort は変更だけを行うメソッドなので None を返します。並べ替え自体は fruits に対して行われています。" },
+    { answer: 1, why: "[1, 2, [3, 4]] です。リストごと1要素として追加されます。ばらして足したいなら extend を使います。" },
+    { answer: 1, why: "pop() です。取り除いた値を返します。del は値を返さず、remove は値で指定して削除します。" },
+    { answer: 2, why: "ValueError: list.remove(x): x not in list になります。無い値を remove や index に渡すと ValueError です。" }
+  ],
+  answerCode: "fruits = ['みかん', 'りんご', 'バナナ']\nx = fruits.sort()\nprint(\"x =\", x)\nprint(\"fruits =\", fruits)\ny = sorted(fruits)\nprint(\"y =\", y)",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "リストには、中身を操作する、メソッドが、ひととおり揃っています。末尾に追加するもの、途中に差し込むもの、値を指定して消すもの、取り除いて値を返すもの、並べ替えるもの、などです。このレッスンで、いちばん大事なのは、ひとつの設計原則です。リストを変更だけするメソッドは、値がないことを表す、ナンを返します。たとえば、並べ替えるメソッドの結果を、変数に代入してしまうと、その変数には、ナンが入ってしまいます。データが消えたように見える、この事故は、とても多いものです。並べ替えた結果を受け取りたいときは、元のリストを変えずに、新しいリストを返す、別の書き方を使います。取り除いた値を返してくれるメソッドや、位置や個数を返すメソッドは、値を返します。左のステージで、要素の差し込みや、並べ替えの様子と、戻り値の変化を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3-10 章末ミニプロジェクト：成績表と買い物リスト | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第3章 データ構造 — リスト・辞書・集合 ／ 3-10 章末ミニプロジェクト：成績表と買い物リスト</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第3章の総仕上げです。新しい文法は出てきません。リスト（3-2・3-3）と辞書（3-8）で学んだ道具——合計・平均・最大・最小・並べ替え・安全な検索・追加——を、<strong>1つのプログラムに組み立てる</strong>練習をします。「部品は分かるのに、組み立てると手が止まる」をここで卒業しましょう。</p>
+      <p><strong>設計図は「集計 → 検索 → 並べ替え → 追加と検索」の4部構成です。</strong>前半は辞書 <code>scores</code> の集計、後半はリスト <code>items</code> の操作。どちらも「データを1つにまとめ、組み込み関数とメソッドで料理する」という第3章の型そのものです。特に 3-8 の「<code>辞書[キー]</code> は厳しい版、<code>.get()</code> は穏やかな版」という使い分けと、3-3 の「変更だけを行うメソッドは <code>None</code> を返す」という設計原則が、このプロジェクトの心臓部です。</p>
+      <p>コードを1行ずつ読むと：<code>scores = {'国語': 80, '数学': 90, '英語': 70}</code> は科目（キー）と点数（値）の対応表です。点数を文字列 <code>'80'</code> で書くと後の合計計算で <code>TypeError</code> になるので、数値はクォートで囲みません。<code>total = sum(scores.values())</code> は、<code>.values()</code> で値だけの列（80, 90, 70）を取り出して合計 240 を求めます（<code>sum(scores)</code> と書くとキーの文字列同士を足そうとしてエラーになります）。平均は <code>total / len(scores)</code> で、科目数を <code>3</code> と決め打ちせず <code>len()</code> で数えるのが正解です。<code>/</code> は常に float なので結果は <code>80.0</code> になります（1-4）。最大・最小は <code>max(scores.values())</code> / <code>min(scores.values())</code> で、値の列から取り出します。</p>
+      <p>無い科目は <code>scores.get('理科', '未入力')</code> で安全に引きます。並べ替えは <code>sorted(scores, key=scores.get, reverse=True)</code> で、「比べるときは値（点数）で比べよ」という指定により点数が高い順の科目リスト <code>['数学', '国語', '英語']</code> が得られます。<code>key=</code> の仕組みの正式な解説は第5章（関数）で行います。買い物リスト側は <code>items.append('バター')</code> で末尾に追加し、<code>'パン' in items</code> で含まれているかを判定します。</p>
+      <p>なお、成績表の合計は次の 4-1 で <code>for</code> 文を使って書き直す発展課題も用意しています。まずは組み込み関数で一気に求める形を身につけましょう。</p>
+      <p>⚠ 先回り1：無い科目を角括弧で引くと <code>KeyError</code> です。<code>scores['理科']</code> → <code>KeyError: '理科'</code> でプログラムが止まります（3-8 の復習）。「あるか分からないキー」は必ず <code>.get()</code> で引く、がこのプロジェクトの約束事です。逆に「無いはずがないキー」は角括弧で引いて、想定外ならエラーで気づけるようにします。</p>
+      <p>⚠ 先回り2：<code>append</code> の戻り値は <code>None</code> です。<code>items = items.append('バター')</code> と書くと、<code>items</code> の札が <code>None</code> に貼り替わり、リストが「消えた」ように見えます（3-3 の設計原則の再確認）。<code>append</code> は代入せず、そのまま1行で呼びます。</p>
+      <p>⚠ 先回り3：<code>sorted()</code> は元の辞書を変えません。<code>sorted()</code> は「並べ替えた新しいリスト」を返すだけで、<code>scores</code> の中身も順番もそのままです。結果が欲しければ <code>order = sorted(...)</code> のように、必ず受け取る名前札を用意してください（リストの <code>.sort()</code> が「その場で変える」版なのと対照的です。3-3）。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">開始</div><div class="arrow">↓</div>
+        <div class="node">成績表 scores を作る</div><div class="arrow">↓</div>
+        <div class="node">空欄A：合計を求める</div><div class="arrow">↓</div>
+        <div class="node">平均・最大・最小を求める（合計 ÷ 科目数 ／ max() ／ min()）</div><div class="arrow">↓</div>
+        <div class="node">空欄B：点数順に並べ替える</div><div class="arrow">↓</div>
+        <div class="node">結果を表示する</div><div class="arrow">↓</div>
+        <div class="node">終了</div>
+      </div>
+      <p style="margin-top:12px">空欄に入る処理を、まず自分で考えてみましょう。<strong>空欄A：</strong><code>sum(scores.values())</code> —— 値だけの列を取り出して合計する。<strong>空欄B：</strong><code>sorted(scores, key=scores.get, reverse=True)</code> —— 基準には「キーから値を引く」 <code>scores.get</code> を渡す。買い物リスト側の手順も同じ型で図にできます：リストを作る → <code>append</code> で追加 → <code>in</code> で検索 → 表示する、の4ステップです。プログラムを書く前に手順を図にできることが、この章末プロジェクトのゴールです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄をそのまま実行して、成績表の集計を動かしてみましょう。合計 240／平均 80.0／最大 90／最小 70 と出れば成功です。</p>
+      <p><strong>② 穴埋め：</strong><code>print(scores['理科'])</code> はこのまま実行すると <code>KeyError</code> になります。まずエラーを確認してから、<code>.get('理科', '未入力')</code> の形に書き換えてみましょう。あわせて、点数が高い順の科目リストを作る <code>sorted(scores, key=___, reverse=True)</code> の <code>___</code> に <code>scores.get</code> を入れてみましょう。詰まったら解答例で確認できます。</p>
+      <p><strong>③ 自力：</strong>自分の買い物リストプログラムを作りましょう。① <code>append</code> で1品追加（代入しないこと）、② <code>in</code> で「買う予定の品が入っているか」を検索、③ <code>sorted()</code> で並べ替えて表示、の3機能を持つプログラムを書いてみましょう。品目は自分のものに書き換えて構いません。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">scores = {'国語': 80, '数学': 90, '英語': 70}
+total = sum(scores.values())
+print('合計', total)
+print('平均', total / len(scores))
+print('最大', max(scores.values()))
+print('最小', min(scores.values()))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>scores = {'国語': 80, '数学': 90, '英語': 70}</code> の平均を求める式は？</p>
+        <div class="opts">
+          <button data-opt="0">sum(scores) / len(scores)（キーを合計する）</button><button data-opt="1">sum(scores.values()) / len(scores)（値の合計 ÷ 科目数）</button><button data-opt="2">max(scores.values()) / 2</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>sorted(scores, key=scores.get, reverse=True)</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">['英語', '国語', '数学']（科目名の辞書順）</button><button data-opt="1">['数学', '国語', '英語']（点数が高い順の科目リスト）</button><button data-opt="2">[90, 80, 70]（点数だけのリスト）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>order = sorted(scores, key=scores.get, reverse=True)</code> を実行したあと、元の辞書 <code>scores</code> はどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">点数順に並べ替えられて中身が変わる</button><button data-opt="1">何も変わらない（sorted() は新しいリストを返すだけ）</button><button data-opt="2">空になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>x = items.append('バター')</code> と書いたとき、<code>x</code> の値は？</p>
+        <div class="opts">
+          <button data-opt="0">追加されたあとのリスト</button><button data-opt="1">'バター'</button><button data-opt="2">None（append は変更だけを行うメソッドで、戻り値は None）</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong><code>key=</code> 引数の予告：</strong>今回の <code>key=scores.get</code> は「並べ替えの基準を取り出す道具」を渡しています。この「道具」として渡している <code>scores.get</code> の正体は、第5章（関数）で正式に解説します——関数は「値として渡せるもの」でもある、というのがその入り口です。ここでは使い方の形だけ覚えておけば十分です。</p>
+      <p><strong>平均には専用関数もあります：</strong>標準ライブラリには <code>statistics</code> モジュールがあり、<code>statistics.mean([80, 90, 70])</code> のように平均専用の関数が用意されています。存在の紹介だけに留めます（第8章の標準ライブラリで扱います）。まずは <code>sum() / len()</code> の組み立てで平均の意味を押さえることが先です。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/datastructures.html" target="_blank" rel="noopener">5. データ構造（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#sum" target="_blank" rel="noopener">sum()（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#sorted" target="_blank" rel="noopener">sorted()（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#max" target="_blank" rel="noopener">max()（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#min" target="_blank" rel="noopener">min()（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#len" target="_blank" rel="noopener">len()（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>3-10 章末ミニプロジェクト：成績表と買い物リスト（読むだけ版）</h2>
+    <p>第3章の総仕上げとして、成績表の辞書と買い物リストを題材に、学んだ道具を1つのプログラムに組み立てます。新しい文法は出てきません。</p>
+    <p>成績表では、値の合計から平均・最大・最小を求め、無い科目は安全な引き方で引き、点数が高い順に並べ替えます。買い物リストでは、追加と検索を行います。「集計 → 検索 → 並べ替え → 追加と検索」の4部構成が設計図です。</p>
+    <p>パソコンでは、成績表の各行が集計欄に流れ込む様子を動きで見ながら、自分でプログラムを組み立てる練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "total = sum(scores.values())",
+  tokens: ["total", " = ", "sum", "(", "scores.values()", ")"],
+  steps: [
+    { hl: [0], focus: "成績表を作る", note: "科目（キー）と点数（値）の対応表を作ります。「名前で引ける」データなので辞書が向いています。", code: "scores = {'国語': 80, '数学': 90, '英語': 70}" },
+    { hl: [0, 1, 2, 3, 4, 5], focus: "合計を求める", note: ".values() で値だけの列を取り出し、sum() で合計 240 を求めます。", code: "total = sum(scores.values())" },
+    { hl: [0], focus: "平均を求める", note: "合計 ÷ 科目数 ＝ 平均。科目数は len() で数えます。結果は 80.0 です。", code: "print('平均', total / len(scores))", bubble: "平均 80.0" },
+    { hl: [2], focus: "最大・最小", note: "値の列から最大 90・最小 70 を取り出します。自分で比べる処理は要りません。", code: "print('最大', max(scores.values()))", bubble: "最大 90" },
+    { hl: [0], focus: "安全な検索", note: "無い科目は .get() で安全に引きます。第2引数の「未入力」が返り、止まりません。", code: "print(scores.get('理科', '未入力'))", bubble: "未入力" },
+    { hl: [0], focus: "点数順に並べ替える", note: "key=scores.get で「値で比べよ」と指定し、高い順に並べます。元の辞書は変わりません。", code: "print(order)", bubble: "['数学', '国語', '英語']" }
+  ],
+  quiz: [
+    { answer: 1, why: "平均は「値の合計 ÷ 科目数」です。sum(scores) はキーの文字列を足そうとしてエラーになります。" },
+    { answer: 1, why: "key=scores.get で点数を基準に比べ、reverse=True で高い順になります。結果は科目のリストです。" },
+    { answer: 1, why: "sorted() は並べ替えた新しいリストを返すだけで、元の辞書の中身も順番も変わりません。" },
+    { answer: 2, why: "append は変更だけを行うメソッドで、戻り値は None です。代入せず、そのまま1行で呼びます。" }
+  ],
+  answerCode: "scores = {'国語': 80, '数学': 90, '英語': 70}\nprint(scores.get('理科', '未入力'))\norder = sorted(scores, key=scores.get, reverse=True)\nprint(order)",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンは、第3章の総仕上げです。新しい文法は、出てきません。成績表の辞書と、買い物リストを題材に、合計や平均、最大と最小、安全な検索、並べ替え、追加といった道具を、ひとつのプログラムに組み立てます。平均は、値の合計を、科目の数で割って求めます。無い科目は、穏やかな引き方で、安全に引きます。並べ替えは、新しいリストを返すだけで、元の辞書は、変わりません。左のステージで、集計の流れを見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

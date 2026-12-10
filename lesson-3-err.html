@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>よくあるエラー集 — 第3章の逆引き表 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第3章 データ構造 — リスト・辞書・集合 ／ よくあるエラー集</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第3章で出会うエラーを1つの表に集約しました。エラーが出たら、まずメッセージの<strong>最終行</strong>をこの表で引き、「意味」と「直し方」を確認してください。読み方の基本手順は 0-3 の通りです。どのエラーも、第3章のどこかのレッスンで一度は扱ったものばかりです。</p>
+      <table style="border-collapse:collapse;width:100%;font-size:14px">
+        <tr>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">エラーメッセージ</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">意味（何が起きたか）</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">直し方</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">該当レッスン</th>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>IndexError: list index out of range</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>fruits[5]</code> のように、要素数5のリストで範囲外のインデックスを指定した。有効な範囲は「要素数−1」まで（0〜4）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>len()</code> で要素数を確認し、範囲内のインデックスを使う</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">3-1 リストの基礎</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>KeyError: 'ないキー'</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>d['ないキー']</code> のように、辞書に無いキーを角括弧で引いた</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>in</code> で確認するか、<code>.get()</code> で安全に引く</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">3-6 辞書の基礎</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>KeyError: 'c'</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>{'a': {'b': 1}}['a']['c']</code> のように、ネストの内側にそのキーがない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>.get()</code> で1段ずつ段階的に確認しながら辿る</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">3-12 ネストしたデータ構造</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>TypeError: unhashable type: 'list'</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>{[1, 2]: 'x'}</code> のように、リストを辞書のキーにしようとした。リストはキーにできない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">並びをキーにしたいときはタプル <code>(1, 2)</code> にする</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">3-7 集合・3-12 ネストしたデータ構造</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>TypeError: 'int' object is not subscriptable</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>{'a': 1}['a']['b']</code> のように、途中の値が辞書ではない（int）ところに <code>['b']</code> を付けた</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">辿る途中の値の型を確認する。辞書でなければ、それ以上は辿れない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">3-12 ネストしたデータ構造</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>RuntimeError: dictionary changed size during iteration</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">辞書をループで回している最中に <code>d['c'] = 3</code> などキー追加・削除をした</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">ループ中の追加・削除は禁止。<code>list(d.keys())</code> で一覧を先に取ってから回す</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">3-11 辞書の操作メソッド</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>ValueError: list.remove(x): x not in list</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>fruits.remove('なし')</code> のように、リストに無い値を remove しようとした</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>in</code> で含まれているか確認してから消す</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">3-2 リストの操作</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>AttributeError: 'dict' object has no attribute 'append'</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>d.append(1)</code> のように、辞書に append を使った。辞書に append はない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">辞書への追加は <code>d['k'] = v</code> の代入で書く</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">3-6 辞書の基礎</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>TypeError: 'tuple' object does not support item assignment</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>t[0] = 1</code> のように、タプルの要素を書き換えようとした。タプルは変更できない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">変えたい並びはリストで持つ。タプルは「固定したい組」専用にする</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">3-5 タプル</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>TypeError: 'NoneType' object is not subscriptable</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>x = fruits.sort(); x[0]</code> のように、sort() の戻り値（None）をリストだと思って引いた</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>fruits.sort()</code> と1行で呼び、そのあと <code>fruits[0]</code> と元のリストを使う</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">3-2 リストの操作</td>
+        </tr>
+      </table>
+      <p>表にないエラーに出会ったら、基本手順（最終行 → 行番号 → 該当行を読む）で読み解くのが基本です。例外そのものの仕組みは第6章で扱います。</p>
+      <p>⚠ 先回り：エラーは「失敗」ではなく、Pythonからの返事です。慌てて全部を読み直す前に、まず最終行のエラーの名前を確認する習慣をつけましょう。左のステージでは、代表的なエラー（ネストの内側の KeyError）の出方と、メッセージの読み方を見せます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① エラーを体験：</strong>下の欄のコードをそのまま実行して、どんなエラーが出るか確認しましょう。最終行に何と書かれているかを読むのがポイントです。</p>
+      <p><strong>② 直してみる：</strong>エラーの原因は、内側の辞書に無い科目「理科」を角括弧で引いていることです。<code>.get('理科', '未受験')</code> を使って、「未受験」と表示できるよう直しましょう。</p>
+      <p><strong>③ 自力：</strong>外側の名前も <code>.get('アク', {})</code> のように安全に引く形に書き換え、アクの理科も「未受験」と表示してみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">scores = {'クミ': {'国語': 80, '算数': 90}}
+print(scores['クミ']['理科'])</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>{'a': {'b': 1}}['a']['c']</code> を実行したら <code>KeyError: 'c'</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">内側の辞書に 'c' というキーがないから</button><button data-opt="1">リストをキーに使ったから</button><button data-opt="2">ループ中に辞書を変えたから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>{[1, 2]: 'x'}</code> を実行したら <code>TypeError: unhashable type: 'list'</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">インデックスが範囲外だから</button><button data-opt="1">タプルの要素を書き換えたから</button><button data-opt="2">リストを辞書のキーにしようとしたから（キーは変わらないものでなければならない）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 辞書を <code>for</code> で回していたら <code>RuntimeError: dictionary changed size during iteration</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">辞書に append を使ったから</button><button data-opt="1">ループの最中にキーの追加・削除をしたから</button><button data-opt="2">0 で割ったから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>{'a': 1}['a']['b']</code> を実行したら <code>TypeError: 'int' object is not subscriptable</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">キーの綴りミスだから</button><button data-opt="1">途中の値が辞書ではなく数値で、それ以上は辿れないから</button><button data-opt="2">sort() の戻り値を使ったから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>トレースバックの読み方。</strong>エラーが出ると、Pythonは「トレースバック」という記録を表示します。読む順番は、まず<strong>最終行</strong>です。そこにエラーの名前（<code>KeyError</code> など）と理由が書かれています。次に、その少し上にある<strong>行番号</strong>を確認し、自分のコードのその行を読むと、原因の箇所が分かります。上から全部を読む必要はありません。</p>
+      <p>たとえば左のステージの例では、最終行が <code>KeyError: 'c'</code> です。「内側の辞書に 'c' というキーがない」という意味で、2段目の引き方が原因だと分かります。直し方は、<code>.get()</code> で1段ずつ段階的に確認しながら辿ることです。</p>
+      <p>公式ドキュメント: <a href="https://docs.python.org/ja/3/library/exceptions.html" target="_blank" rel="noopener">組み込み例外（Python公式ドキュメント）</a> — エラーの名前ごとの意味を引けます。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/errors.html" target="_blank" rel="noopener">エラーと例外（Python公式ドキュメント）</a> — トレースバックの読み方の公式解説です。</p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>よくあるエラー集 — 第3章の逆引き表（読むだけ版）</h2>
+    <p>第3章で出会うエラーを集めた逆引き表です。エラーが出たら、まずメッセージの最終行を見て、エラーの名前を表で引いてください。</p>
+    <p>範囲外のインデックスは IndexError、辞書に無いキーを引くと KeyError、リストをキーにしたり数値に角括弧を付けたりすると TypeError、ループ中に辞書のキーを変えると RuntimeError になります。</p>
+    <p>直し方の代表例は、要素数を確認すること、ゲットで安全に引くこと、並びをキーにしたいときはタプルにすること、一覧を先に取ってから回すことです。パソコンでは、エラーが出る様子をステージで見たり、わざとエラーになるコードを直す練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "{'a': {'b': 1}}['a']['c']",
+  tokens: ["{'a': {'b': 1}}", "[", "'a'", "]", "[", "'c'", "]"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "プログラム全体", note: "ネストした辞書を2段辿るコードです。外側の辞書の値が、内側の辞書になっています。", code: "{'a': {'b': 1}}['a']['c']" },
+    { hl: [1, 2, 3], focus: "1段目", note: "まず ['a'] で内側の辞書 {'b': 1} が取り出されます。ここまでは問題ありません。", code: "{'a': {'b': 1}}['a']" },
+    { hl: [4, 5, 6], focus: "2段目", note: "次に ['c'] で内側を引こうとしますが、内側の辞書にあるキーは 'b' だけです。", code: "{'a': {'b': 1}}['a']['c']" },
+    { hl: [4, 5, 6], focus: "エラー発生", note: "無いキーを角括弧で引いたため KeyError が発生し、プログラムはここで止まります。画面にはエラーメッセージ（トレースバック）が出ます。", code: "{'a': {'b': 1}}['a']['c']", bubble: "KeyError: 'c'" },
+    { hl: [0], focus: "最終行から読む", note: "エラーメッセージは最終行から読みます。直し方は、.get() で1段ずつ段階的に確認しながら辿ることです。", code: "{'a': {'b': 1}}['a'].get('c', 'なし')", bubble: "なし" }
+  ],
+  quiz: [
+    { answer: 0, why: "内側の辞書 {'b': 1} に 'c' はありません。深い場所でも、無いキーは KeyError です。.get() で1段ずつ確認しながら辿ります。" },
+    { answer: 2, why: "辞書のキーは変わらないもの（ハッシュ可能）でなければならず、リストはキーにできません。並びをキーにしたいときはタプル (1, 2) にします。" },
+    { answer: 1, why: "回している最中に棚の形が変わると、次に見るべき引き出しを見失うため RuntimeError になります。list(d.keys()) で一覧を先に取ってから回します。" },
+    { answer: 1, why: "{'a': 1}['a'] は数値の 1 です。数値には ['b'] を付けられません。辿る途中の値の型を確認するのが切り分けの第一歩です。" }
+  ],
+  answerCode: "scores = {'クミ': {'国語': 80, '算数': 90}}\nprint(scores['クミ'].get('理科', '未受験'))",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このページは、だいさん章で出会うエラーを集めた、逆引き表です。エラーが出たら、まず、メッセージの、最後の行を見てください。そこに、エラーの名前と、理由が書かれています。範囲外の番号を指定すると、インデックスのエラーになります。辞書に無いキーを引くと、キーのエラーになります。内側の辞書に無いキーを引いたときも、同じキーのエラーです。リストを、辞書のキーにしようとすると、型のエラーになります。並びをキーにしたいときは、タプルにしてください。回している最中に、辞書のキーを変えると、実行時のエラーになります。一覧を先に取ってから、回すのが直し方です。エラーは、失敗ではなく、パイソンからの返事です。左のステージで、エラーが出る様子と、メッセージの読み方を確認してから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

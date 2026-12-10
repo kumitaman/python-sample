@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3-1 繰り返し for — ループ変数の動きを追う | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第3章 データ構造 — リスト・辞書・集合 ／ 3-1 繰り返し for — ループ変数の動きを追う</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>ループが分からない原因の9割は「今、何周目で、変数がいくつなのか」が頭の中で追えていないことです。このレッスンでは、アニメーションで1周ずつ確認しましょう。</p>
+      <p>題材は、1から4までの合計を求めるプログラムです。<code>total = 0</code> は、合計をためる変数を 0 で用意する行。<code>for i in range(1, 5):</code> は「<code>i</code> に 1、2、3、4 を順番に渡して、そのたびに下の行を繰り返す」という命令です。</p>
+      <p>繰り返されるのは、字下げされた <code>total = total + i</code> の行です。「今の <code>total</code> に <code>i</code> を足して、<code>total</code> に入れ直す」という意味で、<code>i</code> が変わるたびに合計が育っていきます。値が尽きたらループを抜けて、最後の <code>print(total)</code> で結果の 10 が表示されます。</p>
+      <p>⚠ 先回り：<code>range(1, 5)</code> に 5 は含まれません。「開始以上、終了未満」が Python の一貫したルールです（スライスも同じ）。ここでつまずく人は非常に多いので、最初から合言葉にしてください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">total = 0（合計の入れ物を用意）</div><div class="arrow">↓</div>
+        <div class="node">i に次の値（1, 2, 3, 4）を渡す</div><div class="arrow">↓</div>
+        <div class="node">total = total + i（足し込む）</div><div class="arrow">↓</div>
+        <div class="node">値が尽きるまで繰り返す</div><div class="arrow">↓</div>
+        <div class="node">print(total) で結果を表示</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">「値が尽きるまで繰り返す」のところで、流れは <code>i</code> に次の値を渡す行へ戻ります。これがループ（輪）という名前の由来です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行して、<code>total</code> が育っていく結果（10）を確認しましょう。</p>
+      <p><strong>② 穴埋め：</strong><code>total = total + ___</code> の <code>___</code> に足す変数を入れ、<code>range(1, ___)</code> の <code>___</code> に終わりの数を入れて、同じ結果になるようにしてみましょう。</p>
+      <p><strong>③ 自力：</strong>1から10までの合計を求めるプログラムに書き換えてみましょう（<code>range</code> の終わりの数は、含まれる最後の数より1つ大きくします）。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">total = 0
+for i in range(1, 5):
+    total = total + i
+print(total)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>range(1, 5)</code> が生む値の並びは？</p>
+        <div class="opts">
+          <button data-opt="0">1, 2, 3, 4</button><button data-opt="1">1, 2, 3, 4, 5</button><button data-opt="2">0, 1, 2, 3, 4</button><button data-opt="3">5 だけ</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. このレッスンのプログラムで、<code>print(total)</code> が表示するのは？</p>
+        <div class="opts">
+          <button data-opt="0">6</button><button data-opt="1">10</button><button data-opt="2">15</button><button data-opt="3">20</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 2周目が終わった時点で、<code>total</code> はいくつ？</p>
+        <div class="opts">
+          <button data-opt="0">1</button><button data-opt="1">2</button><button data-opt="2">3</button><button data-opt="3">6</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 「開始以上、終了未満」のルールが当てはまるのは？</p>
+        <div class="opts">
+          <button data-opt="0">range だけ</button><button data-opt="1">スライスだけ</button><button data-opt="2">range とスライスの両方</button><button data-opt="3">どちらでもない</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p>「開始以上、終了未満」は、Python のあちこちに顔を出す一貫したルールです。この後のレッスンで学ぶスライス（範囲の取り出し）でも、終わりの位置は含まれません。最初にこの合言葉を覚えておくと、両方で同じように考えられます。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#func-range" target="_blank" rel="noopener">組み込み関数 range()（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#for-statements" target="_blank" rel="noopener">for 文（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>3-1 繰り返し for — ループ変数の動きを追う（読むだけ版）</h2>
+    <p><code>for</code> は、値の並びから1つずつ値を取り出して、同じ処理を繰り返す仕組みです。<code>for i in range(1, 5):</code> と書くと、<code>i</code> に 1、2、3、4 が順番に渡ります。</p>
+    <p>合計をためる変数 <code>total</code> に <code>i</code> を足し込んでいくと、0 → 1 → 3 → 6 → 10 と育ち、最後に 10 が表示されます。大事な約束は「開始以上、終了未満」。<code>range(1, 5)</code> に 5 は含まれません。</p>
+    <p>パソコンでは、ループ変数が1周ごとに変わる様子をステップで見ながら、練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "for i in range(1, 5):",
+  tokens: ["for", " i ", "in", " range", "(", "1", ", ", "5", ")", ":"],
+  steps: [
+    { hl: [], focus: "準備", note: "まず total = 0。合計をためる変数を 0 で用意します。", code: "total = 0", bubble: "total = 0" },
+    { hl: [1, 5], focus: "1周目 i = 1", note: "1周目：i に 1 が入ります。total = 0 + 1 で、total は 1 になります。", code: "for i in range(1, 5):", bubble: "i = 1, total = 1" },
+    { hl: [1], focus: "2周目 i = 2", note: "2周目：i に 2 が入ります。total = 1 + 2 で、total は 3 になります。", code: "for i in range(1, 5):", bubble: "i = 2, total = 3" },
+    { hl: [1, 7], focus: "3周目・4周目", note: "3周目 i = 3 で total は 6、4周目 i = 4 で total は 10。5 は含まれないので、ここでループは終わります。", code: "for i in range(1, 5):", bubble: "i = 4, total = 10" },
+    { hl: [], focus: "結果の表示", note: "ループを抜けて print(total)。画面に 10 が表示されます。", code: "print(total)", bubble: "10" }
+  ],
+  quiz: [
+    { answer: 0, why: "「開始以上、終了未満」なので、1 から 4 までです。5 は含まれません。" },
+    { answer: 1, why: "1 + 2 + 3 + 4 = 10 です。total は 0 → 1 → 3 → 6 → 10 と育ちます。" },
+    { answer: 2, why: "0 + 1 + 2 = 3 です。1周目で 1、2周目で 3 になります。" },
+    { answer: 2, why: "「開始以上、終了未満」は Python の一貫したルールで、スライスでも同じです。" }
+  ],
+  answerCode: "total = 0\nfor i in range(1, 5):\n    total = total + i\nprint(total)",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "繰り返しの、フォー文は、値の並びから、ひとつずつ値を取り出して、同じ処理を繰り返す仕組みです。ループが分からない原因の、ほとんどは、いま何周目で、変数がいくつなのかが、追えていないことです。このレッスンでは、合計をためる変数に、いち、に、さん、よん、という四つの数を、順番に足し込んでいきます。大事な約束が、ひとつあります。範囲を指定する仕組みでは、終わりの数は、含まれません。いちから、ご、と書いても、生まれるのは、よんまでです。開始以上、終了未満、というこのルールは、範囲を取り出すスライスでも、同じです。左のステージで、ループ変数が、一周ごとに変わっていく様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

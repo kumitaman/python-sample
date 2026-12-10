@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3-8 辞書の基礎 — キーと値の対応表 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第3章 データ構造 — リスト・辞書・集合 ／ 3-8 辞書の基礎 — キーと値の対応表</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>リストが「番号で探す並び」だとすれば、辞書は<strong>「名前（キー）で引く対応表」</strong>です。<code>{'jack': 4098}</code> のように、キーと値をペアでしまい、キーを見せれば値がすぐ返ってきます。電話帳・プロフィール・科目と点数——「ラベル付きでしまいたいデータ」の主役です。</p>
+      <p>波括弧 <code>{}</code> に <code>キー: 値</code> をカンマで並べて作ります。コロンの左がキー、右が値です。<code>tel['guido'] = 4127</code> と書くと、キーが無ければペアが<strong>追加</strong>され、既にあれば<strong>更新</strong>になります。「無ければ追加、あれば更新」が1つの書き方にまとまっています。</p>
+      <p>値の引き方は、順番に探すのではなくキーで<strong>直接</strong>引きます。データが増えても探し方は変わりません。<code>list(tel)</code> はキーの一覧を入れた順番（挿入順）に返し、<code>'guido' in tel</code> はキーがあるかを判定します（<code>in</code> が調べるのはキーであって値ではありません）。ペアの削除は <code>del tel['sape']</code> です。</p>
+      <p><strong>無いキーの扱いが、辞書の最重要ポイントです。</strong><code>tel['irv']</code> と角括弧で引くと、無いキーは <code>KeyError: 'irv'</code> になってプログラムが止まります（リストの <code>IndexError</code> の兄弟分です）。一方 <code>tel.get('irv')</code> はエラーの代わりに <code>None</code> を返し、<code>tel.get('irv', 0)</code> のように第2引数で「無かったときの値」も指定できます。「あるはずのキー」は角括弧、「あるか分からないキー」は <code>.get()</code>、と最初から書き分けるのが安全です。</p>
+      <p>⚠ 先回り1：無いキーを角括弧で引くと <code>KeyError</code> で止まります。エラーの読み方は 0-3 の通り（最終行 → 行番号）です。</p>
+      <p>⚠ 先回り2：キーにできるのは「変更できない型」だけです。文字列・数値・タプル（3-7）はキーになれますが、リストはなれません：<code>TypeError: unhashable type: 'list'</code>（unhashable ＝「キーの目印にできない」という意味）。理由は、キーは後から中身が変わると探せなくなるためです。このルールは、次の 3-9 集合の「要素になれる型」とまったく同じルールです。</p>
+      <p>⚠ 先回り3：<code>{}</code> は空の「辞書」であって、空の「集合」ではありません。<code>type({})</code> は <code>dict</code> です。空の集合を作りたい場合は <code>set()</code> と書きます。</p>
+      <p>⚠ 先回り4：<code>in</code> が調べるのはキーだけです。<code>4098 in tel</code> は <code>False</code> です（4098 は「値」の側にあります）。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">データを探したい</div><div class="arrow">↓</div>
+        <div class="node">何で探す？（番号か、名前か）</div><div class="arrow">↓</div>
+        <div class="node">番号（順番）で探す → リスト：fruits[0] のように番号で取り出す</div><div class="arrow">↓</div>
+        <div class="node">名前（ラベル）で探す → 辞書：tel['jack'] のようにキーで直接引く</div><div class="arrow">↓</div>
+        <div class="node">迷ったら「ラベルで呼びたいか？」</div>
+      </div>
+      <p style="margin-top:12px">判断の物差しは1つです：取り出すときに「何番目か」で呼びたいならリスト、「何という名前か」で呼びたいなら辞書。成績表なら「3番目の生徒」はリスト、「国語の点数」は辞書、という具合です。順番そのものに意味があるデータ（ランキング・履歴など）はリスト、無いキーが不安な場面では辞書の <code>.get()</code> を使います。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄をそのまま実行して、プロフィール辞書を作って引いてみましょう。最後は <code>None</code>（<code>school</code> は無いキーなので <code>.get()</code> が <code>None</code> を返した）になれば成功です。</p>
+      <p><strong>② 穴埋め・バグ修正：</strong><code>tel['irv']</code> は <code>KeyError: 'irv'</code> になります。まず理由を言ってみてから、<code>.get()</code> を使ってエラーにならない形に書き直し、無いときは <code>0</code> を返す形（第2引数）も作ってみましょう。詰まったら解答例で確認できます。</p>
+      <p><strong>③ 自力：</strong>科目と点数の対応表（例：<code>{'国語': 80, '数学': 90}</code>）を辞書で作り、①1科目を追加し、②2つの科目をキーで引いて表示し、③まだ無い科目を <code>.get()</code> で引いて <code>None</code> になることを確認してみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">profile = {'name': 'クミ', 'age': 17, 'city': '東京'}
+print(profile['name'])
+print(profile['age'])
+profile['hobby'] = '読書'
+print(profile)
+print(list(profile))
+print(profile.get('school'))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>type({})</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">set（空の集合）</button><button data-opt="1">dict（空の辞書。空の集合は set() で作る）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>tel = {'jack': 4098}</code> のとき <code>tel['irv']</code> を実行すると？</p>
+        <div class="opts">
+          <button data-opt="0">None が返る</button><button data-opt="1">0 が返る</button><button data-opt="2">KeyError: 'irv'（無いキーを角括弧で引いた）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>tel.get('irv')</code>（キー 'irv' は無い）の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">None（.get() のデフォルト。エラーにならない）</button><button data-opt="1">KeyError になる</button><button data-opt="2">空文字列 ''</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 辞書のキーに<strong>できない</strong>型はどれ？</p>
+        <div class="opts">
+          <button data-opt="0">文字列 'jack'</button><button data-opt="1">タプル (35, 139)</button><button data-opt="2">リスト [1, 2]（変更できる型はキーにできない）</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>辞書は入れた順番（挿入順）を保ちます：</strong>今の Python の辞書は、キーを追加した順番をそのまま覚えています。だから <code>list(tel)</code> は常に入れた順に並び、表示の順番も挿入順です。「順番はバラバラになる」という古い説明は、現在の仕様には当てはまりません。</p>
+      <p><strong>キーがあるかの確認は <code>in</code>：</strong><code>'guido' in tel</code> → <code>True</code>。角括弧で引く前に <code>in</code> で確かめる書き方も安全ですが、単に値が欲しいだけなら <code>.get()</code> の方が簡潔です。</p>
+      <p><strong>タプルをキーにする例（3-7 からの橋渡し）：</strong><code>places = {(35, 139): '東京', (34, 135): '大阪'}</code> と書くと、<code>places[(35, 139)]</code> で <code>'東京'</code> が引けます（緯度・経度のペアがそのままキーになる）。タプルは immutable なのでキーになれます。ただし中にリストを含むタプルは、変更可能な部分があるためキーにできません。</p>
+      <p><strong>予告だけに留める2つ：</strong>辞書を一気に組み立てる辞書内包表記と、<code>**</code> を使う辞書アンパックは、この時点では扱わず、第10章以降で解説します。また、辞書の中身を1組ずつ取り出す書き方 <code>for k, v in d.items():</code> は、繰り返しの応用として第4章で解説します。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/stdtypes.html#mapping-types-dict" target="_blank" rel="noopener">辞書型（マッピング型）（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/datastructures.html#dictionaries" target="_blank" rel="noopener">辞書型（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>3-8 辞書の基礎 — キーと値の対応表（読むだけ版）</h2>
+    <p>辞書は「名前（キー）で引く対応表」です。キーと値をペアでしまい、キーを見せれば値がすぐ返ってきます。キーが無ければ追加、あれば更新、という書き分けも1つの形にまとまっています。</p>
+    <p>無いキーを角括弧で引くと <code>KeyError</code> で止まります。あるか分からないキーは、エラーにならず <code>None</code> を返す穏やかな引き方を使います。キーにできるのは、変更できない型だけです。</p>
+    <p>パソコンでは、ラベル付きの引き出しに値が入り、キーで直接引き出される様子を動きで見ながら、練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "tel['jack']",
+  tokens: ["tel", "[", "'jack'", "]"],
+  steps: [
+    { hl: [0], focus: "対応表を作る", note: "キーと値のペアを波括弧に並べます。コロンの左がキー、右が値です。", code: "tel = {'jack': 4098, 'sape': 4139}" },
+    { hl: [0, 1, 3], focus: "追加（無ければ）", note: "キー 'guido' が無いので、ペアが追加されます。あれば更新になります。", code: "tel['guido'] = 4127" },
+    { hl: [0, 1, 2, 3], focus: "キーで直接引く", note: "tel['jack'] は、順番に探すのではなくキーで直接引きます。", code: "print(tel['jack'])", bubble: "4098" },
+    { hl: [0], focus: "削除", note: "del でキー 'sape' のペアを削除します。無いキーを del すると KeyError です。", code: "del tel['sape']" },
+    { hl: [0], focus: "安全に引く", note: "tel.get('irv') は、無いキーでもエラーにならず None を返します。", code: "print(tel.get('irv'))", bubble: "None" },
+    { hl: [0], focus: "キーがあるか確認", note: "'guido' in tel は True。in が調べるのはキーだけです。", code: "print('guido' in tel)", bubble: "True" }
+  ],
+  quiz: [
+    { answer: 1, why: "{} は空の辞書 dict です。空の集合は set() で作ります。" },
+    { answer: 2, why: "無いキーを角括弧で引くと KeyError になり、プログラムが止まります。" },
+    { answer: 0, why: ".get() は無いキーでもエラーにならず、None を返します。第2引数で「無かったときの値」も指定できます。" },
+    { answer: 2, why: "キーにできるのは変更できない型だけです。リストは変更できるのでキーにできません。" }
+  ],
+  answerCode: "tel = {'jack': 4098, 'sape': 4139}\nprint(tel.get('irv'))\nprint(tel.get('irv', 0))",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "辞書は、名前で引く対応表です。キーと値をペアでしまい、キーを見せれば、値がすぐ返ってきます。キーが無ければ、ペアが追加され、あれば、値が更新されます。無いキーを角括弧で引くと、キーエラーになって、プログラムが止まってしまいます。あるか分からないキーは、穏やかな引き方を使いましょう。エラーにはならず、無いことを示す値が返ります。また、キーにできるのは、変更できない型だけです。左のステージで、引き出しに値が入り、キーで直接引き出される様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

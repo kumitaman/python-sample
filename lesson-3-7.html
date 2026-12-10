@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3-7 タプル — 変えられない並びとアンパック | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第3章 データ構造 — リスト・辞書・集合 ／ 3-7 タプル — 変えられない並びとアンパック</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>タプルは、リストとよく似た「値の並び」ですが、決定的に違う点が1つあります：<strong>作ったあとは変更できません（immutable）</strong>。座標や「名前と年齢」のペアのように、<strong>セットで固定したい値</strong>に向いた道具です。そしてタプルの並びを複数の名前札へ一斉に配る<strong>アンパック代入</strong>が、このレッスンのもう1つの主役です。</p>
+      <p>並び方・インデックス・スライス・<code>len()</code>・<code>in</code> はリストと共通（どちらもシーケンス）。違うのは「あとから書き換えられるか」だけです。たとえば <code>t = 12345, 54321, 'hello!'</code> と書けば3要素のタプルが作られ、<code>t[0]</code> で <code>12345</code> が取り出せます。</p>
+      <p>タプルを作っている本質は<strong>カンマ</strong>です。表示するときは括弧付きで <code>(12345, 54321, 'hello!')</code> と出ますが、書くときはカンマで並べるだけで十分です（読みやすさのために括弧を付けても構いません）。ただし空タプル <code>empty = ()</code> だけは括弧が必要で、要素が1個のときは <code>singleton = 'hello',</code> のように<strong>末尾のカンマが必須</strong>です。</p>
+      <p><code>x, y, z = t</code> と書くと、タプルの要素が左辺の名前札へ<strong>順番に一斉に</strong>配られます。これがアンパック代入です。右辺の並びを左辺の名前の並びへ「ほどく」イメージです。<code>a, b = 1, 2</code> のような多重代入も同じ仕組みで、右辺を先に全部評価してから配るので、値の入れ替えにも使えます（深掘り参照）。</p>
+      <p>⚠ 先回り1：<code>(1)</code> はタプルではなく、ただの <code>int</code> です。<code>type((1))</code> は <code>int</code> になります。1要素タプルを作りたいときは <code>(1,)</code> と末尾にカンマを付けます。</p>
+      <p>⚠ 先回り2：<code>t[0] = 88888</code> は <code>TypeError: 'tuple' object does not support item assignment</code> になります。3-6 の文字列の <code>TypeError: 'str' object does not support item assignment</code> とまったく同じ形で、どちらも immutable だから起きる同じ種類のエラーです。変えたいときは、新しいタプルを作って名前札を貼り替えます。</p>
+      <p>⚠ 先回り3：アンパックは左右の個数が一致しないと <code>ValueError</code> です。<code>x, y = (10, 20, 30)</code> → <code>ValueError: too many values to unpack (expected 2)</code>。名前の数が足りない／多すぎる、のどちらでもエラーになります。</p>
+      <p>⚠ 先回り4（予告）：タプルは次のレッスンの「辞書のキー」になれます。変更できない型は、辞書のキーとして使えます。リストはキーになれませんが、タプルはなれます。この「変更できない」という性質が、次の 3-8 辞書の基礎への橋になります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄をそのまま実行して、座標タプルを作り、要素を取り出してみましょう。最後に型が <code>tuple</code> と出れば成功です。</p>
+      <p><strong>② 穴埋め：</strong><code>point = (10, 20, 30)</code> を <code>x, y, z</code> にアンパックする書き方と、左辺の個数が足りない <code>ValueError</code> の直し方を考えてみましょう。まずバグ行のコメントを外してエラーを体験してから直すのがおすすめです。詰まったら解答例で確認できます。</p>
+      <p><strong>③ 自力：</strong>クミの名前と年齢をペアにしたタプルを作り、アンパック代入で <code>name</code> と <code>age</code> に分け、1-7 の f-string で「クミさんは○歳です」と表示してみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">point = (10, 20, 30)
+print(point)
+print(point[0])
+print(point[1])
+print(point[2])
+print(len(point))
+print(type(point))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>type((1))</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">tuple（括弧で囲んだから）</button><button data-opt="1">int（カンマが無いので、ただの括弧付きの数値）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 空のタプルを作る正しい書き方は？</p>
+        <div class="opts">
+          <button data-opt="0">()（要素が無いので括弧で表す）</button><button data-opt="1">(,)</button><button data-opt="2">tuple なしでは作れない</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>t = (1, 2, 3)</code> のあと <code>t[0] = 88888</code> を実行すると？</p>
+        <div class="opts">
+          <button data-opt="0">t が (88888, 2, 3) になる</button><button data-opt="1">何も起きない</button><button data-opt="2">TypeError: 'tuple' object does not support item assignment（タプルは immutable）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>x, y = (10, 20, 30)</code> を実行すると？</p>
+        <div class="opts">
+          <button data-opt="0">x に 10、y に 20 が入り、30 は捨てられる</button><button data-opt="1">ValueError: too many values to unpack（左右の個数が一致しない）</button><button data-opt="2">x に (10, 20, 30) が丸ごと入る</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>タプル自体は不変でも、「中身のリスト」は変えられます：</strong><code>t = (1, [2, 3])</code> のあと <code>t[1].append(4)</code> とすると、<code>t</code> は <code>(1, [2, 3, 4])</code> になります。タプルが固定しているのは「どのオブジェクトを指しているか」という並びそのもの。指している先のリストが mutable なら、そのリスト自体は変更できます。「タプルの要素への代入」と「要素であるリストの変更」は別物です。</p>
+      <p><strong><code>tuple()</code> で変換する：</strong><code>tuple([1, 2, 3])</code> → <code>(1, 2, 3)</code>、<code>tuple('abc')</code> → <code>('a', 'b', 'c')</code>。リストや文字列からタプルを作れます。逆向きは <code>list((1, 2, 3))</code> → <code>[1, 2, 3]</code> です。</p>
+      <p><strong>値の入れ替え（多重代入の応用）：</strong><code>a, b = b, a</code> と書くと、右辺が先にタプルとして評価されるため、一時変数なしで値を入れ替えられます。</p>
+      <p><strong>辞書キーへの橋渡し：</strong>タプルは immutable なので、辞書のキーになれます（例：座標 <code>(35, 139)</code> をキーにする）。ただし「中にリストを含むタプル」はキーになれません（リストの部分が変更可能だからです）。詳しくは次の 3-8 辞書の基礎の深掘りで扱います。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/datastructures.html#tuples-and-sequences" target="_blank" rel="noopener">タプルとシーケンス（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/stdtypes.html#sequence-types-list-tuple-range" target="_blank" rel="noopener">シーケンス型 — list, tuple, range（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>3-7 タプル — 変えられない並びとアンパック（読むだけ版）</h2>
+    <p>タプルは、リストとよく似た値の並びですが、作ったあとは変更できません。座標や名前と年齢のペアなど、セットで固定したい値に向いた道具です。</p>
+    <p>タプルを作る本質は括弧ではなくカンマで、要素が1個のときは末尾のカンマが必須です。並びを複数の名前へ一斉に配るアンパック代入も、このレッスンの主役です。左右の個数が合わないとエラーになります。</p>
+    <p>パソコンでは、固定された列から値が名前札へ配られる様子を動きで見ながら、練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "t = (10, 20, 30)",
+  tokens: ["t", " = ", "(", "10", ", ", "20", ", ", "30", ")"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8], focus: "タプルを作る", note: "カンマで並べた値の列がタプルになります。作ったあとは変更できません。", code: "t = (10, 20, 30)" },
+    { hl: [3], focus: "要素を取り出す", note: "t[0] は0番目の要素 10。インデックスはリストと同じです。", code: "print(t[0])", bubble: "10" },
+    { hl: [2, 8], focus: "変更はできない", note: "t[0] = 99 のような要素への代入は TypeError になります（immutable）。", code: "t[0] = 99  # → TypeError" },
+    { hl: [0], focus: "アンパック代入", note: "x, y, z = t と書くと、要素が名前札へ順番に一斉に配られます。", code: "x, y, z = t" },
+    { hl: [3, 5, 7], focus: "配布の結果", note: "x は 10、y は 20、z は 30 になりました。個数が合わないと ValueError です。", code: "print(x, y, z)", bubble: "10 20 30" }
+  ],
+  quiz: [
+    { answer: 1, why: "タプルを作るのはカンマです。カンマが無い (1) は、ただの括弧付きの数値で int です。" },
+    { answer: 0, why: "要素が無いので、括弧だけで表します。これだけは括弧が必要です。" },
+    { answer: 2, why: "タプルは immutable です。文字列とまったく同じ形の TypeError になります。" },
+    { answer: 1, why: "アンパックは左右の個数が一致しないと ValueError になります。余った値が捨てられることはありません。" }
+  ],
+  answerCode: "point = (10, 20, 30)\nx, y, z = point\nprint(x, y, z)\na, b, c = point\nprint(a, b, c)",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "タプルは、リストとよく似た値の並びですが、作ったあとは、変更できません。座標や、名前と年齢のペアのように、セットで固定したい値に向いた道具です。タプルを作る本質は、括弧ではなく、カンマです。要素がひとつのときは、末尾のカンマが欠かせません。そして、タプルの並びを、複数の名前へ一斉に配る、アンパック代入が、もうひとつの主役です。左右の個数が合わないと、エラーになります。左のステージで、固定された列から、値が名前札へ配られる様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

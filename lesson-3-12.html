@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3-12 ネストしたデータ構造 — 箱の中の箱を辿る | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第3章 データ構造 — リスト・辞書・集合 ／ 3-12 ネストしたデータ構造 — 箱の中の箱を辿る</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第3章で学んだ箱——リスト・辞書・タプル・集合——は、<strong>箱の中に箱を入れる</strong>ことができます。辞書の中の辞書、リストの中の辞書という「入れ子（ネスト）」こそ、現実のデータを表すときの主役です。</p>
+      <p><strong>読み方は「左から1段ずつ」。</strong><code>scores['クミ']['算数']</code> は、まず <code>scores['クミ']</code> で内側の辞書 <code>{'国語': 80, '算数': 90}</code> を取り出し、次にその辞書を <code>['算数']</code> で引いて <code>90</code> を得る、という2段階の処理です。内側を取り出すところまでが分かれば、あとは通常の辞書操作とまったく同じです。合計や平均も、内側の辞書に 3-11 の <code>.values()</code> を使うだけです。代入も同じで、<code>scores['クミ']['理科'] = 85</code> と「2段辿ってから置く」と内側に追加できます。</p>
+      <p><strong>リストの中の辞書は「表」の基本形。</strong>「1行＝1件の辞書、その列＝リスト」という形で、<code>books = [{'title': '羅生門', ...}, {'title': '坊っちゃん', ...}]</code> のように表データを表します。各要素は普通の辞書なので、<code>b['title']</code> のように引けます。</p>
+      <p><strong>安全な辿り方。</strong>深い場所を辿るときは、<code>.get()</code> で1段ずつ確認しながら進むのが安全です。<code>scores['クミ'].get('理科', '未受験')</code> のように、内側に無い科目はデフォルトを返させます。<code>scores.get('クミ', {})</code> のように「無ければ空の辞書」を受け取れば、次の段も <code>.get()</code> で続けられます。</p>
+      <p>⚠ 先回り：入れ子の事故は3つです。<strong>1. 浅いコピーは内側を共有する</strong>——<code>b = a.copy()</code> が複製するのは外側の箱だけで、内側のリストは元の箱と同じ実体のままです。<code>b['x'].append(3)</code> が <code>a</code> にも見えてしまいます。内側まで別物にしたいときは、標準ライブラリ <code>copy</code> の <code>deepcopy()</code> を使います（<code>import copy</code> が必要です）。左のステージ後半で、この分かれ方を見せます。<strong>2. 深い場所の KeyError</strong>——どの段の、どのキーで落ちたか分かりにくいので、<code>.get()</code> で1段ずつ切り分けます。<strong>3. キーにリストは使えない</strong>——辞書のキーは変わらないもの（ハッシュ可能）でなければならず、<code>{[1, 2]: 'x'}</code> は <code>TypeError: unhashable type: 'list'</code> になります。並びをキーにしたいときはタプル <code>(1, 2)</code> にします。逆に、値の側には何でも入れられます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">外側の辞書をキーで引く</div><div class="arrow">↓</div>
+        <div class="node">内側の辞書が取り出される</div><div class="arrow">↓</div>
+        <div class="node">内側の辞書をキーで引く</div><div class="arrow">↓</div>
+        <div class="node">目的の値にたどり着く</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">鍵は左から1段ずつ評価されます。途中の値を取り出して確認するのが、迷子にならないコツです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong><code>scores = {'クミ': {'国語': 80, '算数': 90}, 'アク': {'国語': 70, '算数': 100}}</code> を用意し、<code>t = scores['クミ']</code> と取り出してから、「合計 170」「平均 85.0」を表示してみましょう。</p>
+      <p><strong>② 穴埋め：</strong>下の欄は、本のリストから値段の合計を出すコードです。<code>___</code> に入るキーを考えて実行しましょう。各要素 <code>b</code> は1冊分の辞書です（<code>1200</code> と出れば成功）。</p>
+      <p><strong>③ 自力：</strong><code>pairs = [('国語', 80), ('算数', 90), ('国語', 70)]</code> を 3-11 の <code>setdefault()</code> で科目ごとの点数リストにまとめ直し、各科目について「科目 平均」の形で表示してみましょう（国語 75.0／算数 90.0 が目安）。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">books = [{'title': '羅生門', 'author': '芥川龍之介', 'price': 500},
+         {'title': '坊っちゃん', 'author': '夏目漱石', 'price': 700}]
+total = sum(b[___] for b in books)
+print(total)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>scores = {'クミ': {'国語': 80, '算数': 90}}</code> のとき、<code>scores['クミ']['算数']</code> の読み方として正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0">scores の中から 'クミ' と '算数' の2つのキーを同時に引く</button><button data-opt="1">まず scores['クミ'] で内側の辞書を取り出し、その辞書を ['算数'] で引いて 90 を得る</button><button data-opt="2">'クミ' と '算数' の点数を合計する</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>a = {'x': [1, 2]}</code>、<code>b = a.copy()</code> のあと <code>b['x'].append(3)</code> を実行すると、<code>a</code> はどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">{'x': [1, 2]} のまま（コピーしたので独立している）</button><button data-opt="1">{'x': [1, 2, 3]} に変わる（浅いコピーでは内側のリストが共有される）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 辞書のキーにリスト <code>[1, 2]</code> は使える？</p>
+        <div class="opts">
+          <button data-opt="0">使えない。TypeError: unhashable type: 'list' になる（タプルなら使える）</button><button data-opt="1">使える。並びをそのままキーにできる</button><button data-opt="2">文字列に変換すれば使えるが、そのままでは警告が出るだけ</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>{'a': {'b': 1}}['a']['c']</code> を実行すると、どうなる？</p>
+        <div class="opts">
+          <button data-opt="0">None が返る</button><button data-opt="1">TypeError になる</button><button data-opt="2">KeyError: 'c' になる（内側の辞書に 'c' がないため）</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>zip(*matrix) による転置：</strong>行列の行と列の入れ替え（転置）は、入れ子内包表記 <code>[[row[i] for row in matrix] for i in range(4)]</code> のほか、<code>zip(*matrix)</code> でも書けます。<code>*matrix</code> は行のリストを「複数の引数」としてばらして渡す記法で、<code>zip</code> が各行の同じ位置同士を束ねます。<code>zip</code> そのものは第4章、<code>*</code> の展開は第5章の引数で扱います。</p>
+      <p><strong>JSON との対応：</strong>辞書とリストの入れ子は、そのまま <strong>JSON</strong> の形です。JSON のオブジェクト <code>{...}</code> が Python の辞書、配列 <code>[...]</code> がリストに対応します。つまり、このレッスンで作った <code>scores</code> や <code>books</code> のような構造は、そのままファイルや通信でやり取りできる形だということです。実際の読み書きは第7章（CSV と JSON）で扱います。</p>
+      <p><strong>defaultdict の存在だけ：</strong>標準ライブラリ <code>collections</code> には、<code>setdefault()</code> の前処理を自動化する <code>defaultdict</code> があります。<code>defaultdict(list)</code> で作った辞書は、無いキーに触れた瞬間に空リストが自動で用意されるため、集計コードが短くなります。ここでは存在の紹介だけに留めます。まずは <code>setdefault()</code> の仕組みを手で書けることが先です。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/datastructures.html#nested-list-comprehensions" target="_blank" rel="noopener">5.1.4 入れ子のリスト内包表記（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/datastructures.html#dictionaries" target="_blank" rel="noopener">5.5 辞書（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/copy.html" target="_blank" rel="noopener">copy モジュール（copy / deepcopy）（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>3-12 ネストしたデータ構造 — 箱の中の箱を辿る（読むだけ版）</h2>
+    <p>辞書の中に辞書、リストの中に辞書という「入れ子（ネスト）」が、現実のデータを表す主役です。読み方は「左から1段ずつ」で、まず内側の辞書を取り出し、それを次のキーで引きます。</p>
+    <p>深い場所を安全に辿るには、ゲットで1段ずつ確認しながら進みます。浅いコピーでは内側の箱が共有されるので、内側まで別物にしたいときは深いコピーを使います。</p>
+    <p>辞書のキーにリストは使えません。並びをキーにしたいときはタプルにします。パソコンでは、鍵を2段辿る様子と、コピーの分かれ方をステージで見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "scores['クミ']['算数']",
+  tokens: ["scores", "[", "'クミ'", "]", "[", "'算数'", "]"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "辞書の中の辞書", note: "scores は「辞書の中の辞書」。外側の箱に、クミとアクの内側の箱が入っています。", code: "scores = {'クミ': {'国語': 80, '算数': 90}, 'アク': {'国語': 70, '算数': 100}}" },
+    { hl: [0, 1, 2, 3], focus: "1段目の鍵", note: "1段目の鍵 scores['クミ'] で、内側の箱が取り出されます。この時点では、まだ辞書です。", code: "scores['クミ']" },
+    { hl: [4, 5, 6], focus: "2段目の鍵", note: "2段目の鍵 ['算数'] で内側を引くと 90。鍵を左から1段ずつ辿るのが読み方です。", code: "scores['クミ']['算数']", bubble: "90" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "浅いコピー", note: "浅いコピー b = a.copy() では、外側の箱は2つに分かれますが、内側のリスト [1, 2] は1つのまま共有されます。", code: "b = a.copy()" },
+    { hl: [0], focus: "内側は共有", note: "b['x'].append(3) すると、共有された内側が変わるため、a からも [1, 2, 3] と見えます。", code: "b['x'].append(3)", bubble: "{'x': [1, 2, 3]}" },
+    { hl: [0], focus: "deepcopy", note: "copy.deepcopy(a) なら内側の箱ごと2つに分かれます。b 側の変更は a に届きません。", code: "b2 = copy.deepcopy(a2)", bubble: "{'x': [1, 2]}" }
+  ],
+  quiz: [
+    { answer: 1, why: "鍵は左から1段ずつ評価されます。まず内側の辞書を取り出し、その辞書を次の鍵で引きます。" },
+    { answer: 1, why: ".copy() が複製するのは外側の箱だけです。内側のリストは同じ実体を指したままなので、b 側の変更が a にも見えます。" },
+    { answer: 0, why: "辞書のキーは変わらないもの（ハッシュ可能）でなければなりません。リストは使えませんが、タプル (1, 2) ならキーにできます。" },
+    { answer: 2, why: "内側の辞書 {'b': 1} に 'c' はありません。深い場所でも、無いキーは KeyError です。.get() で1段ずつ確認すると安全です。" }
+  ],
+  answerCode: "books = [{'title': '羅生門', 'author': '芥川龍之介', 'price': 500},\n         {'title': '坊っちゃん', 'author': '夏目漱石', 'price': 700}]\ntotal = sum(b['price'] for b in books)\nprint(total)",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンでは、箱の中に箱を入れる、入れ子のデータ構造を学びます。辞書の中の辞書や、リストの中の辞書が、現実のデータを表すときの主役です。読み方は、左から、いち段ずつです。まず、外側のキーで、内側の辞書を取り出します。次に、その辞書を、次のキーで引くと、目的の値にたどり着きます。深い場所を辿るときは、ゲットで、いち段ずつ確認しながら進むと安全です。大事な注意が、ひとつあります。浅いコピーでは、内側の箱が共有されます。コピーした側で内側を変えると、元の側にも、その変化が見えてしまいます。内側まで別物にしたいときは、深いコピーを使います。また、辞書のキーに、リストは使えません。並びをキーにしたいときは、タプルにします。左のステージで、鍵をに段辿る様子と、コピーの分かれ方を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

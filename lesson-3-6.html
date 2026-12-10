@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3-6 文字列を深く — インデックス、スライス、メソッド、immutable | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第3章 データ構造 — リスト・辞書・集合 ／ 3-6 文字列を深く — インデックス、スライス、メソッド、immutable</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>1-6 で予告した通り、文字列も<strong>シーケンス</strong>です。インデックス・スライス・<code>len()</code>・<code>in</code> は 3-2 のリストとまったく共通。違いはただ1つ、文字列は <strong>immutable（変更不可）</strong>——メソッドは元の文字列を書き換えず、<strong>新しい文字列を返します</strong>。この1点が、このレッスンのすべての警告の出発点です。</p>
+      <p>たとえば <code>s = 'こんにちは'</code> なら、<code>s[1]</code> は1番目の文字 <code>'ん'</code>、<code>s[1:3]</code> は3番目の手前までで <code>'んに'</code> です（スライスは stop を含みません。リストと完全に同じです）。</p>
+      <p>主要メソッドの役割：<code>split</code> は区切ってリストにする、<code>join</code> はつないで文字列にする、<code>replace</code> は置き換えた新しい文字列を返す、<code>strip</code> は両端の空白を取り除く（内側の空白は除去されません）、<code>count</code> は出現回数、<code>upper</code> / <code>lower</code> は大文字化・小文字化。どれも元の文字列は変わりません。</p>
+      <p>探し方には2種類あります。<code>s.find('x')</code> は見つかれば位置、見つからなければ <strong><code>-1</code></strong> を返し、エラーにはなりません（所属だけ知りたいなら <code>in</code> を使うのが公式のおすすめです）。一方 <code>s.index('x')</code> は、見つからなければ <strong><code>ValueError: substring not found</code></strong> になります。「無いはずがない」前提で、無いなら止めたいときに使います。</p>
+      <p>⚠ 先回り1：<code>s.replace(...)</code> の結果を受け取らないと、元の <code>s</code> は変わりません。変えたいときは <code>s = s.replace(...)</code> と書き直して受け取るのが定番の形です。<code>upper()</code> / <code>lower()</code> / <code>strip()</code> もすべて同じです。</p>
+      <p>⚠ 先回り2：<code>s[0] = 'x'</code> は <code>TypeError: 'str' object does not support item assignment</code> になります。文字列は immutable なので、リストのような要素の代入はできません。変えたいときは <code>'x' + s[1:]</code> のように新しい文字列を作ります。</p>
+      <p>⚠ 先回り3：<code>split()</code>（引数なし）と <code>split(',')</code> は別物です。引数なしは連続する空白を1つの区切りとして扱い、空文字列を要素にしません（<code>'  a  b   c '.split()</code> → <code>['a', 'b', 'c']</code>）。引数ありは区切りが連なると空文字列も要素になります（<code>'a,b,,c'.split(',')</code> → <code>['a', 'b', '', 'c']</code>）。</p>
+      <p>⚠ 先回り4：<code>join</code> の主語は「区切り文字」です。<code>'-'.join(['a', 'b'])</code> と書きます。<code>list.join('-')</code> ではありません——リストに <code>join</code> というメソッドは無く、エラーになります。</p>
+      <p>⚠ 先回り5：スライスは範囲外でもエラーになりません（<code>'abc'[1:99]</code> → <code>'bc'</code>）。一方 <code>'abc'[99]</code> は <code>IndexError</code> です。3-2 のリストと同じ対比が、文字列でもそのまま成り立ちます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄をそのまま実行して、<code>replace</code> の結果が出ても元の <code>s</code> が変わらないことを、毎回確かめましょう。</p>
+      <p><strong>② 穴埋め：</strong><code>line = 'りんご,バナナ,みかん'</code> をカンマで区切るメソッド、<code>' / '</code> でつなぎ直すメソッド（主語は区切り文字！）、そして <code>s = 'hello'</code> の <code>replace</code> の結果を「受け取る」書き方を考えてみましょう。詰まったら解答例で確認できます。</p>
+      <p><strong>③ 自力：</strong><code>"クミ,80"</code> という文字列を <code>split(',')</code> で分解し、1-7 で学んだ f-string を使って「クミさんの点数は80点です」という文を作ってみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">s = 'こんにちは'
+print(s[1])
+print(s[1:3])
+print(s.replace('にちは', 'ばんは'))
+print(s)  # ← 元の s は変わっている？ いない？
+print('  x '.strip())
+print(s)  # ← もう一度確認</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>s = 'abc'</code> のあと <code>s.replace('a', 'x')</code> だけを実行したとき、<code>s</code> は？</p>
+        <div class="opts">
+          <button data-opt="0">'xbc' になる</button><button data-opt="1">'abc' のまま（結果を受け取っていないので）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>'abc'.find('z')</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">ValueError になる</button><button data-opt="1">0</button><button data-opt="2">-1（見つからないときは -1 を返す）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. リスト <code>['a', 'b']</code> を <code>'-'</code> でつなぐ正しい書き方は？</p>
+        <div class="opts">
+          <button data-opt="0">'-'.join(['a', 'b'])（主語は区切り文字）</button><button data-opt="1">['a', 'b'].join('-')</button><button data-opt="2">join('-', ['a', 'b'])</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>s[0] = 'x'</code> を実行するとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">s の最初の文字が 'x' に変わる</button><button data-opt="1">何も起きない</button><button data-opt="2">TypeError: 'str' object does not support item assignment（文字列は immutable）</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>始まりと終わりの判定：</strong><code>'python.py'.endswith('.py')</code> → <code>True</code>、<code>'abc'.startswith('a')</code> → <code>True</code>。ファイル名のチェックなどによく使います。</p>
+      <p><strong>文字種の判定：</strong><code>'123'.isdigit()</code> → <code>True</code>（数字だけか）、<code>'abc'.isalpha()</code> → <code>True</code>（文字だけか）、<code>' '.isspace()</code> → <code>True</code>（空白か）。1-8 の <code>input()</code> の検証——「<code>int()</code> に渡す前に、数字かどうか確かめる」——に使えます。</p>
+      <p>⚠ 注意：<code>'-3'.isdigit()</code> は <code>False</code> です。マイナス記号 <code>-</code> は数字ではないので、負の数を入力されると <code>isdigit()</code> は <code>False</code> を返します。小数点も同様です。「数字だけの文字列か」の判定と、「数値として解釈できるか」は別物だと覚えておきましょう。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/stdtypes.html#string-methods" target="_blank" rel="noopener">文字列メソッド（組み込み型）（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#slice" target="_blank" rel="noopener">slice（組み込み関数）（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/stdtypes.html#sequence-types-list-tuple-range" target="_blank" rel="noopener">シーケンス型（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>3-6 文字列を深く — インデックス、スライス、メソッド、immutable（読むだけ版）</h2>
+    <p>文字列もリストと同じシーケンスで、インデックス・スライス・<code>len()</code>・<code>in</code> が同じ感覚で使えます。違いは、文字列は変更できない（immutable）ことです。</p>
+    <p>メソッドは元の文字列を書き換えず、新しい文字列を返します。だから結果が欲しければ、<code>s = s.replace(...)</code> のように受け取る必要があります。<code>split</code> で区切ってリストにし、<code>join</code> でつなぎ直す、という往復も基本の形です。</p>
+    <p>パソコンでは、切り取りと「新しい文字列が生まれる」様子を動きで見ながら、練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "s = 'こんにちは'",
+  tokens: ["s", " = ", "'", "こんにちは", "'"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4], focus: "文字列を作る", note: "s に「こんにちは」を入れます。文字にも0から番号が付きます（リストと同じ）。", code: "s = 'こんにちは'" },
+    { hl: [3], focus: "インデックス", note: "s[1] は1番目の文字「ん」を取り出します。得られるのは長さ1の文字列です。", code: "print(s[1])", bubble: "ん" },
+    { hl: [2, 3, 4], focus: "スライス", note: "s[1:3] は1番目から3番目の手前まで。stop は含みません。", code: "print(s[1:3])", bubble: "んに" },
+    { hl: [0], focus: "新しい文字列が返る", note: "replace は、置き換えた新しい文字列を返します。", code: "print(s.replace('にちは', 'ばんは'))", bubble: "こんばんは" },
+    { hl: [0, 1], focus: "元の文字列は不変", note: "s 自体は「こんにちは」のまま。文字列は immutable（変更不可）です。", code: "print(s)", bubble: "こんにちは" }
+  ],
+  quiz: [
+    { answer: 1, why: "replace は新しい文字列を「返す」だけです。受け取らないと s は 'abc' のまま変わりません。" },
+    { answer: 2, why: "find は見つからないとき -1 を返します。エラーにはなりません。" },
+    { answer: 0, why: "join の主語は「区切り文字」の方です。リストに join というメソッドはありません。" },
+    { answer: 2, why: "文字列は immutable なので、要素への代入は TypeError になります。変えたいときは新しい文字列を作ります。" }
+  ],
+  answerCode: "line = 'りんご,バナナ,みかん'\nitems = line.split(',')\nprint(items)\njoined = ' / '.join(items)\nprint(joined)\ns = 'hello'\ns = s.replace('h', 'H')\nprint(s)",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "文字列も、リストと同じ、シーケンスという仲間です。番号で文字を取り出したり、範囲を切り取ったりできます。ただし、文字列は、変更できません。メソッドは、元の文字列を書き換えるのではなく、新しい文字列を返します。だから、結果が欲しいときは、必ず、変数で受け取る必要があります。探し方にも、二種類あります。穏やかな探し方は、見つからなければ、マイナスいちを返します。厳しい探し方は、エラーになります。左のステージで、切り取りと、新しい文字列が生まれる様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

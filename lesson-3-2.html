@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3-2 リストの基礎 — 並びとインデックス（0始まり） | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第3章 データ構造 — リスト・辞書・集合 ／ 3-2 リストの基礎 — 並びとインデックス（0始まり）</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>リストは、値を<strong>順番に並べて</strong>ひとまとめにしたものです。各要素には<strong>0から始まる番号（インデックス）</strong>が付いています。この「0始まり」と、範囲を取り出す<strong>スライス</strong>（stop は含まない）が、このレッスンの中心です。文字列（1-6）で出会ったインデックス・スライス・<code>len()</code>・<code>in</code> が、リストでもまったく同じに使えます——どちらも「シーケンス」という仲間だからです。</p>
+      <p>作り方は、角括弧 <code>[ ]</code> にカンマ区切りで並べるだけです。<code>fruits = ['りんご', 'バナナ', 'みかん']</code> とすると、3つの要素を持つリストが作られ、<code>fruits</code> の名前札が付きます。要素の型は混ぜてもかまいません。取り出しは <code>fruits[0]</code> で、0番目（最初）の要素 <code>'りんご'</code> が返ります。番号は 0 始まりで、最初の要素は 1番ではなく 0番です。</p>
+      <p>負のインデックスは末尾から数えます。<code>fruits[-1]</code> は最後の要素 <code>'みかん'</code>、<code>fruits[-3]</code> は最初の要素と同じ場所です。</p>
+      <p>スライス <code>fruits[1:3]</code> は「1番目から3番目の手前まで」を取り出して、<code>['バナナ', 'みかん']</code> という<strong>新しいリスト</strong>を返します。公式の定義でも、スライスは「i 以上 j 未満の要素からなるシーケンス」とされています。つまり stop（右側の数）は含まれません。3-1 の <code>range(1, 5)</code> に 5 が含まれなかったのと、まったく同じルールです。</p>
+      <p><code>len(fruits)</code> は要素の数 3 を返し、<code>'バナナ' in fruits</code> は「含まれているか」を <code>True</code> / <code>False</code> で判定します（無い値でもエラーにはなりません）。そしてリストは <code>fruits[0] = 'ぶどう'</code> のように要素を書き換えられます。この「変更可能（mutable）」という性質は、3-5「参照とコピー」の土台になります。</p>
+      <p>⚠ 先回り：<code>fruits[3]</code> は <code>IndexError</code> です。要素数は 3 ですが、番号は 0・1・2 までしかありません。「最後の番号 ＝ 要素数 − 1」が合言葉です。負の側も同じで、<code>fruits[-4]</code> も <code>IndexError</code> になります。一方、スライスは範囲外でもエラーになりません。<code>fruits[10:]</code> は <code>[]</code>（空のリスト）になります。「1個を取り出すインデックスは範囲外でエラー、範囲を取り出すスライスはエラーにならない」——この対比が大事です。なお、辞書（3-4）では「無いものを指定した」という同じ種類の失敗が <code>KeyError</code> になります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行しましょう。各行の結果を、まず予想してから実行してください（りんご／みかん／['バナナ', 'みかん']／3 と出れば成功です）。</p>
+      <p><strong>② 穴埋め：</strong><code>shopping = ['牛乳', '卵', 'パン', '納豆']</code> から、最後の要素を取り出す式 <code>shopping[___]</code>（負のインデックスを使う）と、最初の2要素を取り出すスライス <code>shopping[___]</code> を完成させましょう。ついでに <code>shopping[4]</code> はどうなるかも予想してみてください（要素数4でも番号は0〜3までです）。</p>
+      <p><strong>③ 自力：</strong>自分の好きなものを5つ並べたリストを作り、最初・最後・真ん中（3番目、インデックス2）の要素をそれぞれ取り出して表示してください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">fruits = ['りんご', 'バナナ', 'みかん']
+print(fruits[0])
+print(fruits[-1])
+print(fruits[1:3])
+print(len(fruits))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>fruits = ['りんご', 'バナナ', 'みかん']</code> のとき <code>fruits[0]</code> は？</p>
+        <div class="opts">
+          <button data-opt="0">'りんご'</button><button data-opt="1">'バナナ'</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>fruits[-1]</code> が指す要素は？</p>
+        <div class="opts">
+          <button data-opt="0">最初の要素</button><button data-opt="1">最後の要素</button><button data-opt="2">要素の数</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>fruits[1:3]</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">['りんご', 'バナナ', 'みかん']</button><button data-opt="1">['バナナ', 'みかん']</button><button data-opt="2">['バナナ']</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>fruits[10:]</code> を実行するとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">IndexError になる</button><button data-opt="1">None が返る</button><button data-opt="2">[]（空のリスト）</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p>スライスには3つ目の数（ステップ）を書けます。<code>[1, 2, 3][::-1]</code> は <code>[3, 2, 1]</code>（逆順）になります。インデックスは i、i+k、i+2k、… と進み、j に達したところで止まります（j は含まない）。</p>
+      <p>シーケンス共通の演算として、<code>[1, 2] + [3, 4]</code> は <code>[1, 2, 3, 4]</code>（連結）、<code>[0] * 3</code> は <code>[0, 0, 0]</code>（繰り返し）です。文字列の <code>+</code> / <code>*</code>（1-6）と同じ仲間です。</p>
+      <p>では <code>[[1, 2]] * 2</code> はどうでしょう。内側のリストが2つ並んだように見えますが、実は同じ内側リストを2回参照しています。そのため片方を変更すると、もう片方も変わって見えます。なぜ両方変わるのかは、3-5「参照とコピー」で「名前札と実体」のモデルを使って解き明かします。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/stdtypes.html#sequence-types-list-tuple-range" target="_blank" rel="noopener">シーケンス型 — list, tuple, range（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/introduction.html#lists" target="_blank" rel="noopener">リスト入門（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/datastructures.html" target="_blank" rel="noopener">データ構造（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>3-2 リストの基礎 — 並びとインデックス（0始まり）（読むだけ版）</h2>
+    <p>リストは、値を順番に並べてひとまとめにしたものです。各要素には 0 から始まる番号（インデックス）が付いていて、<code>fruits[0]</code> で最初の要素、<code>fruits[-1]</code> で最後の要素が取り出せます。</p>
+    <p>範囲を取り出すスライス <code>fruits[1:3]</code> は「1以上3未満」で、終わりの数は含まれません。要素の数は <code>len()</code>、含まれているかは <code>in</code> で調べられます。</p>
+    <p>要素数は 3 でも、使える番号は 0・1・2 まで。「最後の番号 ＝ 要素数 − 1」が合言葉です。パソコンでは、箱の列に番号が振られる様子を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "fruits = ['りんご', 'バナナ', 'みかん']",
+  tokens: ["fruits", " = ", "[", "'りんご'", ", ", "'バナナ'", ", ", "'みかん'", "]"],
+  steps: [
+    { hl: [2, 3, 4, 5, 6, 7, 8], focus: "リストの作成", note: "fruits = ['りんご', 'バナナ', 'みかん'] — 箱が3つ並び、上に 0・1・2、下に -3・-2・-1 の番号が振られました。要素数は3でも、番号は0からです。", code: "fruits = ['りんご', 'バナナ', 'みかん']", bubble: "箱が3つ並んだ" },
+    { hl: [0], focus: "0番を取り出す", note: "fruits[0] — ポインタは0番の箱。「りんご」が取り出せます。最初の要素は1番ではなく0番です。", code: "fruits[0]", bubble: "りんご" },
+    { hl: [0], focus: "末尾から数える", note: "fruits[-1] — 負の番号は末尾から数えます。-1 は最後の箱「みかん」。-3 は最初の箱と同じ場所です。", code: "fruits[-1]", bubble: "みかん" },
+    { hl: [0], focus: "範囲を取り出す", note: "fruits[1:3] — 1番から3番の手前までを切り取って、新しいリスト ['バナナ', 'みかん'] が生まれます。stop（3）は含まれません。", code: "fruits[1:3]", bubble: "['バナナ', 'みかん']" },
+    { hl: [0], focus: "要素数と書き換え", note: "len(fruits) = 3（要素数）。そして fruits[0] = 'ぶどう' と要素を書き換えられます——リストは mutable です。番号の最大は「要素数−1」の2でしたね。", code: "len(fruits)", bubble: "3" }
+  ],
+  quiz: [
+    { answer: 0, why: "'りんご' です。番号は0から始まるので、最初の要素は 0番です。" },
+    { answer: 1, why: "最後の要素（'みかん'）です。負のインデックスは末尾から数えます。" },
+    { answer: 1, why: "['バナナ', 'みかん'] です。スライスは「1以上3未満」で、3番目は含まれません。" },
+    { answer: 2, why: "[]（空のリスト）です。スライスは範囲外でもエラーになりません。" }
+  ],
+  answerCode: "fruits = ['りんご', 'バナナ', 'みかん']\nprint(fruits[0])\nprint(fruits[-1])\nprint(fruits[1:3])\nprint(len(fruits))\nshopping = ['牛乳', '卵', 'パン', '納豆']\nprint(shopping[-1])\nprint(shopping[0:2])",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "リストは、値を、順番に並べて、ひとまとめにしたものです。各要素には、ゼロから始まる番号が、付いています。最初の要素は、いち番ではなく、ゼロ番です。後ろから数える、負の番号も使えます。マイナスいちは、最後の要素を指します。範囲を取り出すスライスは、いじょう、みまん、の考え方です。たとえば、いち以上、さん未満、と書くと、終わりの、さんは、含まれません。これは、前のレッスンの、範囲の指定と、まったく同じルールです。要素の数は、長さを調べる命令で数えられます。そして、リストは、要素を書き換えることができます。ここで大事な注意です。要素の数が、さんでも、使える番号は、ゼロ、に、までです。最後の番号は、要素の数から、いちを引いたもの、と覚えてください。左のステージで、箱の列に番号が振られる様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3-5 参照とコピー — b = a はコピーではない | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第3章 データ構造 — リスト・辞書・集合 ／ 3-5 参照とコピー — b = a はコピーではない</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>リストで <code>b = a</code> と書いても、リストは複製されません。増えるのは<strong>名前札</strong>だけ、実体は1つのまま共有されます。このレッスンでは、「札と実体」の動きを目で追い、<code>.copy()</code> との違いまで一気に理解します。</p>
+      <p>公式チュートリアルの実例で確認しましょう。<code>rgb = ["Red", "Green", "Blue"]</code> でリストという実体が1つ作られ、<code>rgb</code> という名前札が結びつきます。次に <code>rgba = rgb</code> と書いても、新しいリストは作られません。<code>rgba</code> という2枚目の札が、同じ実体に結びつくだけです。証拠に、<code>id(rgb) == id(rgba)</code> は <code>True</code> になります（<code>id()</code> は実体の識別番号です）。</p>
+      <p>だから、<code>rgba.append("Alph")</code> をすると、共有している実体そのものに要素が追加され、<code>rgb</code> から見ても <code>"Alph"</code> が増えています。経路は <code>rgba</code> でも、変わるのは実体なのです。</p>
+      <p>独立させたいときは、コピーを作ります。<code>rgba2 = rgb[:]</code> のスライスは、浅いコピーとして新しいリストを返します。<code>rgb.copy()</code> でも同じです。こちらは <code>id()</code> が異なる値になり、<code>rgba2</code> に追加しても元の <code>rgb</code> は変わりません。</p>
+      <p>数値や文字列では、この問題が見えません。数値と文字列は immutable（変更不可）で、実体そのものが書き換えられないからです。<code>a = 1; b = a; a = 2</code> としても <code>b</code> は 1 のまま。これは、<code>a = 2</code> が「新しい実体 2 への札の付け替え」にすぎないからです。実体の書き換えではなく、札の付け替え——ここが決定的な違いです。</p>
+      <p>⚠ 先回り：<code>b = a</code> の共有は、エラーも警告も一切出ません。プログラムは正常に動いているように見えて、意図しないデータまで書き換わっています。エラーが出ないからこそ危険な、代表的な誤動作です。「コピーしたはずなのに元も変わった」と感じたら、まず代入で共有していないかを疑い、<code>id()</code> で確認してください。関数にリストを渡したときも同じ共有が起きるので、この感覚はこの先も効いてきます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">書いたのは b = a？ それとも b = a.copy()？</div><div class="arrow">↓</div>
+        <div class="node">id(a) == id(b) で確認（True＝共有／False＝別実体）</div><div class="arrow">↓</div>
+        <div class="node">片方を変えて、もう片方を見る</div><div class="arrow">↓</div>
+        <div class="node">共有でよいか判断する</div><div class="arrow">↓</div>
+        <div class="node">独立させたいなら b = a.copy()（または a[:]）</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">迷ったら <code>id()</code>。数字が証拠になります。共有でよければ <code>b = a</code> のままでかまいません。大事なのは「意図して選ぶ」ことです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコード（公式チュートリアルの実例）をそのまま実行し、<code>rgb</code> まで変わることを自分の目で確認してください。</p>
+      <p><strong>② 穴埋め・予測：</strong><code>a = [1, 2, 3]</code> のあと <code>b = a.____()</code> と書いて独立したコピーを作り、<code>b.append(4)</code> します。実行する前に、<code>a</code> と <code>b</code> の中身と、<code>id(a) == id(b)</code> の結果を予測してから、解答例で確かめましょう。</p>
+      <p><strong>③ 自力：</strong>元のリスト <code>original = ["A", "B"]</code> を守りながら、作業用リスト <code>work</code> にだけ <code>"C"</code> を追加するプログラムを書いてください。<code>.copy()</code> を使わなければ課題は失敗（original が汚染）になります。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">rgb = ["Red", "Green", "Blue"]
+rgba = rgb
+print(id(rgb) == id(rgba))
+rgba.append("Alph")
+print(rgb)
+print(rgba)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>b = a</code>（a はリスト）の正しい説明は？</p>
+        <div class="opts">
+          <button data-opt="0">リストが複製され、b は独立したリストになる</button><button data-opt="1">実体は1つのまま、b という名前札が追加されるだけ</button><button data-opt="2">b には何も入らない</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>id(a) == id(b)</code> が <code>True</code> のとき言えることは？</p>
+        <div class="opts">
+          <button data-opt="0">a と b は同じ実体（同一オブジェクト）を指している</button><button data-opt="1">中身の値がたまたま等しいだけ</button><button data-opt="2">必ず別の実体である</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>a = 1; b = a; a = 2</code> のあと <code>b</code> が 1 のままなのはなぜ？</p>
+        <div class="opts">
+          <button data-opt="0">数値は自動でコピーされるから</button><button data-opt="1">数値は immutable で書き換えられず、a = 2 は札の付け替えにすぎないから</button><button data-opt="2">b がロックされているから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 浅いコピーで新しいリストを返す書き方はどれ？</p>
+        <div class="opts">
+          <button data-opt="0">b = a と書く</button><button data-opt="1">b = a[:] または b = a.copy()</button><button data-opt="2">b == a と書く</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p>「浅いコピー（shallow copy）」という言葉の通り、<code>.copy()</code> が複製するのは一番外側のリストだけです。リストの中にさらにリストがある（ネストしている）場合、内側のリストはコピー後も共有されたままになります。<code>nested = [[1, 2], [3, 4]]</code> のコピーに対して <code>shallow[0].append(99)</code> をすると、<code>nested</code> も <code>[[1, 2, 99], [3, 4]]</code> に変わってしまいます。</p>
+      <p>内側まで完全に独立させたいときは、標準ライブラリ <code>copy</code> モジュールの <code>deepcopy</code> を使います。<code>deep = copy.deepcopy(nested)</code> としてから変更すれば、元の <code>nested</code> は変わりません。</p>
+      <p>使い分けの目安：要素が数値や文字列だけの平らなリストなら浅いコピーで十分。ネストした構造を扱うときだけ <code>deepcopy</code> を思い出してください。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/introduction.html#lists" target="_blank" rel="noopener">リスト型（Python公式ドキュメント）</a></p>
+      <p>言語仕様: <a href="https://docs.python.org/ja/3/reference/simple_stmts.html#assignment-statements" target="_blank" rel="noopener">代入文（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/copy.html" target="_blank" rel="noopener">copy モジュール（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#id" target="_blank" rel="noopener">組み込み関数 id()（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>3-5 参照とコピー — b = a はコピーではない（読むだけ版）</h2>
+    <p>リストで <code>b = a</code> と書いても、リストは複製されません。増えるのは名前札だけで、実体は1つのまま共有されます。だから、片方に要素を追加すると、もう片方から見ても増えています。</p>
+    <p>同じ実体かどうかは、実体の識別番号を返す <code>id()</code> で確かめられます。独立したコピーが欲しいときは、<code>b = a.copy()</code> や <code>b = a[:]</code> と書きます。</p>
+    <p>この共有は、エラーも警告も出ないまま結果だけが壊れる、気づきにくい落とし穴です。パソコンでは、札と実体が分かれる様子をステップで見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "rgba = rgb",
+  tokens: ["rgba", " = ", "rgb"],
+  steps: [
+    { hl: [2], focus: "実体が1つ作られる", note: "rgb = [\"Red\", \"Green\", \"Blue\"] で実体が1つ作られ、rgb の札が付きます。", code: 'rgb = ["Red", "Green", "Blue"]', bubble: "実体は1つ" },
+    { hl: [0, 1, 2], focus: "札が2枚になる", note: "rgba = rgb で2枚目の札が同じ実体に付きます。新しいリストは作られません（実体は増えません）。", code: "rgba = rgb", bubble: "実体は1つのまま" },
+    { hl: [0, 2], focus: "id() で確認", note: "id() で確認すると、id(rgb) == id(rgba) は True。2つの札は同じ実体を指しています。", code: "print(id(rgb) == id(rgba))", bubble: "True" },
+    { hl: [0], focus: "共有実体が変わる", note: "rgba.append(\"Alph\") で共有実体が変わり、rgb から見ても \"Alph\" が増えています。", code: 'rgba.append("Alph")', bubble: "rgb にも増えた" },
+    { hl: [2], focus: "コピーで分離", note: "rgba2 = rgb[:] で新しい実体が作られ、札が分かれます。id() は別々の値になります（False）。", code: "rgba2 = rgb[:]", bubble: "別実体になった" },
+    { hl: [], focus: "まとめ", note: "コピー側だけに append しても、元の実体は変わりません。代入は「札の追加」、コピーは「実体の複製」。迷ったら id() で確かめましょう。", code: 'rgba2.append("Extra")', bubble: "rgb は変わらない" }
+  ],
+  quiz: [
+    { answer: 1, why: "実体は1つのまま、b という名前札が追加されるだけです。リストは複製されません。" },
+    { answer: 0, why: "a と b は同じ実体（同一オブジェクト）を指しています。id は実体の識別番号です。" },
+    { answer: 1, why: "数値は immutable で書き換えられず、a = 2 は新しい実体への札の付け替えにすぎないからです。" },
+    { answer: 1, why: "b = a[:] または b = a.copy() です。スライスと copy() は浅いコピーとして新しいリストを返します。" }
+  ],
+  answerCode: "a = [1, 2, 3]\nb = a.copy()\nb.append(4)\nprint(\"a =\", a)\nprint(\"b =\", b)\nprint(id(a) == id(b))\noriginal = [\"A\", \"B\"]\nwork = original.copy()\nwork.append(\"C\")\nprint(\"original =\", original)\nprint(\"work =\", work)",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "リストを、別の変数に代入しても、リストは、複製されません。増えるのは、名前札だけで、実体は、ひとつのまま、共有されます。だから、片方の名前で要素を追加すると、もう片方から見ても、増えてしまいます。同じ実体かどうかは、実体の識別番号を調べる命令で、確かめられます。独立したコピーが欲しいときは、コピーを作る書き方を、使います。数値や文字列では、この問題は、見えません。数値と文字列は、書き換えができないので、代入は、札の付け替えにしか、ならないからです。この共有の怖いところは、エラーも警告も、出ないことです。コピーしたはずなのに、元も変わった、と感じたら、まず代入で共有していないかを疑って、識別番号で確認してください。左のステージで、札と実体が分かれる様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

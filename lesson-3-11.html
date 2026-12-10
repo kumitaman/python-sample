@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3-11 辞書の操作メソッド — ビューとメソッドで「まとめて扱う」 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第3章 データ構造 — リスト・辞書・集合 ／ 3-11 辞書の操作メソッド — ビューとメソッドで「まとめて扱う」</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>3-6 では、辞書を「キーで1つずつ取り出す」道具として学びました。このレッスンでは一歩進んで、辞書を<strong>まとめて扱う</strong>道具——<code>keys()</code> / <code>values()</code> / <code>items()</code> が返す<strong>ビュー（窓）</strong>と、<code>pop()</code> / <code>update()</code> / <code>setdefault()</code> などの操作メソッド——を身につけます。</p>
+      <p><strong>ビューは「窓」であって、コピーではありません。</strong><code>keys = dishes.keys()</code> で取っておいた <code>keys</code> は、辞書の複製ではなく、辞書をのぞく窓です。だから後から <code>del</code> で引き出しを撤去すると、窓から見える中身も変わります。コピーが欲しいなら <code>list(dishes.keys())</code> のように、その場で実体化してください。左のステージで、この「窓」の性質を確認しましょう。</p>
+      <p><strong>items() でキーと値を同時に回す。</strong>辞書そのものを <code>for</code> で回すと<strong>キーだけ</strong>が取り出されます。値も一緒に欲しいときは <code>for k, v in d.items():</code> と書いて、ペアを2つの名前で受け取ります。</p>
+      <p><strong>集計パターン。</strong>「初めて見るキーなら初期値を置く」という前処理には2つの型があります。<code>count[w] = count.get(w, 0) + 1</code> は読み取り側で、<code>count.setdefault(w, 0)</code> してから足す型は辞書側で前処理します。どちらも結果は同じです。</p>
+      <p><strong>操作メソッドの要点。</strong><code>d.pop('b')</code> は値を返してペアごと削除します（キーが無ければ第2引数のデフォルトが返り、デフォルトが無いと <code>KeyError</code>）。<code>d.popitem()</code> は最後に追加されたペアを取り出して削除します。<code>d.update(...)</code> はまとめて追加・上書きする変更だけのメソッドなので、戻り値は <code>None</code> です（3-2 の原則）。</p>
+      <p><strong>fromkeys の罠。</strong><code>dict.fromkeys(['a', 'b'], [])</code> は、すべてのキーに<strong>同じリスト</strong>を配ります。<code>trap['a'].append(1)</code> すると <code>'b'</code> まで <code>[1]</code> になってしまいます。キーごとに別のリストを持たせたいときは、辞書内包表記 <code>{k: [] for k in keys}</code> を使ってください。</p>
+      <p>⚠ 先回り：中心の罠は「ループ中に辞書のサイズを変えると <code>RuntimeError</code>」です。<code>for k in d:</code> の中でキーの追加・削除をすると <code>RuntimeError: dictionary changed size during iteration</code> で止まります。対策は <code>list(d.keys())</code> で一覧を先に実体化してから回すことです。なお、既存キーの<strong>値の変更</strong>だけなら、このエラーにはなりません。また <code>values()</code> 同士の <code>==</code> は常に <code>False</code> になるので、値比べは <code>list()</code> 同士でどうぞ。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">辞書（引き出し棚）を用意する</div><div class="arrow">↓</div>
+        <div class="node">keys() などで「窓」を取る</div><div class="arrow">↓</div>
+        <div class="node">辞書を追加・削除して変える</div><div class="arrow">↓</div>
+        <div class="node">窓から見える中身も変わる</div><div class="arrow">↓</div>
+        <div class="node">固定したいときは list() で実体化</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">ビューは辞書とつながったままの「窓」です。実体化した瞬間の姿で固定したいときだけ、<code>list()</code> で切り取ります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong><code>knights = {'gallahad': 'the pure', 'robin': 'the brave'}</code> を用意し、<code>for k, v in knights.items():</code> でキーと値を1行ずつ表示してみましょう。</p>
+      <p><strong>② 穴埋め：</strong>下の欄は、単語の出現回数を数えるコードです。<code>___</code> に入るメソッド名を考えて実行しましょう。「初めての単語は 0 から数え始める」ための読み取りです（<code>{'りんご': 3, 'バナナ': 2, 'みかん': 1}</code> と出れば成功）。</p>
+      <p><strong>③ 自力：</strong><code>pairs = [('国語', 80), ('算数', 90), ('国語', 70)]</code> を、<code>setdefault(科目, [])</code> で「無ければ空リストを置く」前処理をしてから <code>append</code> し、科目ごとの点数リスト <code>{'国語': [80, 70], '算数': [90]}</code> にまとめ直してみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">words = ['りんご', 'バナナ', 'りんご', 'みかん', 'バナナ', 'りんご']
+count = {}
+for w in words:
+    count[w] = count.___(w, 0) + 1
+print(count)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>keys = dishes.keys()</code> と取っておいたあと、<code>del dishes['eggs']</code> を実行すると、<code>list(keys)</code> はどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">'eggs' を含んだまま（keys はコピーだから）</button><button data-opt="1">'eggs' が消えている（ビューは窓なので、元の変化がそのまま映る）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>for k in d:</code> のループの中で <code>d['c'] = 3</code> と新しいキーを追加すると、どうなる？</p>
+        <div class="opts">
+          <button data-opt="0">何事もなく追加される</button><button data-opt="1">次の周から 'c' も回るようになる</button><button data-opt="2">RuntimeError: dictionary changed size during iteration になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>d = {'a': 1}</code> のとき、<code>d.pop('zzz', 'なし')</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">KeyError になる</button><button data-opt="1">'なし'（第2引数のデフォルトが返る）</button><button data-opt="2">None が返る</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>trap = dict.fromkeys(['a', 'b'], [])</code> のあと <code>trap['a'].append(1)</code> を実行すると、<code>trap['b']</code> は？</p>
+        <div class="opts">
+          <button data-opt="0">[]（'b' は触っていないので空のまま）</button><button data-opt="1">[1]（全キーが同じリストを共有しているため）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>ビューの集合演算：</strong>キーのビューは集合のように扱え、<code>&amp;</code>（共通）・<code>|</code>（合体）・<code>-</code>（差）・<code>^</code>（どちらか一方）が使えます。「両方の辞書にあるキーだけ処理したい」は <code>d1.keys() &amp; d2.keys()</code> の一行で書けます。items のビューも、値がハッシュ可能なときだけ集合演算できます。値のビューは集合演算を持ちません。</p>
+      <p><strong>popitem() の LIFO 保証：</strong><code>popitem()</code> が「最後に追加されたペア」を返すことは、Python 3.7 以降の言語仕様で保証されています（辞書が挿入順を保つこととセットの保証です）。古い資料で「取り出されるペアは不定」と書かれているのは、それ以前の時代の話です。</p>
+      <p><strong><code>d | other</code> と <code>d |= other</code> の違い：</strong><code>d | other</code> は<strong>新しい辞書</strong>を作って返し、元の <code>d</code> は変わりません（重なるキーは右が優先）。一方 <code>d |= other</code> は <code>d.update(other)</code> と同じで、<code>d</code> <strong>そのものをその場で更新</strong>します。「元の辞書を残したいか」で使い分けます（どちらも Python 3.9 以降）。</p>
+      <p><strong>fromkeys と辞書内包表記の使い分け：</strong><code>fromkeys</code> が安全なのは、初期値が数値や文字列のような<strong>変更されない値</strong>のときだけです。キーごとに別々のリストや辞書を持たせたいときは、反復のたびに新しい値を作る辞書内包表記 <code>{k: [] for k in keys}</code> が正解です。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/datastructures.html#dictionaries" target="_blank" rel="noopener">5.5 辞書（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/datastructures.html#looping-techniques" target="_blank" rel="noopener">5.6 ループのテクニック（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/stdtypes.html#dict-views" target="_blank" rel="noopener">辞書ビュー（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>3-11 辞書の操作メソッド — ビューとメソッドで「まとめて扱う」（読むだけ版）</h2>
+    <p><code>keys()</code> / <code>values()</code> / <code>items()</code> が返すビューは、辞書のコピーではなく「窓」です。元の辞書が変わると、窓から見える中身もそのまま変わります。固定したいときは <code>list()</code> で実体化します。</p>
+    <p>キーと値を同時に回すときは <code>items()</code>、数え上げには <code>get()</code> や <code>setdefault()</code>、取り出して消すときは <code>pop()</code>、まとめて追加・上書きするときは <code>update()</code> を使います。</p>
+    <p>ループの最中に辞書のキーを追加・削除すると RuntimeError になります。一覧を先に実体化してから回すのが対策です。パソコンでは、窓の中身が変わる様子をステージで見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'keys = dishes.keys()',
+  tokens: ["keys", " = ", "dishes", ".", "keys", "(", ")"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "引き出し棚", note: "dishes は、eggs が2、sausage が1、bacon が1、spam が500という、4つの引き出しを持つ棚（辞書）です。", code: "dishes = {'eggs': 2, 'sausage': 1, 'bacon': 1, 'spam': 500}" },
+    { hl: [2, 3, 4, 5, 6], focus: "窓を取る", note: "keys() / values() / items() は棚をのぞく3つの「窓」です。取っておいた窓は、コピーではありません。", code: "keys = dishes.keys()" },
+    { hl: [0], focus: "値の合計", note: "値の窓 values() を sum() にそのまま渡すと、合計 504 が求まります。窓は「列のように」反復できます。", code: "print(sum(dishes.values()))", bubble: "504" },
+    { hl: [0, 1, 2], focus: "引き出しを撤去", note: "del で eggs と sausage の引き出しを2つ撤去します。", code: "del dishes['eggs']" },
+    { hl: [0], focus: "窓の中身も変わる", note: "取っておいた keys の窓から見ると、残りは bacon と spam だけ。窓だからこそ、棚の変化がそのまま見えます。", code: "print(list(keys))", bubble: "['bacon', 'spam']" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "まとめ", note: "ビューは「窓」。コピーが欲しいときは list(d.keys()) のように、その場で実体化します。新しい引き出しを追加すれば、3つの窓すべてに同時に現れます。", code: "dishes['salad'] = 3" }
+  ],
+  quiz: [
+    { answer: 1, why: "ビューは窓なので、元の辞書の変化がそのまま映ります。コピーが欲しいときは list(dishes.keys()) で実体化します。" },
+    { answer: 2, why: "回している最中に棚の形が変わると、Python が次に見るべき引き出しを見失うため RuntimeError になります。list(d.keys()) で先に実体化してから回せば安全です。" },
+    { answer: 1, why: "pop() は、キーが無ければ第2引数のデフォルトを返します。デフォルトが無いときだけ KeyError になります。" },
+    { answer: 1, why: "fromkeys は全キーに同じオブジェクトを配ります。初期値がリストだと、全キーが1つのリストを共有してしまいます。" }
+  ],
+  answerCode: "words = ['りんご', 'バナナ', 'りんご', 'みかん', 'バナナ', 'りんご']\ncount = {}\nfor w in words:\n    count[w] = count.get(w, 0) + 1\nprint(count)",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンでは、辞書を、まとめて扱う道具を身につけます。キーズ、バリューズ、アイテムズという、みっつの窓が中心です。この窓は、辞書のコピーではありません。辞書を、のぞくための窓です。だから、辞書の引き出しを撤去すると、窓から見える中身も、そのまま変わります。コピーが欲しいときは、リストで実体化してください。キーと、値を同時に回したいときは、アイテムズを使います。数え上げには、ゲットや、セットデフォルトという前処理の型があります。大事な注意が、ひとつあります。回している最中に、辞書のキーを追加したり、削除したりすると、エラーで止まります。一覧を先に実体化してから、回すのが対策です。左のステージで、窓の中身が変わる様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

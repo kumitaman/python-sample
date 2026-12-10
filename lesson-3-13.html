@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3-13 在庫管理 — ネスト辞書で作る小さな実用品 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第3章 データ構造 — リスト・辞書・集合 ／ 3-13 在庫管理 — ネスト辞書で作る小さな実用品</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>このプロジェクトは、3-12（ネストしたデータ構造）と 3-11（辞書の操作メソッド）の合わせ技です。商品名 → <code>{値段, 在庫}</code> という<strong>ネスト辞書</strong>で在庫表を表し、在庫金額の合計・売り切れの抽出・数量の更新・新商品の追加までを1つのプログラムに組み立てます。「現実のデータは入れ子で表す」という第3章の到達点です。</p>
+      <p><strong>① 在庫表を作る。</strong><code>stock = {'りんご': {'price': 120, 'qty': 5}, ...}</code> のように、外側のキーは商品名、内側の辞書が「値段と在庫」の組です。3-12 のネストそのものです。</p>
+      <p><strong>② 集計する。</strong>在庫金額の合計は <code>sum(v['price'] * v['qty'] for v in s.values())</code> で、<code>.values()</code> で内側の辞書の列を取り、各商品の「値段×個数」を合計します。売り切れの抽出は <code>[k for k, v in s.items() if v['qty'] == 0]</code> と、<code>items()</code> で名前と中身を同時に見るのが型です。最初の在庫表では、合計は <code>120×5 + 80×0 + 100×8 = 1400</code>、売り切れは <code>['バナナ']</code> になります。</p>
+      <p><strong>③ 更新する。</strong>数量の更新は <code>stock['りんご']['qty'] -= 2</code> と「2段辿ってから書き換える」書き方です。りんごが2個売れると合計は <code>1160</code> になります。新商品の追加は <code>stock.setdefault('ぶどう', {'price': 300, 'qty': 4})</code> と書けば、既にある商品を上書きしません。ぶどうを追加すると合計は <code>2360</code> になります。</p>
+      <p>関数の書き方（<code>def</code> と <code>return</code>）の正式な学習は第5章ですが、ここでは「名前をつけた計算のまとまり」として読んでください。左のステージで、作る → 集計する → 更新する、の流れを追いましょう。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">① 在庫表（ネスト辞書）を作る</div><div class="arrow">↓</div>
+        <div class="node">② 合計と売り切れを集計する</div><div class="arrow">↓</div>
+        <div class="node">③ 数量を減らし、新商品を追加する</div><div class="arrow">↓</div>
+        <div class="node">合計を再計算して確認する</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">新しい文法はありません。学んだ部品を「作る・集計する・更新する」の順に組み立てるのが、このプロジェクトの進め方です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 動かして照合：</strong>下の欄の完成コードをそのまま実行し、期待出力（1400／['バナナ']／1160／2360 の4行）と一致するか確かめましょう。</p>
+      <p><strong>② 数字を変えて試す：</strong>みかんの値段や個数を変えて再実行し、合計がどう変わるかを確認しましょう。計算の内訳（値段×個数）を紙に書いて、結果と照らすのがおすすめです。</p>
+      <p><strong>③ 発展課題：</strong>更新後の在庫表について、<code>qty</code> が3以下の商品名の一覧を内包表記で作って表示してみましょう（<code>['りんご', 'バナナ']</code> になれば成功）。解答例には、この発展課題まで含めたコードを入れています。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">stock = {'りんご': {'price': 120, 'qty': 5},
+         'バナナ': {'price': 80, 'qty': 0},
+         'みかん': {'price': 100, 'qty': 8}}
+
+def total_value(s):
+    return sum(v['price'] * v['qty'] for v in s.values())
+
+def sold_out(s):
+    return [k for k, v in s.items() if v['qty'] == 0]
+
+print(total_value(stock))
+print(sold_out(stock))
+stock['りんご']['qty'] -= 2
+print(total_value(stock))
+stock.setdefault('ぶどう', {'price': 300, 'qty': 4})
+print(total_value(stock))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 在庫表 <code>stock</code> から「りんごの個数」を取り出す書き方は？</p>
+        <div class="opts">
+          <button data-opt="0">stock[0]['qty']</button><button data-opt="1">stock['りんご']['qty']</button><button data-opt="2">stock['qty']['りんご']</button><button data-opt="3">stock.qty('りんご')</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 在庫金額の合計を求める式として正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0">sum(v['price'] * v['qty'] for v in s.values())</button><button data-opt="1">sum(s.values())</button><button data-opt="2">sum(v['price'] for v in s.values())</button><button data-opt="3">sum(k for k in s)</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 新商品の追加に <code>setdefault()</code> を使う利点は？</p>
+        <div class="opts">
+          <button data-opt="0">計算が速くなるから</button><button data-opt="1">商品が自動で並べ替えられるから</button><button data-opt="2">既にある商品を上書きせず、無いときだけ追加できるから</button><button data-opt="3">値段が自動で計算されるから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>stock['りんご']['qty'] -= 2</code> を実行したあと、<code>total_value(stock)</code> はいくつになる？（実行前は 1400）</p>
+        <div class="opts">
+          <button data-opt="0">1400</button><button data-opt="1">1280</button><button data-opt="2">1160</button><button data-opt="3">2360</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>発展課題の考え方：</strong>「全商品10%引きの合計」は、値段を <code>int(price * 0.9)</code> で切り捨ててから個数を掛けます。最初の在庫表では、りんご <code>108×5</code> ＋ みかん <code>90×8</code>（バナナは0個）で <code>1260</code> になります。「在庫3個以下の警告」は <code>items()</code> で名前と中身を同時に見る売り切れ抽出の応用です。</p>
+      <p><strong>売上の記録：</strong>売れた個数を記録する辞書 <code>sales = {}</code> を用意し、売れるたびに <code>sales[商品名] = sales.get(商品名, 0) + 個数</code> で加算する仕組みを足せます。3-11 の集計パターン（<code>get()</code> で数える）の応用そのものです。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/datastructures.html#dictionaries" target="_blank" rel="noopener">5.5 辞書（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/stdtypes.html#mapping-types-dict" target="_blank" rel="noopener">辞書型 dict（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>3-13 在庫管理 — ネスト辞書で作る小さな実用品（読むだけ版）</h2>
+    <p>商品名をキーにして、その値に値段と在庫個数の辞書を入れた「ネスト辞書」で、在庫表を表します。現実のデータは、このような入れ子で表すのが基本です。</p>
+    <p>在庫金額の合計は、内側の辞書の列を取り出して「値段かける個数」を合計します。売り切れは、在庫がゼロの商品を抽出します。数量の更新は2段辿ってから書き換え、新商品の追加は既存を上書きしない方法で行います。</p>
+    <p>パソコンでは、在庫表が集計・更新されていく様子をステージで見ながら、完成コードを動かす練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'print(total_value(stock))',
+  tokens: ["print", "(", "total_value", "(", "stock", ")", ")"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "① 在庫表を作る", note: "商品名 → {値段, 在庫} のネスト辞書で在庫表を表します。りんご・バナナ・みかんの3商品です。", code: "stock = {'りんご': {'price': 120, 'qty': 5}, 'バナナ': {'price': 80, 'qty': 0}, 'みかん': {'price': 100, 'qty': 8}}" },
+    { hl: [2, 3, 4, 5], focus: "② 合計を集計", note: "各商品の「値段×個数」を合計します。120×5 + 80×0 + 100×8 = 1400 です。", code: "print(total_value(stock))", bubble: "1400" },
+    { hl: [2], focus: "② 売り切れを抽出", note: "在庫が 0 の商品だけを集めると、バナナが売り切れだと分かります。", code: "print(sold_out(stock))", bubble: "['バナナ']" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "③ 数量を更新", note: "りんごが2個売れたので、2段辿って個数を 5 から 3 に書き換えます。", code: "stock['りんご']['qty'] -= 2" },
+    { hl: [2, 3, 4, 5], focus: "③ 合計を再計算", note: "りんごが 120×3 になったので、合計は 1160 に減ります。", code: "print(total_value(stock))", bubble: "1160" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "③ 新商品を追加", note: "setdefault で ぶどう（300円・4個）を追加します。既にある商品は上書きしません。合計は 1160 + 1200 = 2360 になります。", code: "stock.setdefault('ぶどう', {'price': 300, 'qty': 4})", bubble: "2360" }
+  ],
+  quiz: [
+    { answer: 1, why: "外側を商品名で引き、内側を 'qty' で引く「2段辿り」です。3-12 の読み方そのものです。" },
+    { answer: 0, why: ".values() で内側の辞書の列を取り、各商品の「値段×個数」を合計します。値段だけの合計や、辞書そのものの合計では在庫金額になりません。" },
+    { answer: 2, why: "setdefault は、キーが無いときだけ値を入れます。既にある商品のデータを誤って上書きする事故を防げます。" },
+    { answer: 2, why: "りんごが 120×5 から 120×3 へ減るので、合計は 1400 − 240 = 1160 になります。" }
+  ],
+  answerCode: "stock = {'りんご': {'price': 120, 'qty': 5},\n         'バナナ': {'price': 80, 'qty': 0},\n         'みかん': {'price': 100, 'qty': 8}}\n\ndef total_value(s):\n    return sum(v['price'] * v['qty'] for v in s.values())\n\ndef sold_out(s):\n    return [k for k, v in s.items() if v['qty'] == 0]\n\nprint(total_value(stock))\nprint(sold_out(stock))\nstock['りんご']['qty'] -= 2\nprint(total_value(stock))\nstock.setdefault('ぶどう', {'price': 300, 'qty': 4})\nprint(total_value(stock))\nprint([k for k, v in stock.items() if v['qty'] <= 3])",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このプロジェクトでは、ネスト辞書で、在庫管理のプログラムを組み立てます。商品名をキーにして、その値に、値段と在庫の個数を入れた辞書を置くのが、在庫表の形です。進め方は、みっつです。まず、在庫表を作ります。次に、在庫金額の合計と、売り切れの商品を集計します。最後に、売れた分だけ数量を減らし、新しい商品を追加します。数量の更新は、に段辿ってから書き換えます。新商品の追加には、既にある商品を上書きしない方法を使います。新しい文法は、出てきません。これまでに学んだ部品を、組み立てる練習です。左のステージで、作る、集計する、更新する、という流れを追ってから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>
