@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11-4 型ヒント入門 — コードに付ける「型の注釈」 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第11章 発展 ／ 11-4 型ヒント入門 — コードに付ける「型の注釈」</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>型ヒントは、引数・戻り値・変数に「どんな型のつもりか」を書き添える仕組みです。書き方は <code>def add(a: int, b: int) -&gt; int:</code> のように、引数の後ろに <code>: 型</code>、括弧の後ろに <code>-&gt; 戻り値の型</code> を付けます。</p>
+      <p><strong>中心の事実：ヒントは実行時には検査されません。</strong><code>add</code> に文字列 <code>"1"</code> と <code>"2"</code> を渡しても、エラーにはならず、文字列同士の <code>+</code>（連結）がそのまま動いて <code>"12"</code> になります。型ヒントは Python 本体ではなく、<strong>読む人と型チェッカー</strong>（mypy など）のための注釈です。実行時に守らせたいルールは、6-3 で学んだ <code>isinstance</code> チェック＋<code>raise</code> で書きます。役割が違う2つの道具を混同しないことが要点です。</p>
+      <p><strong>中身の型まで書く現代形。</strong><code>list[int]</code> は「int のリスト」、<code>dict[str, int]</code> は「キーが str、値が int の辞書」です（3.9 以降は組み込み名で書けます）。古い資料に出てくる <code>List[int]</code>（typing 由来）と混同しないようにしましょう。新しく書くなら小文字の組み込み形です。</p>
+      <p><strong>「無いかもしれない」は <code>int | None</code>。</strong>たとえば <code>def first_score(scores: list[int]) -&gt; int | None:</code> は「整数か、無いか」を表します。<code>|</code> は 3.10 以降の書き方です。空リストのとき <code>None</code> を返すような関数に使い、ヒント自体が「呼ぶ側は None の可能性を意識してね」という警告になります。</p>
+      <p><strong>変数への注釈。</strong><code>x: int = 5</code> のように書けますが、<code>= 5</code> の部分が実際の代入です。<code>x: int</code> だけでは宣言であって代入ではなく、そのまま使うと <code>NameError</code> になります。</p>
+      <p>⚠ 先回り：このサイト内の実行環境には型チェッカーは無く、<code>import typing</code> 自体が失敗します。ただし <code>list[int]</code> や <code>int | None</code> の注釈そのものはサイト内でも動くので、練習では typing を使わずに進めます。型チェッカーで検査する体験は、自分のPCの実環境で試す課題です。左のステージで「注釈は付箋、検査は別の仕組み」という様子を見てから、練習に進んでください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">コードに型ヒントを書く</div><div class="arrow">↓</div>
+        <div class="node">型チェッカーが実行前に検査する（任意・実環境）</div><div class="arrow">↓</div>
+        <div class="node">Pythonが実行する（ヒントは検査しない）</div><div class="arrow">↓</div>
+        <div class="node">注釈と違う型でも、そのまま動く</div>
+      </div>
+      <p style="margin-top:12px">検査の担当は「実行前」の型チェッカー、実行時の守りは <code>isinstance</code>＋<code>raise</code>。ヒントそのものは、どちらの場面でも「説明」の役割です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行して、ヒントがあっても文字列が通ることを確かめましょう。「5」と「12」が出れば成功です。2行目がこのレッスンの中心です。</p>
+      <p><strong>② 穴埋め：</strong><code>def first_score(scores: list[int]) -&gt; ___:</code> の <code>___</code> を補う課題です。中身は「空でなければ先頭の要素を返し、空なら <code>None</code> を返す」関数で、<code>first_score([85, 90])</code> は <code>85</code>、<code>first_score([])</code> は <code>None</code> になるはずです。<code>___</code> に「整数か None か」の型を書いて実行してみましょう。</p>
+      <p><strong>③ 自力：</strong><code>add</code> に型ヒントを付けたうえで、文字列が来たら <code>TypeError</code> を出す実行時チェック（<code>isinstance</code>）を追加してください。<code>add(2, 3)</code> は <code>5</code>、<code>add("1", "2")</code> はエラーになることを、<code>try</code> で確かめます。解答例はこの ③ の完成版です。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def add(a: int, b: int) -&gt; int:
+    return a + b
+
+print(add(2, 3))
+print(add("1", "2"))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 型ヒントを書くと実行時にどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">何も変わらない（注釈であって検査ではない）</button><button data-opt="1">型違いは自動でエラーになる</button><button data-opt="2">自動で型変換される</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 「整数か None か」の現代的な書き方は？</p>
+        <div class="opts">
+          <button data-opt="0">int?</button><button data-opt="1">int | None</button><button data-opt="2">int or None</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>x: int</code> とだけ書いたあと <code>print(x)</code> すると？</p>
+        <div class="opts">
+          <button data-opt="0">NameError（アノテーションは代入ではない）</button><button data-opt="1">0 が出る</button><button data-opt="2">None が出る</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 実行時に型を守らせたいときの道具は？</p>
+        <div class="opts">
+          <button data-opt="0">型ヒントを詳しく書く</button><button data-opt="1">isinstance チェック＋raise</button><button data-opt="2">コメントに注意書きする</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>型エイリアス：</strong>複雑な型には名前を付けられます。現代形は <code>type Vector = list[float]</code>（3.12 以降）か、普通の代入 <code>Vector = list[float]</code> です。なお <code>type</code> 文で作った別名は「型の名前」であってクラスではないため、呼び出すと <code>TypeError</code> になります。別名はアノテーションにだけ使いましょう。</p>
+      <p><strong>前方参照：</strong>まだ定義していないクラス名をヒントに書くと、<code>def</code> の実行時に評価されて <code>NameError</code> になることがあります（3.14 以降は遅延評価が既定）。文字列で書く（<code>"Order"</code>）のが従来の回避策です。</p>
+      <p><strong>型チェッカー：</strong>mypy などのツールは、プログラムを実行せずにヒント同士の矛盾を指摘します。大規模なコードほど恩恵が大きく、「ヒントは未来の自分とチームへの説明」という位置づけです。サイト内の環境には無いので、自分のPCに mypy を入れて試すのが実環境の課題です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/typing.html" target="_blank" rel="noopener">typing（Python公式ドキュメント）</a></p>
+      <p>公式用語集: <a href="https://docs.python.org/ja/3/glossary.html#term-annotation" target="_blank" rel="noopener">アノテーション（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>11-4 型ヒント入門 — コードに付ける「型の注釈」（読むだけ版）</h2>
+    <p>型ヒントは、引数・戻り値・変数に「どんな型のつもりか」を書き添える注釈です。書き方は <code>def add(a: int, b: int) -&gt; int:</code> のような形で、中身の型は <code>list[int]</code>、「整数か無いか」は <code>int | None</code> と書きます。</p>
+    <p>いちばん大事なのは、ヒントは実行時には検査されないことです。注釈と違う型を渡してもエラーにはならず、そのまま動きます。ヒントは読む人と型チェッカーへの説明であり、実行時に守らせたい決まりは、型を確かめてエラーを出す別の仕組みで書きます。</p>
+    <p>パソコンでは、ヒントがあっても文字列が通ってしまう様子をステージで見たり、注釈を補う練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'print(add("1", "2"))',
+  tokens: ["print", "(", "add", "(", '"', "1", '"', ", ", '"', "2", '"', ")", ")"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], focus: "プログラム全体", note: "add は「整数を2つ受け取って、整数を返す」と型ヒントで注釈された関数です。ここでは、あえて文字列を渡してみます。" },
+    { hl: [5, 9], focus: "文字列の引数", note: "渡しているのは \"1\" と \"2\"、文字列です。注釈の int とは違う型です。" },
+    { hl: [2], focus: "実行", note: "それでもエラーにはなりません。型ヒントは、実行時には検査されないからです。" },
+    { hl: [0, 1, 12], focus: "結果は連結", note: "文字列同士の + は連結なので、結果は \"12\" になります。ヒントは、読む人と型チェッカーへの注釈でした。", bubble: "12" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], focus: "注釈どおりなら", note: "注釈どおり整数を渡せば 5 です。実行時に守らせたいときは、isinstance ＋ raise という別の道具を使います。", code: "print(add(2, 3))", bubble: "5" }
+  ],
+  quiz: [
+    { answer: 0, why: "型ヒントは注釈であって検査ではありません。注釈と違う型を渡しても、そのまま実行されます。" },
+    { answer: 1, why: "「int か None か」は int | None と書きます。| は 3.10 以降の書き方です。" },
+    { answer: 0, why: "x: int は宣言であって代入ではありません。値が入っていない名前を使うと NameError になります。" },
+    { answer: 1, why: "実行時の守りは isinstance で確かめて raise でエラーを出す、という別の道具の仕事です。" }
+  ],
+  answerCode: 'def add(a: int, b: int) -> int:\n    if not isinstance(a, int) or not isinstance(b, int):\n        raise TypeError("整数で渡してください")\n    return a + b\n\nprint(add(2, 3))\ntry:\n    print(add("1", "2"))\nexcept TypeError as e:\n    print("TypeError:", e)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "型ヒントは、引数や、戻り値や、変数に、どんな型のつもりかを書き添える仕組みです。いちばん大事な点は、ヒントは、実行時には検査されない、ということです。整数と注釈した関数に、文字列を渡しても、エラーにはならず、文字列の計算が、そのまま動いてしまいます。ヒントは、読む人と、型チェッカーへの説明なのです。実行時に守らせたい決まりは、別の道具で書きます。整数かどうかを確かめて、違うときはエラーを出す、という形です。もうひとつの注意は、変数の注釈だけでは、代入にはならないことです。値が要るなら、代入まで書いてください。左のステージで、ヒントが実行に干渉しない様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

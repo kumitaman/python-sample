@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11-1 内包表記 — for 文を1行に折りたたむ | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第11章 発展 ／ 11-1 内包表記 — for 文を1行に折りたたむ</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p><strong>内包表記</strong>は新しい魔法ではありません。「空リストを用意して、<code>for</code> で回して、<code>append</code> する」という通常の <code>for</code> 文を、<strong>1行に折りたたんだ書き方</strong>です。結果は <code>for</code> 文版と完全に同じになります。</p>
+      <p>たとえば <code>squares = [x**2 for x in range(10)]</code> は、「<code>range(10)</code> を回して、各要素の2乗を集めたリスト」を作ります。<code>for</code> 文で書けば3行かかるところが、1行に収まります。</p>
+      <p>読み方は<strong>「真ん中の <code>for</code> から読み、左の式へ、右の <code>if</code> へ」</strong>の3ステップで固定します。①真ん中の <code>for x in xs</code>（何を、どんな順で回すか）→ ②左の式 <code>x * 2</code>（各要素を何に変えて集めるか）→ ③右の <code>if x % 2 == 0</code>（どの要素だけを通すか。無ければ全部通します）。書く順序（式が先）と読む順序（<code>for</code> が先）が違う——これが内包表記の唯一の難所です。</p>
+      <p>条件付き（フィルタ）も同じ形です。<code>result = [x * 2 for x in xs if x % 2 == 0]</code> は、<code>xs</code> の偶数だけを2倍にして集めます。<code>if</code> は内包表記では <code>for</code> の後ろに付きます。</p>
+      <p>辞書・集合にも広げられます。辞書内包 <code>{x: x**2 for x in xs}</code> は、左の式が「キー: 値」のペアになるだけ。集合内包 <code>{x for x in xs if x &gt; 2}</code> は角括弧が波括弧になるだけで、重複は自動で消えます。読み方の3ステップは3種類すべて共通です。</p>
+      <p>⚠ 先回り：<strong><code>if</code>/<code>else</code> とフィルタの <code>if</code> は別物で、位置で意味が決まります。</strong>値を「落とす」フィルタの <code>if</code> は <code>for</code> の後ろ。値を「切り替える」<code>if</code>/<code>else</code> は式の一部なので <code>for</code> の前（左の式の中）に書きます。位置を取り違えると <code>SyntaxError</code> になります。</p>
+      <p>⚠ 先回り：<strong>タプルを作るときは括弧が必須</strong>です。<code>[x, x**2 for x in range(6)]</code> は <code>SyntaxError</code> になります。<code>[(x, x**2) for x in range(6)]</code> と括弧で囲んでください。エラーメッセージ自体が直し方（括弧を忘れていませんか？）を教えてくれます。</p>
+      <p>⚠ 先回り：<strong>やりすぎ基準は「2重まで」</strong>。<code>for</code> が3重になったり条件が複雑になったら、迷わず通常の <code>for</code> 文に戻してください。「1行で書ける」は「1行で書くべき」ではありません。また、内包表記の <code>for</code> 変数は外に漏れないので、外側の同名変数が書き換わる事故も起きません。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">for：列から要素を1つ取る</div><div class="arrow">↓</div>
+        <div class="node">if：条件に合うか判定する（合わなければ捨てる）</div><div class="arrow">↓</div>
+        <div class="node">左の式で変えて、新しいリストに集める</div><div class="arrow">↓</div>
+        <div class="node">要素が残っていれば for に戻る</div><div class="arrow">↓</div>
+        <div class="node">おわり（集めたリストが結果になる）</div>
+      </div>
+      <p style="margin-top:12px">内包表記の <code>for</code> と <code>if</code> の並び順は、等価な通常の <code>for</code> 文と同じ順序です。だから「<code>for</code> 文に書き戻す」変換はいつでもできます。元のリストは触らないので、回している最中に元が壊れる事故も起きません。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行しましょう。<code>for</code> 文版と内包表記版が同じ結果になり、最後に <code>True</code> が出れば成功です。</p>
+      <p><strong>② 穴埋め：</strong><code>nums = [12, 7, 20, 3, 15]</code> から10以上の数だけを残す内包表記 <code>big = [n for n in nums ___ n &gt;= 10]</code> を完成させましょう。<code>___</code> に入るのは「落とす」ためのフィルタです。<code>if</code> の置き場所がポイントで、結果は <code>[12, 20, 15]</code> になります。</p>
+      <p><strong>③ 自力：</strong>成績リスト <code>scores = [("クミ", 82), ("アク", 45)]</code> から、60点以上の人だけを辞書内包で <code>{名前: 点数}</code> の形にしてください。<code>for name, score in scores</code> と回し（タプルのアンパック）、元のリストは触らない書き方で、結果は <code>{'クミ': 82}</code> になります。「解答例を表示」で ③ の答えが見られます。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">squares = []
+for x in range(10):
+    squares.append(x**2)
+print(squares)
+
+squares2 = [x**2 for x in range(10)]
+print(squares2)
+print(squares == squares2)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 内包表記 <code>[x * 2 for x in xs if x &gt; 0]</code> を読む正しい順序は？</p>
+        <div class="opts">
+          <button data-opt="0">左の式 → for → if の順（書いてある順）に読む</button><button data-opt="1">真ん中の for → 左の式 → 右の if の順に読む</button><button data-opt="2">右の if → for → 左の式の順（逆向き）に読む</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 「偶数ならそのまま、奇数ならマイナスにする」内包表記の正しい形は？</p>
+        <div class="opts">
+          <button data-opt="0">[x for x in xs if x % 2 == 0 else -x]</button><button data-opt="1">[x for x in xs else -x if x % 2 == 0]</button><button data-opt="2">[x if x % 2 == 0 else -x for x in xs]（if/else は式側＝for の前）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>[x, x**2 for x in range(6)]</code> を実行するとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">SyntaxError になる。タプルは [(x, x**2) for x in range(6)] と括弧で囲む</button><button data-opt="1">タプルのリストが作られる</button><button data-opt="2">x と x**2 が交互に入ったリストになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 内包表記を通常の for 文に戻すべき「やりすぎ」の基準は？</p>
+        <div class="opts">
+          <button data-opt="0">for が1つでも入ったら戻す</button><button data-opt="1">for が3重になったり条件が複雑になったら戻す（目安は2重まで）</button><button data-opt="2">要素数が100を超えたら戻す</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>ネストした内包表記と転置：</strong>公式チュートリアルの例 <code>[[row[i] for row in matrix] for i in range(4)]</code> は、内側の内包表記が外側の <code>for</code> の中で評価される形です。ただし公式自身が「実際のコードでは複雑な制御フローより組み込み関数を優先すべき」と明記していて、転置なら <code>zip(*matrix)</code> が正解の書き方です。「2重まで」の基準と地続きの話です。</p>
+      <p><strong>辞書内包のキー重複は後勝ち：</strong><code>{x % 2: x for x in range(5)}</code> は <code>{0: 4, 1: 3}</code> になります。同じキーが何度も出ると、最後に与えられた値が残ります（辞書の代入と同じ規則）。</p>
+      <p><strong>二重 <code>for</code> とフラット化：</strong><code>for</code> を2つ書くと二重ループになり、並び順も通常の二重 <code>for</code> 文とまったく同じです。<code>[num for elem in vec for num in elem]</code> のように書くと、入れ子のリストが平らになります（フラット化）。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/datastructures.html#list-comprehensions" target="_blank" rel="noopener">リスト内包表記（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/expressions.html#comprehensions" target="_blank" rel="noopener">言語リファレンス：内包表記（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>11-1 内包表記 — for 文を1行に折りたたむ（読むだけ版）</h2>
+    <p>内包表記は、「空リストを用意して、繰り返して、追加する」という通常の繰り返しの文を、1行に折りたたんだ書き方です。結果は元の書き方と完全に同じになります。</p>
+    <p>読む順序は、真ん中の繰り返し部分から、左の式へ、右の条件へ、の3ステップです。書く順序と読む順序が違うのが、唯一の難所です。</p>
+    <p>条件で落とす場合は条件を後ろに、値を切り替える場合は式の中に書きます。タプルを作るときは括弧が必要です。複雑になりすぎたら、通常の繰り返しの文に戻すのが正解です。パソコンでは、動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'result = [x * 2 for x in xs if x % 2 == 0]',
+  tokens: ["result", "=", "[", "x * 2", "for", "x", "in", "xs", "if", "x % 2 == 0", "]"],
+  steps: [
+    { hl: [4, 5, 6, 7], focus: "① 真ん中の for から読む", note: "まず真ん中の for x in xs を読みます。xs の要素を1つずつ x に取り出す、という意味です。読む順序はここからです。" },
+    { hl: [3], focus: "② 左の式", note: "次に左の式 x * 2 を読みます。取り出した要素を2倍にして集める、という意味です。" },
+    { hl: [8, 9], focus: "③ 右の if", note: "最後に右の if x % 2 == 0 を読みます。偶数の要素だけを通すフィルタです。" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], focus: "実行！", bubble: "[4, 8]", note: "xs が [1, 2, 3, 4, 5] なら、偶数の 2 と 4 が2倍になって、結果は [4, 8] になります。" }
+  ],
+  quiz: [
+    { answer: 1, why: "読む順序は「真ん中の for → 左の式 → 右の if」で固定します。書いてある順（式が先）とは違うのがポイントです。" },
+    { answer: 2, why: "値を切り替える if/else は式の一部なので、for の前（左の式の中）に書きます。for の後ろに置くと SyntaxError になります。" },
+    { answer: 0, why: "要素がタプルのときは括弧が必須です。エラーメッセージ自体が「括弧を忘れていませんか？」と直し方を教えてくれます。" },
+    { answer: 1, why: "読みやすさの上限は for が2重まで。3重になったり条件が複雑になったら、通常の for 文に戻します。" }
+  ],
+  answerCode: 'scores = [("クミ", 82), ("アク", 45)]\npassed = {name: score for name, score in scores if score >= 60}\nprint(passed)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "内包表記は、繰り返しの文を、いち行に折りたたんだ書き方です。新しい魔法ではなく、空のリストを用意して、繰り返して、追加する、という今までの書き方と、まったく同じ結果になります。読む順序が大事です。書いてある順ではなく、まず真ん中の繰り返しから読み、次に左の式、最後に右の条件へ進みます。条件で落とす場合は、条件は後ろに置きます。値を切り替える場合は、式の中に書きます。この置き場所の違いが、事故のもとです。また、要素が組になっているときは、かっこで囲む必要があります。複雑になりすぎたら、無理にいち行にせず、普通の繰り返しの文に戻してください。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

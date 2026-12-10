@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11-3 デコレータとクロージャ入門 — @ は名前の付け替え | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第11章 発展 ／ 11-3 デコレータとクロージャ入門 — @ は名前の付け替え</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>デコレータは魔法の記号ではありません。核心は1行で言えます：<strong><code>@deco</code> は「名前の付け替え」</strong>——<code>@deco</code> を付けて <code>def hello(...)</code> と書くことは、<code>hello = deco(hello)</code> と書くことと<strong>完全に等価</strong>です。デコレータとは「関数そのものを受け取って、新しい関数を返す関数」のことです。</p>
+      <p>前提はただ1つ、<code>greet</code> と <code>greet()</code> は別物だという区別です。括弧を付けなければ「関数そのもの」という値、括弧を付けると「呼び出し結果（戻り値）」です。デコレータは、この「関数そのもの」を材料として受け取り、「新しい関数そのもの」を返します。ここが曖昧なままだと <code>@</code> は永遠に魔法に見えます。</p>
+      <p>デコレータ本体の基本形は、「前」と「後に処理を挟む」形です。内側の <code>wrapper</code> が引数を <code>*args</code>、<code>**kw</code> でそのまま受け取り、元の関数を呼んで、結果を返します。<code>@deco</code> 版と手書きの付け替え版は、出力もまったく同じ結果になります。なお、<strong>付け替えは定義時に1回だけ</strong>起きます。関数を呼ぶたびに付け替えるのではありません。</p>
+      <p>土台になるのが<strong>クロージャ</strong>です。<code>wrapper</code> が元の関数を「覚えて」いられるのは、この仕組みのおかげです。たとえば <code>make_adder(5)</code> が返す関数は、外側の変数 <code>n = 5</code> を覚えたまま生き続けます。外側の関数が終わったあとも変数が保持される——これがクロージャで、「設定済みの関数を量産する」道具として使えます。</p>
+      <p>⚠ 先回り：<strong>外側の変数の書き換えには <code>nonlocal</code> が要ります。</strong>覚えている変数を読むのは自由ですが、書き換える（代入する）には宣言が必要です。<code>nonlocal</code> なしで <code>n += 1</code> と書くと、「関数の中で代入すると、その名前は関数全体でローカル扱い」という規則により、代入前の読み取りの時点で <code>UnboundLocalError</code> になります。直し方は、内側の関数の先頭に <code>nonlocal n</code> と1行書くだけです。</p>
+      <p>⚠ 先回り：<strong>付けた関数の <code>__name__</code> は <code>wrapper</code> になります。</strong>名前が付け替わるということは、中身も <code>wrapper</code> に替わるということです。ヘルプやログで元の名前が消えて困る場合の対処は、深掘りの <code>functools.wraps</code> で紹介します。</p>
+      <p>⚠ 先回り：<strong>重ねがけは「下から」適用されます。</strong><code>@deco_a</code> の下に <code>@deco_b</code> と重ねると、等価形は <code>f = deco_a(deco_b(f))</code> で、下の <code>deco_b</code> が先に適用されます。実行の順序はその裏返しで、A前 → B前 → 本体 → B後 → A後。「適用は下から、実行は外から」と対で覚えてください。なお、第10章で出会った <code>@classmethod</code>／<code>@staticmethod</code> も、実は最初から用意されていたデコレータです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">定義時：hello = deco(hello)（付け替えはこの1回だけ）</div><div class="arrow">↓</div>
+        <div class="node">hello("クミ") を呼ぶ（名前 hello は wrapper を指している）</div><div class="arrow">↓</div>
+        <div class="node">wrapper：前処理 → 元の関数を呼ぶ（引数は *args / **kw でそのまま渡す）</div><div class="arrow">↓</div>
+        <div class="node">元の関数 hello 本体が実行される（戻り値が wrapper へ）</div><div class="arrow">↓</div>
+        <div class="node">wrapper：後処理 → 戻り値を返す</div><div class="arrow">↓</div>
+        <div class="node">おわり（呼び出し側は付け替えに気づかない）</div>
+      </div>
+      <p style="margin-top:12px">呼び出しは外側（<code>wrapper</code>）→ 内側（元の関数）→ 外側へ戻る、という流れです。<code>@deco</code> と手書きの付け替えは、まったく同じ結果になります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行しましょう。「前後で時刻を測る」のも前処理・後処理の一種です。<code>elapsed:</code> の行と <code>4950</code> が出れば成功です（秒数の値は実行環境によって変わります）。</p>
+      <p><strong>② 穴埋め：</strong>外側の変数 <code>n</code> を書き換えるカウンタを作りましょう。<code>counter()</code> の内側の関数 <code>inc()</code> の先頭に、宣言を1つ（<code>___ n</code> の <code>___</code> を埋める）入れるだけで、呼ぶたびに数が増えるカウンタになります。埋める前のままでは <code>UnboundLocalError</code> になります。成功すると <code>1</code>／<code>2</code>／<code>3</code> の順に出ます。</p>
+      <p><strong>③ 自力：</strong>呼ぶたびに <code>call: 関数名</code> と表示するデコレータ <code>log</code> を書いてください。引数ありの <code>add</code> と引数なしの <code>greet</code> の両方に付けられることが条件です（＝ <code>*args</code>、<code>**kw</code> で受ける形が必須）。順に <code>call: add</code>／<code>5</code>／<code>call: greet</code>／<code>hi</code> と出れば成功です。「解答例を表示」で答えが見られます。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">import time
+
+def timer(f):
+    def wrapper(*args, **kw):
+        start = time.time()
+        result = f(*args, **kw)
+        print("elapsed:", round(time.time() - start, 4))
+        return result
+    return wrapper
+
+@timer
+def slow_sum(n):
+    total = 0
+    for i in range(n):
+        total += i
+    return total
+
+print(slow_sum(100))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>@deco</code> を付けて <code>def hello(name): ...</code> と書くことと等価なのは？</p>
+        <div class="opts">
+          <button data-opt="0">hello = deco()（引数なしで呼んだ結果）</button><button data-opt="1">hello = deco(hello)（関数そのものを渡して、戻り値で名前を付け替える）</button><button data-opt="2">deco(hello("クミ"))（呼び出し結果を渡す）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>@deco_a</code>／<code>@deco_b</code>／<code>def f(): ...</code> と重ねたときの適用順と実行順は？</p>
+        <div class="opts">
+          <button data-opt="0">適用は上から（a → b）、実行も a の前処理から</button><button data-opt="1">適用は下から（b → a）。実行は A前 → B前 → 本体 → B後 → A後</button><button data-opt="2">適用は下から（b → a）。実行も B前 → A前 → 本体 → A後 → B後</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>add5 = make_adder(5)</code> の <code>add5</code> が「覚えている」ものは？</p>
+        <div class="opts">
+          <button data-opt="0">前回呼ばれたときの引数</button><button data-opt="1">グローバル変数の現在の値</button><button data-opt="2">外側の関数 make_adder の変数 n（＝5）。make_adder が終わっても保持される</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. クロージャの中で外側の変数へ <code>nonlocal</code> なしに <code>n += 1</code> と書くと？</p>
+        <div class="opts">
+          <button data-opt="0">外側の n がそのまま書き換わる</button><button data-opt="1">UnboundLocalError になる（代入があるので n はローカル扱いになり、代入前の読み取りで値がない）</button><button data-opt="2">SyntaxError になる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong><code>functools.wraps</code>：</strong><code>__name__</code> が <code>wrapper</code> になる問題への標準の対処です。デコレータの内側関数に <code>@functools.wraps(f)</code> を付けると、元の関数の <code>__name__</code> や <code>__doc__</code> が <code>wrapper</code> 側へ引き継がれます。実務でデコレータを書くときは「<code>wraps</code> を付ける」がほぼ定型です。</p>
+      <p><strong>引数付きデコレータの入口：</strong><code>@decomaker(argA, argB)</code> の形は、等価形で読めば怖くありません：<code>func = decomaker(argA, argB)(func)</code>。つまり「<code>@</code> の後ろの式を先に評価し、その戻り値（＝デコレータ）で付け替える」という2段構えです。まず引数なしの形を等価形で読めることが土台になります。</p>
+      <p>公式仕様: <a href="https://peps.python.org/pep-0318/" target="_blank" rel="noopener">PEP 318：Decorators for Functions and Methods（英語）（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/compound_stmts.html#function-definitions" target="_blank" rel="noopener">言語リファレンス：関数定義（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/classes.html#python-scopes-and-namespaces" target="_blank" rel="noopener">スコープと名前空間（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>11-3 デコレータとクロージャ入門 — @ は名前の付け替え（読むだけ版）</h2>
+    <p>デコレータは魔法の記号ではありません。アットマークを付けて関数を定義することは、その関数そのものをデコレータに渡して、戻ってきた新しい関数で名前を付け替えることと、まったく同じです。付け替えは定義のときに1回だけ起きます。</p>
+    <p>呼び出しのときは、まず外側の包む側が動き、次に内側の元の関数が動き、最後に外側へ戻ります。重ねた場合は、適用は下から、実行は外側からです。</p>
+    <p>土台にあるのは、外側の変数を覚えたまま生き続ける関数、クロージャという仕組みです。その変数を書き換えるときは、宣言が必要です。パソコンでは、動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'hello = deco(hello)',
+  tokens: ["hello", "=", "deco", "(", "hello", ")"],
+  steps: [
+    { hl: [2, 3, 4, 5], focus: "関数そのものを受け取る", note: "deco(hello) の hello は呼び出しではなく「関数そのもの」です。deco はそれを受け取ります。", code: "def hello(name): ..." },
+    { hl: [0, 1], focus: "戻り値で名前を付け替える", note: "deco が返した新しい関数（wrapper）が、名前 hello に付け替わります。@deco と書くことは、この1行と完全に同じです。", code: "hello = deco(hello)" },
+    { hl: [], focus: "定義時に1回だけ", note: "付け替えが起きるのは、定義のとき1回だけです。関数を呼ぶたびに付け替えるのではありません。", code: "@deco" },
+    { hl: [], focus: "呼び出しは wrapper から", note: "hello(\"クミ\") を呼ぶと、まず wrapper の前処理が動きます。", code: "hello(\"クミ\")", bubble: "before" },
+    { hl: [], focus: "内側の元の関数へ", note: "wrapper が元の関数を呼び、戻り値を受け取ります。", code: "hello(\"クミ\")", bubble: "hello クミ" },
+    { hl: [], focus: "wrapper へ戻る", note: "最後に wrapper の後処理が動いて、戻り値が返ります。呼び出しは外側から内側へ通る流れです。", code: "hello(\"クミ\")", bubble: "after" }
+  ],
+  quiz: [
+    { answer: 1, why: "@deco は hello = deco(hello) という名前の付け替えの省略記法です。渡すのは呼び出し結果ではなく、関数そのものです。" },
+    { answer: 1, why: "等価形は f = deco_a(deco_b(f))。適用は下から、実行はその裏返しで A前 → B前 → 本体 → B後 → A後 です。" },
+    { answer: 2, why: "add5 は外側の変数 n = 5 を覚えています。make_adder が終わっても保持されるのがクロージャです。" },
+    { answer: 1, why: "代入があると n はローカル扱いになり、代入前の読み取りで値がないため UnboundLocalError になります。書き換えには nonlocal の宣言が要ります。" }
+  ],
+  answerCode: 'def log(f):\n    def wrapper(*args, **kw):\n        print("call:", f.__name__)\n        return f(*args, **kw)\n    return wrapper\n\n@log\ndef add(a, b):\n    return a + b\n\n@log\ndef greet():\n    return "hi"\n\nprint(add(2, 3))\nprint(greet())',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "デコレータは、魔法の記号ではありません。核心は、名前の付け替えです。アットマークを付けて関数を定義することは、その関数そのものをデコレータに渡して、戻ってきた新しい関数で名前を付け替えることと、まったく同じです。付け替えは、定義のときに、いち回だけ起きます。呼び出しのときは、まず外側の包む側が動き、次に内側の元の関数が動き、最後に外側へ戻ります。重ねた場合は、適用は下から、実行は外側からです。土台にあるのは、クロージャという仕組みです。外側の変数を覚えたまま生き続ける関数で、その変数を書き換えるときは、宣言が必要です。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

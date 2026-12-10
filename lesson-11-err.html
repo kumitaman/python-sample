@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>よくあるエラー集 — 第11章の逆引き表 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第11章 発展 ／ よくあるエラー集</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第11章で出会うエラーと「エラーにならない誤動作」を1つの表に集約しました。型ヒントとテストは<strong>「静かに効かない」罠が多い</strong>分野です。エラーが出ないのに結果がおかしいときこそ、この表を症状から引いてください。</p>
+      <table style="border-collapse:collapse;width:100%;font-size:14px">
+        <tr>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">症状・エラーメッセージ</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">意味（何が起きたか）</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">直し方</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">該当レッスン</th>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>add("1", "2")</code> が <code>"12"</code> になる（期待した 3 にならない）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">型ヒントは実行時に型を検査しない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">実行時の検査が要るなら <code>isinstance</code>＋<code>raise</code> を使う。ヒントは読む人と型チェッカーへの注釈</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">11-4 型ヒント入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>NameError: name 'x' is not defined</code>（<code>x: int</code> と書いた直後）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">変数アノテーションは宣言であって代入ではない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>x: int = 5</code> のように値を入れる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">11-4 型ヒント入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>NameError</code>（まだ定義していないクラス名を <code>def</code> のヒントに書いた）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">アノテーションは <code>def</code> 実行時に評価される（3.14 以降は遅延評価）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">名前を先に定義するか、文字列で書く（<code>"Order"</code>）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">11-4 型ヒント入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>TypeError: 'TypeAliasType' object is not callable</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>type</code> 文で作った別名は型の名前であってクラスではない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">呼び出さずアノテーションにだけ使う。値として使いたいなら普通の代入 <code>Vector = list[float]</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">11-4 型ヒント入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>Ran 0 tests</code>／<code>NO TESTS RAN</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">テストメソッド名が <code>test_</code> で始まっていない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">メソッド名を <code>test_</code> で始める</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">11-5 テスト入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>setUp</code> が呼ばれない（準備したはずの値がない）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>setup</code> と小文字で書いている</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>setUp</code>（大文字 U）と書く</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">11-5 テスト入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>assertEqual</code> の失敗メッセージが逆に読める（<code>5 != 6</code>）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>assertEqual(実際値, 期待値)</code> の順で書いている</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">慣習は <code>assertEqual(期待値, 実際値)</code>。判定自体は同じ</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">11-5 テスト入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>assertEqual(0.1 + 0.2, 0.3)</code> が失敗する</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">浮動小数点の誤差</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>assertAlmostEqual</code> を使う</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">11-5 テスト入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">2回目のテストだけ結果が空になる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">ジェネレータを1回使い切っている</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>setUp</code> で毎回作り直すか、<code>list()</code> で実体化してから渡す</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">11-5 テスト入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>No module named pytest</code>／<code>pytest: command not found</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">pytest は標準ライブラリではなく未インストール</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">venv を有効化して <code>python -m pip install pytest</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">11-5 テスト入門</td>
+        </tr>
+      </table>
+      <p>表にないエラーに出会ったら、基本手順（最終行 → 行番号 → 該当行を読む）で読み解くのが基本です。例外そのものの仕組みは第6章で扱いました。</p>
+      <p>⚠ 先回り：第11章の罠は、エラーが出るものより「出ないのに効いていない」ものの方が厄介です。<code>Ran 0 tests</code> や小文字の <code>setup</code> は、どちらも静かに通り過ぎてしまいます。「動いているように見える」ことと「効いている」ことは別、と覚えてください。左のステージでは、代表的な「エラーにならない誤動作」を見せます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① エラーを体験：</strong>下の欄のコードをそのまま実行して、どんなエラーが出るか確認しましょう。<code>x: int</code> と書いたのに、なぜ <code>NameError</code> になるのかを考えるのがポイントです。</p>
+      <p><strong>② 直してみる：</strong>原因は「アノテーションは宣言であって代入ではない」ことです。<code>x: int = 5</code> のように値を入れて、<code>5</code> と表示できるよう直しましょう。</p>
+      <p><strong>③ 自力：</strong>今度は「エラーにならない誤動作」を直します。型ヒント付きの <code>add</code> に <code>isinstance</code> のチェックを足して、文字列を渡したら <code>TypeError</code> になるようにしてみましょう。解答例は ② と ③ を合わせた完成版です。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">x: int
+print(x)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. テストを実行したら <code>Ran 0 tests</code> と出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">テストメソッド名が test_ で始まっていない</button><button data-opt="1">全部合格した合図</button><button data-opt="2">テストが速く終わりすぎた</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>x: int</code> と書いたあと <code>print(x)</code> で <code>NameError</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">int という型が存在しないから</button><button data-opt="1">アノテーションは宣言であって代入ではないから</button><button data-opt="2">print が使えないから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 準備したはずの値がなく、<code>setUp</code> が呼ばれていないようです。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">テストの件数が多すぎる</button><button data-opt="1">assertEqual の引数の順序</button><button data-opt="2">setup と小文字で書いている（正しくは setUp）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>assertEqual(0.1 + 0.2, 0.3)</code> が失敗しました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">テストの実行順が違う</button><button data-opt="1">浮動小数点の誤差（assertAlmostEqual を使う）</button><button data-opt="2">assertEqual が壊れている</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>トレースバックの読み方。</strong>エラーが出ると、Pythonは「トレースバック」という記録を表示します。読む順番は、まず<strong>最終行</strong>です。そこにエラーの名前（<code>NameError</code> など）と理由が書かれています。次に、その少し上にある<strong>行番号</strong>を確認し、自分のコードのその行を読むと、原因の箇所が分かります。上から全部を読む必要はありません。</p>
+      <p><strong>「静かに効かない」罠の見分け方。</strong>第11章の症状の多くは、エラーメッセージが出ません。手がかりは「件数」と「用意したはずの値」です。テストの件数が思ったより少ない（<code>Ran 0 tests</code> など）、準備したはずの値が無い、2回目だけ結果が空になる——こうした「数の不一致」が、静かな罠の合図です。件数と中身を、まず数えて確認する習慣をつけましょう。</p>
+      <p>公式ドキュメント: <a href="https://docs.python.org/ja/3/library/exceptions.html" target="_blank" rel="noopener">組み込み例外（Python公式ドキュメント）</a> — エラーの名前ごとの意味を引けます。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/unittest.html" target="_blank" rel="noopener">unittest（Python公式ドキュメント）</a> — テストの発見ルールと検証メソッドの一覧です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/typing.html" target="_blank" rel="noopener">typing（Python公式ドキュメント）</a> — 型ヒントの書き方を引けます。</p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>よくあるエラー集 — 第11章の逆引き表（読むだけ版）</h2>
+    <p>第11章で出会うエラーと、「エラーにならない誤動作」を集めた逆引き表です。型ヒントとテストは、静かに効かない罠が多い分野なので、症状から引いてください。</p>
+    <p>型ヒントは実行時に検査されないので、注釈と違う型を渡してもそのまま動きます。変数の注釈だけでは代入にならず、値のない名前を使うとエラーになります。テストでは、名前の約束を外すと1件も見つからないまま終わり、準備メソッドの綴りを間違えると、エラーにならずに呼ばれません。</p>
+    <p>直し方の代表例は、実行時の検査を別の仕組みで書くこと、注釈に代入まで書くこと、テストの名前と準備メソッドの綴りを約束どおりにすることです。パソコンでは、エラーが出る様子をステージで見たり、エラーになるコードを直す練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'print(add("1", "2"))',
+  tokens: ["print", "(", "add", "(", '"', "1", '"', ", ", '"', "2", '"', ")", ")"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], focus: "プログラム全体", note: "型ヒント付きの add に、文字列を渡すコードです。第11章の代表的な「エラーにならない誤動作」を見ます。" },
+    { hl: [5, 9], focus: "文字列の引数", note: "渡しているのは文字列の \"1\" と \"2\"。注釈は int のはずでした。" },
+    { hl: [2], focus: "エラーにならない", note: "実行してもエラーは出ません。型ヒントは実行時に検査されないので、文字列同士の連結がそのまま動きます。", bubble: "12" },
+    { hl: [0, 1, 12], focus: "静かな誤動作", note: "結果は期待した 3 ではなく \"12\"。エラーが出ないからこそ、テストで確かめる意味があります。直し方は isinstance ＋ raise です。", code: "print(add(2, 3))", bubble: "5" }
+  ],
+  quiz: [
+    { answer: 0, why: "Ran 0 tests は、テストが1件も発見されていないという意味です。メソッド名が test_ で始まっているか確認します。" },
+    { answer: 1, why: "x: int は宣言であって代入ではありません。x: int = 5 のように値を入れて初めて使えます。" },
+    { answer: 2, why: "準備メソッドの正しい綴りは setUp（大文字の U）です。小文字の setup はエラーにならず、ただ呼ばれません。" },
+    { answer: 1, why: "0.1 + 0.2 は浮動小数点の誤差で 0.3 と完全には一致しません。誤差を許す assertAlmostEqual を使います。" }
+  ],
+  answerCode: 'x: int = 5\nprint(x)\n\ndef add(a: int, b: int) -> int:\n    if not isinstance(a, int) or not isinstance(b, int):\n        raise TypeError("整数で渡してください")\n    return a + b\n\nprint(add(2, 3))\ntry:\n    print(add("1", "2"))\nexcept TypeError:\n    print("文字列は TypeError になりました")',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このページは、だいじゅういち章で出会うエラーと、エラーにならない誤動作を集めた、逆引き表です。この章の罠は、静かに効かないものが多いのが特徴です。型ヒントは、実行時には検査されません。注釈と違う型を渡しても、エラーにならず、そのまま動いてしまいます。変数の注釈だけでは、代入にはなりません。値を入れて初めて、使えるようになります。テストでは、名前の約束を外すと、テストが一件も見つからないまま終わります。準備用のメソッドの綴りを間違えると、エラーにはならず、ただ呼ばれません。小数の計算を比べると、誤差で失敗することがあります。動いているように見えることと、効いていることは、別です。左のステージで、エラーにならない誤動作の様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

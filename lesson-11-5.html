@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11-5 テスト入門 — 「正しい」を自動で確かめる | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第11章 発展 ／ 11-5 テスト入門 — 「正しい」を自動で確かめる</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>6-6 の <code>assert</code> は、テストの芽でした。このレッスンは、それを仕組みにした<strong>単体テスト</strong>です。テストとは「入力と期待値の組」をコードに書いておき、プログラムに自動で確かめさせる仕組みです。</p>
+      <p><strong>入れ物は <code>TestCase</code>。</strong><code>class TestCart(unittest.TestCase):</code> のように <code>unittest.TestCase</code> を継承したクラスの中に、<code>test_</code> で始まるメソッドとしてテストを書きます。継承すると <code>assertEqual</code> などの検証メソッドが使えるようになります。<code>test_</code> で始まらないメソッドは発見されず、実行すると <code>Ran 0 tests</code> になります。</p>
+      <p><strong>準備は <code>setUp</code>。</strong><code>def setUp(self):</code> は各テストメソッドの<strong>前に毎回</strong>呼ばれ、テスト同士が影響し合わないようにデータを用意し直します。綴りは大文字の <code>U</code> が要ります。<code>setup</code> と小文字で書いてもエラーにはならず、ただ呼ばれません。</p>
+      <p><strong>検証は assert 系。</strong><code>assertEqual(期待値, 実際値)</code> は等しいかを確かめ、失敗すると両方の値を示してくれます。引数は「期待値、実際値」の順で書くのが慣習です。「エラーになること」自体を確かめたいときは <code>with self.assertRaises(ValueError):</code> の形を使います。浮動小数点の比較には誤差を許す <code>assertAlmostEqual</code> が向きます（<code>assertEqual(0.1 + 0.2, 0.3)</code> は誤差で失敗します）。</p>
+      <p><strong>実行と結果の読み方。</strong>テストファイルは <code>test_*.py</code> という名前が発見の約束で、実行は <code>python -m unittest</code> です。<code>-v</code> を付けると各テストの名前と結果が出ます。最後の <code>Ran 2 tests</code> と <code>OK</code> が「2件すべて通った」という報告です。</p>
+      <p>⚠ 先回り：<code>Ran 0 tests</code> は「全部合格」ではなく、テストが1件も発見されていないだけです。「静かで緑」ほど危ない状態はありません。また、サイト内の実行環境の <code>unittest</code> は最小実装のため、このページの練習では <code>assert</code> で「テストの考え方」を体験し、本物の <code>unittest</code> の実行は自分のPCの実環境で行います。左のステージで、setUp → テスト → 判定の繰り返しを見てから、練習に進んでください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">setUp でデータを用意する</div><div class="arrow">↓</div>
+        <div class="node">test_ メソッドを実行する</div><div class="arrow">↓</div>
+        <div class="node">assertEqual などで判定する</div><div class="arrow">↓</div>
+        <div class="node">次のテストへ（setUp から繰り返し）</div><div class="arrow">↓</div>
+        <div class="node">Ran N tests ／ OK を読む</div>
+      </div>
+      <p style="margin-top:12px">テストが何件あっても、1件ごとの流れは同じです。用意し直すからこそ、テスト同士は独立していられます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経（サイト内）：</strong>下の欄のコードをそのまま実行しましょう。<code>assert</code> で書いた「入力と期待値の組」がテストの型です。「テスト合格」と出れば成功です。期待値を <code>521</code> に変えると <code>AssertionError</code> になることも確かめてください。</p>
+      <p><strong>② 穴埋め（実環境）：</strong>自分のPCで <code>test_shop.py</code> を作り、次の穴を補って <code>python -m unittest</code> で実行してください。継承先は <code>unittest.___</code>、準備メソッドは <code>def ___(self):</code>、期待値は <code>self.assertEqual(cart_total(self.cart), ___)</code> の3か所です。かごの中身は「りんご120円×3」だけです。解答例ボタンは、サイト内で動く形（①＋③の assert 版）の完成版を表示します。</p>
+      <p><strong>③ 自力：</strong>「エラーになること」もテストしましょう。次のレッスンのプロジェクトで使う <code>add_to_cart</code>（負の価格で <code>ValueError</code>）に対して、実環境では <code>with self.assertRaises(ValueError):</code> を使ったテストを書くのが課題です。サイト内では、解答例のように <code>try</code> で受けて確かめる形で体験できます。価格を正の値に変えると確かめが失敗することも確認してください。「落ちることを確認して初めて、テストが仕事をしている」と言えます。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def cart_total(cart):
+    return sum(item["price"] * item["qty"] for item in cart)
+
+cart = [{"name": "りんご", "price": 120, "qty": 3},
+        {"name": "バナナ", "price": 80, "qty": 2}]
+
+# テストは「入力と期待値」の組です
+assert cart_total(cart) == 520
+assert cart_total([]) == 0
+print("テスト合格（assert を全部通過）")</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. テストとして発見されるメソッド名の約束は？</p>
+        <div class="opts">
+          <button data-opt="0">test_ で始まる</button><button data-opt="1">check_ で始まる</button><button data-opt="2">何でもよい</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 各テストの前に毎回呼ばれる準備メソッドは？</p>
+        <div class="opts">
+          <button data-opt="0">setup</button><button data-opt="1">setUp（大文字の U）</button><button data-opt="2">init</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>Ran 0 tests</code> と出たら？</p>
+        <div class="opts">
+          <button data-opt="0">テストが発見されていない（名前の約束を確認する）</button><button data-opt="1">全部合格の最速記録</button><button data-opt="2">テストファイルが壊れている</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>0.1 + 0.2</code> の結果を検証するのに向くのは？</p>
+        <div class="opts">
+          <button data-opt="0">assertEqual</button><button data-opt="1">assertAlmostEqual（誤差を許す）</button><button data-opt="2">assertTrue</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>pytest：</strong>標準ライブラリではありませんが、実務で広く使われるテストランナーです。関数の形でテストが書け、失敗時の表示が詳しいのが特徴です。venv を有効化して <code>python -m pip install pytest</code> で入れます。<code>No module named pytest</code> は未インストールの合図です。</p>
+      <p><strong>doctest：</strong>docstring の中の実行例をそのままテストにする仕組みです。使い方の例とテストが1つになる利点があります（サイト内の環境では未実装のため実環境専用です）。</p>
+      <p><strong>テストは「関数の使い方の実例」でもあります。</strong>他人のテストを読むと、その関数の正しい使い方が分かります。書くときも「未来の読者への実例」だと思うと、良いテストになります。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/unittest.html" target="_blank" rel="noopener">unittest（Python公式ドキュメント）</a></p>
+      <p>公式ドキュメント: <a href="https://docs.pytest.org/en/stable/" target="_blank" rel="noopener">pytest 公式ドキュメント</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>11-5 テスト入門 — 「正しい」を自動で確かめる（読むだけ版）</h2>
+    <p>単体テストは、「入力と期待値の組」をコードに書いておき、プログラムに自動で確かめさせる仕組みです。テストは専用のクラスの中に、<code>test_</code> で始まるメソッドとして書きます。</p>
+    <p>各テストの前には準備用のメソッドが毎回呼ばれ、テスト同士が影響し合わないように用意し直します。検証は「等しいか」「エラーになるか」を確かめる専用の書き方で行い、結果は「何件中何件が通ったか」で読みます。テストが1件も見つからない表示は、全部合格ではなく、名前の約束を確認する合図です。</p>
+    <p>パソコンでは、テストが1件ずつ走る流れをステージで見たり、小さなテストを書いて確かめる練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'self.assertEqual(cart_total(self.cart), 520)',
+  tokens: ["self", ".", "assertEqual", "(", "cart_total(self.cart)", ", ", "520", ")"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7], focus: "テストの1行", note: "テストファイルには、準備の setUp と、test_ で始まるメソッドがあります。これは合計を検証する1行です。" },
+    { hl: [2, 3, 7], focus: "検証メソッド", note: "この行の前に、setUp が走ってかごが用意されています。assertEqual は「等しいか」を検証するメソッドです。" },
+    { hl: [4], focus: "実際値", note: "cart_total(self.cart) が実際値。用意したかご（りんご120円×3＋バナナ80円×2）の合計を計算します。" },
+    { hl: [6], focus: "期待値", note: "520 が期待値。「手で計算した答え」を書くのがテストの約束です。一致すれば ok です。", bubble: "ok" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7], focus: "結果を読む", note: "結果は Ran 2 tests / OK。名前の約束を外すと Ran 0 tests になり、「静かな失敗」になります。", code: "python -m unittest", bubble: "OK" }
+  ],
+  quiz: [
+    { answer: 0, why: "test_ で始まるメソッドだけが、テストとして発見・実行されます。" },
+    { answer: 1, why: "準備メソッドは setUp で、大文字の U が要ります。小文字の setup では呼ばれません。" },
+    { answer: 0, why: "Ran 0 tests は、テストが1件も発見されていないという意味です。メソッド名とファイル名の約束を確認します。" },
+    { answer: 1, why: "浮動小数点には誤差があるので、誤差を許す assertAlmostEqual を使います。" }
+  ],
+  answerCode: 'def cart_total(cart):\n    return sum(item["price"] * item["qty"] for item in cart)\n\ndef add_to_cart(cart, name, price, qty=1):\n    if price < 0:\n        raise ValueError("price must be >= 0")\n    cart.append({"name": name, "price": price, "qty": qty})\n    return cart\n\ncart = [{"name": "りんご", "price": 120, "qty": 3},\n        {"name": "バナナ", "price": 80, "qty": 2}]\n\nassert cart_total(cart) == 520\nassert cart_total([]) == 0\n\ntry:\n    add_to_cart([], "x", -1)\n    print("エラーになりませんでした（テスト失敗）")\nexcept ValueError:\n    print("負の価格は ValueError になりました")\n\nprint("テスト合格（assert を全部通過）")',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "テストは、正しいことを、自動で確かめる仕組みです。入力と、期待値の組をコードに書いておくと、プログラムが、答えが合っているかを確かめてくれます。テストは、専用のクラスの中に、決まった名前で始まるメソッドとして書きます。名前の約束を外すと、テストは見つけてもらえず、ゼロ件のまま終わります。各テストの前には、準備用のメソッドが、毎回呼ばれます。用意し直すので、テスト同士が、影響し合いません。準備メソッドの綴りには、大文字が要ります。小文字で書いても、エラーにはならず、ただ呼ばれません。検証は、等しいかを確かめる書き方と、エラーになることを確かめる書き方を使い分けます。小数の計算では、誤差を許す書き方が向きます。左のステージで、テストが一件ずつ走る流れを見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

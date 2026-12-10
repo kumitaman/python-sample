@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11-6 テスト付き買い物かご計算ツール — shop.py と test_shop.py | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第11章 発展 ／ 11-6 テスト付き買い物かご計算ツール — shop.py と test_shop.py</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第11章の総仕上げです。買い物かごの計算（対象コード <code>shop.py</code>）と、そのテスト（<code>test_shop.py</code>）を2ファイルで作ります。11-5 の <code>TestCase</code>・<code>setUp</code>・<code>assertRaises</code> を全部使い、6-3 の入力チェック（<code>ValueError</code>）も回収します。</p>
+      <p><strong>① 対象コード shop.py。</strong>関数は3つです。<code>add_to_cart</code> は、価格が負なら <code>ValueError("price must be &gt;= 0")</code>、個数が0以下なら <code>ValueError("qty must be &gt;= 1")</code> を出してから、辞書をかごに追加します。<code>cart_total</code> は「価格×個数」の合計、<code>apply_discount</code> は割引率を検証してから <code>int(total * (1 - rate))</code> で割引後の金額を返します。</p>
+      <p><strong>② テスト test_shop.py。</strong><code>from shop import add_to_cart, cart_total, apply_discount</code> で対象を取り込み、<code>TestCart(unittest.TestCase)</code> の <code>setUp</code> で「りんご120円×3＋バナナ80円×2」のかごを用意します。テストは4件：合計が <code>520</code> であること、10%引きで <code>468</code> になること、負の価格で <code>ValueError</code> になること、空のかごの合計が <code>0</code> であることです。</p>
+      <p><strong>③ 実行して読む。</strong><code>python -m unittest -v test_shop</code> で、全件 ok・<code>Ran 4 tests</code>・<code>OK</code> になるのが完成形です。期待値の根拠は手計算です：120×3＋80×2＝520、その10%引きは468。期待値をわざと変えるとテストが落ちることも確認済みで、それが「テストが仕事をしている」証拠です。</p>
+      <p>⚠ 先回り：このプロジェクトは、自分のPCの実環境で試してください。サイト内の環境では <code>unittest</code> が最小実装のため、このページの練習では2ファイルを1つにまとめ、<code>assert</code> で同じ4件を確かめる形にしています。考え方と期待値は実環境版とまったく同じです。左のステージで計算とテストの流れを見てから、練習に進んでください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">① 対象コード shop.py（3関数）</div><div class="arrow">↓</div>
+        <div class="node">② テスト test_shop.py（setUp＋4件のテスト）</div><div class="arrow">↓</div>
+        <div class="node">③ python -m unittest -v test_shop で実行</div><div class="arrow">↓</div>
+        <div class="node">全件 ok ／ Ran 4 tests ／ OK</div>
+      </div>
+      <p style="margin-top:12px">「計算する側」と「確かめる側」をファイルに分けるのが、このプロジェクトの形です。計算を直したら、テストを流し直して確認します。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経（サイト内）：</strong>下の欄は <code>shop.py</code> の3関数を1ファイルにまとめた版です。そのまま実行して、合計 <code>520</code> と割引後 <code>468</code> が出ることを確認しましょう。</p>
+      <p><strong>② テスト化（サイト内）：</strong>表示で確かめる代わりに、<code>assert</code> で「テスト」に変えてみましょう。合計が520、割引後が468、空のかごが0、そして負の価格が <code>ValueError</code> になること（<code>try</code> で受ける形）の4件です。解答例はこの完成版です。期待値をわざと変えて、落ちることも確認してください。</p>
+      <p><strong>③ 実環境で2ファイルに分ける：</strong>自分のPCで、関数側を <code>shop.py</code>、テスト側を <code>test_shop.py</code>（<code>TestCase</code>・<code>setUp</code>・<code>assertEqual</code>・<code>assertRaises</code> を使う形）に分け、<code>python -m unittest -v test_shop</code> で <code>Ran 4 tests / OK</code> になることを確かめてください。これがこのプロジェクトの正式な完成形です。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false"># shop.py の3関数（サイト内では1ファイルにまとめています）
+def add_to_cart(cart, name, price, qty=1):
+    if price &lt; 0:
+        raise ValueError("price must be &gt;= 0")
+    if qty &lt;= 0:
+        raise ValueError("qty must be &gt;= 1")
+    cart.append({"name": name, "price": price, "qty": qty})
+    return cart
+
+def cart_total(cart):
+    return sum(item["price"] * item["qty"] for item in cart)
+
+def apply_discount(total, rate):
+    if not 0 &lt;= rate &lt;= 1:
+        raise ValueError("rate must be between 0 and 1")
+    return int(total * (1 - rate))
+
+cart = []
+add_to_cart(cart, "りんご", 120, 3)
+add_to_cart(cart, "バナナ", 80, 2)
+print(cart_total(cart))
+print(apply_discount(520, 0.1))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>setUp</code> で用意するかご（りんご120円×3＋バナナ80円×2）の合計は？</p>
+        <div class="opts">
+          <button data-opt="0">520円</button><button data-opt="1">468円</button><button data-opt="2">730円</button><button data-opt="3">200円</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>apply_discount(520, 0.1)</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">500</button><button data-opt="1">468</button><button data-opt="2">572</button><button data-opt="3">52</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>add_to_cart</code> に負の価格を渡すとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">0円として追加される</button><button data-opt="1">そのまま追加される</button><button data-opt="2">ValueError になる</button><button data-opt="3">警告だけ出て追加される</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 「テストが仕事をしている」と言える証拠は？</p>
+        <div class="opts">
+          <button data-opt="0">実行が速いこと</button><button data-opt="1">期待値をわざと変えるとテストが落ちること</button><button data-opt="2">ファイルが2つあること</button><button data-opt="3">OK と表示されること</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>発展課題1：送料の追加とそのテスト。</strong>合計1000円未満は送料300円、という仕様とテストを足してください。期待値は「送料が付く場合／付かない場合」の両方を手で計算して書くのがポイントです。</p>
+      <p><strong>発展課題2：型ヒントを付ける。</strong><code>shop.py</code> の関数に <code>cart: list[dict]</code> などの型ヒントを付け、読みやすさの変化を比べてください（11-4 との統合課題）。ヒントは実行時には検査されないので、<code>ValueError</code> のチェックはそのまま残します。</p>
+      <p><strong>発展課題3：税込み計算を考える。</strong><code>apply_discount</code> の <code>int()</code> 切り捨てと、1-10 の Decimal の丸めの違いを比べてください。お金の計算では「どこで切り捨てるか」が仕様の一部になります。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/unittest.html" target="_blank" rel="noopener">unittest（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/typing.html" target="_blank" rel="noopener">typing（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>11-6 テスト付き買い物かご計算ツール — shop.py と test_shop.py（読むだけ版）</h2>
+    <p>第11章の総仕上げとして、買い物かごの計算と、そのテストを、別々のファイルで作ります。計算側には、かごへの追加・合計・割引の3つの関数があり、不正な価格や個数はエラーで止める決まりになっています。</p>
+    <p>テスト側は、決まった買い物の中身を用意して、合計や割引後の金額が手計算の答えと一致するか、エラーになるべき場面でエラーになるかを、自動で確かめます。全部で4件のテストが通り、「全件合格」の表示が出れば完成です。</p>
+    <p>パソコンでは、計算とテストの流れをステージで見たり、サイト内で動く形にまとめた版で練習できます。2ファイルに分けた正式な形は、自分のPCで試す課題です。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'apply_discount(520, 0.1)',
+  tokens: ["apply_discount", "(", "520", ", ", "0.1", ")"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5], focus: "用意したかご", note: "テストの setUp で用意するかごは、りんご120円×3とバナナ80円×2です。まず合計を確かめます。", code: "cart_total(cart)", bubble: "520" },
+    { hl: [0, 1, 5], focus: "割引の関数", note: "apply_discount は、合計と割引率を受け取って、割引後の金額を返す関数です。" },
+    { hl: [2], focus: "合計 520", note: "第1引数は、テストで確かめた合計 520 です。期待値の根拠は手計算（120×3＋80×2）です。" },
+    { hl: [4], focus: "割引率 0.1", note: "第2引数の 0.1 は10%引きの意味です。割引率は 0 から 1 の間でなければエラーになります。" },
+    { hl: [0, 1, 2, 3, 4, 5], focus: "結果は 468", note: "520 の10%引きは 468。テストでは assertEqual でこの値と一致するか確かめます。", bubble: "468" },
+    { hl: [0, 1, 2, 3, 4, 5], focus: "全部で4件のテスト", note: "合計・割引・負の価格のエラー・空のかご、の4件が全部通ると Ran 4 tests / OK になります。", code: "python -m unittest -v test_shop", bubble: "OK" }
+  ],
+  quiz: [
+    { answer: 0, why: "120×3＝360、80×2＝160、合わせて 520円です。これがテストの期待値の根拠です。" },
+    { answer: 1, why: "520 の10%引きは 520×0.9＝468 です。int() で整数に切り捨てられます。" },
+    { answer: 2, why: "add_to_cart は価格が負なら ValueError を出して止めます。入力チェックは 6-3 の回収です。" },
+    { answer: 1, why: "期待値をわざと変えて落ちることを確認できて初めて、テストが本当に確かめていると言えます。" }
+  ],
+  answerCode: 'def add_to_cart(cart, name, price, qty=1):\n    if price < 0:\n        raise ValueError("price must be >= 0")\n    if qty <= 0:\n        raise ValueError("qty must be >= 1")\n    cart.append({"name": name, "price": price, "qty": qty})\n    return cart\n\ndef cart_total(cart):\n    return sum(item["price"] * item["qty"] for item in cart)\n\ndef apply_discount(total, rate):\n    if not 0 <= rate <= 1:\n        raise ValueError("rate must be between 0 and 1")\n    return int(total * (1 - rate))\n\ncart = []\nadd_to_cart(cart, "りんご", 120, 3)\nadd_to_cart(cart, "バナナ", 80, 2)\n\nassert cart_total(cart) == 520\nassert apply_discount(520, 0.1) == 468\nassert cart_total([]) == 0\ntry:\n    add_to_cart([], "x", -1)\n    print("エラーになりませんでした（テスト失敗）")\nexcept ValueError:\n    print("負の価格は ValueError になりました")\nprint("4件のテスト相当を全部通過")',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このプロジェクトは、だいじゅういち章の総仕上げです。買い物かごの計算と、そのテストを、べつべつのファイルで作ります。計算側には、かごへの追加と、合計と、割引の、みっつの関数があります。不正な価格や個数は、エラーで止める決まりです。テスト側は、決まった買い物の中身を用意して、合計や、割引後の金額が、手で計算した答えと一致するかを確かめます。テストは、全部でよん件です。期待値を、わざと変えてみると、テストが落ちます。それが、テストが仕事をしている証拠です。サイト内では、ふたつのファイルをひとつにまとめた形で練習します。正式な形は、自分のパソコンで試してください。左のステージで、計算とテストの流れを見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

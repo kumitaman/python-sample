@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>11-2 イテレータとジェネレータ — 使い捨ての流れ | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第11章 発展 ／ 11-2 イテレータとジェネレータ — 使い捨ての流れ</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>11-1 の内包表記は「全部を一度に作るリスト」でした。このレッスンの主役は、その対極にある<strong>「1つずつ流れてくる流れ」</strong>です。<strong>イテレータ</strong>と<strong>ジェネレータ</strong>は、値を全部そろえず、頼まれるたびに1つずつ生み出します。</p>
+      <p>比喩で固定しましょう。リストは完成品が「箱」に全部入っている状態で、何度でも取り出せます。ジェネレータは「コンベア」の上を値が1つずつ流れてくる状態。受け取らなかった値は二度と戻ってきませんし、流れが終わればコンベアは空のまま回り続けます。</p>
+      <p>ジェネレータの作り方は簡単で、関数の <code>return</code> の代わりに <code>yield</code> と書くだけです。<code>yield</code> は「値を1つ渡して一時停止する」という意味で、一時停止の間、関数のローカル変数と「どこまで実行したか」がそのまま保存されます。<code>next()</code> で再開すると、続きから動き出します。通常の関数は <code>return</code> で全部捨てて終わりますが、ジェネレータは <code>yield</code> で凍結され、<code>next()</code> で解凍されるのです。</p>
+      <p><code>for</code> 文が回せるもの（リスト、文字列、辞書…）は、裏側で共通の約束事——<strong>イテレータプロトコル</strong>——に従っています。約束事は3つです。<code>__iter__()</code> は「イテレータ自身」を返し、<code>__next__()</code> は呼ぶたびに次の値を1つ返し、もう値がないときは <code>StopIteration</code> という「終わりの合図」の例外を送出します。<code>for</code> 文はこの合図を黙って受け取り、ループを終えます。ジェネレータの便利さは、この約束事が <code>yield</code> を書くだけで自動で用意されることです。</p>
+      <p>ジェネレータ式も同じ仲間です。リスト内包表記の角括弧を丸括弧に替えた <code>(x * 2 for x in xs)</code> は、全部を一度に作らず1つずつ生むので、メモリを節約できます。</p>
+      <p>⚠ 先回り（事故1）：<strong>ジェネレータ関数は、呼んでも本体が実行されません。</strong><code>gen = count_up(3)</code> の行では、本体の中の表示すらまだ起きません。呼び出しは「ジェネレータオブジェクトを作る」だけで、本体の実行は最初の <code>next()</code>（または <code>for</code>）まで始まらないのです。</p>
+      <p>⚠ 先回り（事故2）：<strong>枯れたジェネレータの再ループは、エラーなしで空回りします。</strong>流れは1回限りです。<code>list()</code> で受けきったあとのジェネレータは空っぽで、もう一度回しても例外も警告もなく、ただ何も起きません。これが一番気づきにくい事故です。<code>map</code> や <code>zip</code> の結果も同じく1回限りです。</p>
+      <p>判断基準：<strong>もう一度使いたい流れは、最初に <code>list()</code> で実体化して箱（リスト）にしてから使う</strong>こと。1回だけの処理なら、流れのまま使うほうがメモリを節約できます。また、手動で <code>next()</code> を呼ぶときは、<code>next(it, "もうない")</code> のようにデフォルトを付けると、尽きていても例外にならず代わりの値が返ります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">gen = count_up(3)：作っただけ。本体は未実行</div><div class="arrow">↓</div>
+        <div class="node">next(gen)：ここで初めて本体が動き出す</div><div class="arrow">↓</div>
+        <div class="node">yield：値を渡して一時停止（変数と位置を覚えたまま止まる）</div><div class="arrow">↓</div>
+        <div class="node">next：続きから再開する</div><div class="arrow">↓</div>
+        <div class="node">本体が終わる → StopIteration（終わりの合図）</div><div class="arrow">↓</div>
+        <div class="node">おわり（枯れたあとは、ずっと StopIteration／空回り）</div>
+      </div>
+      <p style="margin-top:12px">ポイントは「一時停止」の間、関数のローカル変数と「どこまで実行したか」がそのまま保存されることです。<code>for</code> 文は <code>StopIteration</code> を受けて静かに終わります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行しましょう。文字列が逆順に1文字ずつ出て、続いて合計が2つ出れば成功です（順に <code>f</code>／<code>l</code>／<code>o</code>／<code>g</code>／<code>285</code>／<code>260</code>）。</p>
+      <p><strong>② 穴埋め：</strong><code>it = iter([10, 20])</code> を作り、<code>next(it)</code> を2回呼んだあと、3回目を <code>try</code>／<code>except</code> で受けて「<code>StopIteration</code> が出ました」と表示するプログラムを書きましょう。さらに <code>it2 = iter([10])</code> で <code>next(it2)</code> のあと <code>next(it2, "もうない")</code> とデフォルト付きで呼ぶと、例外にならず「もうない」が返ることも確認してください。</p>
+      <p><strong>③ 自力：</strong><code>gen = (x * 2 for x in [1, 2, 3])</code> を2回表示しようとすると、2回目は空になる事故が起きます。最初に <code>list()</code> で実体化したリスト <code>values</code> を作り、それを2回表示する形に書き換えてください。両方とも <code>[2, 4, 6]</code> と出れば成功です。「解答例を表示」で答えが見られます。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def reverse(data):
+    for index in range(len(data) - 1, -1, -1):
+        yield data[index]
+
+for char in reverse('golf'):
+    print(char)
+
+print(sum(i * i for i in range(10)))
+
+xvec = [10, 20, 30, 40]
+yvec = [7, 5, 3]
+print(sum(x * y for x, y in zip(xvec, yvec)))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>gen = count_up(3)</code>（本体に <code>print</code> を含むジェネレータ関数）を実行した直後の状態は？</p>
+        <div class="opts">
+          <button data-opt="0">本体が最後まで実行され、結果が gen に入る</button><button data-opt="1">ジェネレータオブジェクトが作られるだけで、本体はまだ1行も実行されていない</button><button data-opt="2">SyntaxError になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 使い切った（枯れた）ジェネレータをもう一度 <code>for</code> で回すと？</p>
+        <div class="opts">
+          <button data-opt="0">StopIteration がそのまま例外として表示される</button><button data-opt="1">最初から自動で作り直されて、もう一度値が出る</button><button data-opt="2">エラーなしで空回りする（何も出ない）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>m = map(str, [1, 2])</code> のあと <code>list(m)</code> を2回呼ぶと？</p>
+        <div class="opts">
+          <button data-opt="0">1回目は ['1', '2']、2回目は []（map の結果も1回限り）</button><button data-opt="1">両方とも ['1', '2'] になる</button><button data-opt="2">2回目は TypeError になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. ジェネレータ式 <code>(x * 2 for x in xs)</code> とリスト内包表記 <code>[x * 2 for x in xs]</code> の一番の違いは？</p>
+        <div class="opts">
+          <button data-opt="0">計算結果が違う</button><button data-opt="1">ジェネレータ式は全部を一度に作らず1つずつ生むのでメモリを節約できるが、1回限りしか使えない</button><button data-opt="2">ジェネレータ式のほうが常に高速</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong><code>StopIteration.value</code>：</strong>ジェネレータの中で <code>return "done"</code> と書くと、その値は「終わりの合図」である <code>StopIteration</code> の <code>value</code> 属性に入って届きます。<code>for</code> 文では見えませんが、<code>except StopIteration as e</code> で受けると <code>e.value</code> として取り出せます。「流れの結果報告」を受け取りたいときの仕組みです。</p>
+      <p><strong><code>send()</code> の入口：</strong>再開のさせ方には <code>next()</code> のほかに、値を送り込みながら再開する <code>send()</code> もあります。再開後の <code>yield</code> 式の値は、<code>__next__()</code> なら <code>None</code>、<code>send(値)</code> ならその値になります。双方向のやり取り（コルーチン的な使い方）の入口です。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/classes.html#iterators" target="_blank" rel="noopener">イテレータ（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/classes.html#generators" target="_blank" rel="noopener">ジェネレータ（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/classes.html#generator-expressions" target="_blank" rel="noopener">ジェネレータ式（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/expressions.html#yield-expressions" target="_blank" rel="noopener">言語リファレンス：Yield 式（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>11-2 イテレータとジェネレータ — 使い捨ての流れ（読むだけ版）</h2>
+    <p>イテレータとジェネレータは、値を全部そろえず、頼まれるたびに1つずつ生み出す「流れ」です。リストが「箱」なら、ジェネレータは「コンベア」です。</p>
+    <p>流れを作る関数を呼んだだけでは、本体はまだ動きません。最初の取り出しで動き出し、値を渡して一時停止し、続きから再開します。</p>
+    <p>最大の特徴は使い捨てであることです。流れが尽きたあと、もう一度回してもエラーは出ず、ただ空回りします。もう一度使いたい流れは、最初にリストとして受け取っておくのが判断の基準です。パソコンでは、動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'gen = count_up(3)',
+  tokens: ["gen", "=", "count_up", "(", "3", ")"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5], focus: "作っただけ", note: "gen = count_up(3) を実行しても、本体はまだ1行も動きません。ジェネレータオブジェクトが作られるだけです。", code: "gen = count_up(3)" },
+    { hl: [], focus: "最初の next()", note: "next(gen) で初めて本体が動き出し、最初の yield まで進んで値を渡し、一時停止します。", code: "print(next(gen))", bubble: "0" },
+    { hl: [], focus: "2回目の next()", note: "続きから再開し、次の yield でまた止まります。ローカル変数は保持されたままです。", code: "print(next(gen))", bubble: "1" },
+    { hl: [], focus: "3回目の next()", note: "最後の値が渡されます。値は頼まれるたびに1つずつ生まれます。", code: "print(next(gen))", bubble: "2" },
+    { hl: [], focus: "流れが尽きた", note: "本体が終わると StopIteration。「もう値がない」という終わりの合図です。for 文はこれを黙って受け取って終わります。", code: "print(next(gen))", bubble: "StopIteration" },
+    { hl: [], focus: "枯れたあとは空回り", note: "使い切ったジェネレータをもう一度 for で回しても、エラーなしで何も起きません。もう一度使いたいなら list() で実体化するか、作り直します。", code: "for x in gen: ..." }
+  ],
+  quiz: [
+    { answer: 1, why: "ジェネレータ関数の呼び出しは「ジェネレータオブジェクトを作る」だけ。本体の実行は最初の next()（または for）まで始まりません。" },
+    { answer: 2, why: "流れは1回限りです。枯れたジェネレータは、例外も警告もなく空回りします。これが一番気づきにくい事故です。" },
+    { answer: 0, why: "map の結果もイテレータなので1回限りです。list() で受けると枯れ、2回目は [] になります。zip も同じです。" },
+    { answer: 1, why: "ジェネレータ式は1つずつ生むのでメモリを節約できますが、使い捨てです。リスト内包表記は全部を一度に作り、何度でも使えます。" }
+  ],
+  answerCode: 'values = list(x * 2 for x in [1, 2, 3])\nprint(values)\nprint(values)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンの主役は、値を一度に全部作るのではなく、頼まれるたびに、いちつずつ生み出す流れです。箱に全部入っているリストと違い、流れはコンベアのようなもので、受け取らなかった値は戻ってきません。そして最大の特徴は、使い捨てだということです。流れが尽きたあと、もう一度回しても、エラーは出ずに、ただ空回りします。この静かな空回りが、いちばん気づきにくい事故です。また、流れを作る関数を呼んだだけでは、本体はまだ動きません。最初の取り出しで、ようやく動き出します。もう一度使いたい流れは、最初にリストとして受け取っておくこと。これが判断の基準です。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>
