@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-6 型とは何か — type() で確かめる習慣 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第1章 はじめの一歩 ／ 1-6 型とは何か — type() で確かめる習慣</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>Python には型の<strong>宣言がありません</strong>。だからこそ、値がどの型なのかは<strong>実行しながら <code>type()</code> で確かめる</strong>のが習慣になります。そして大事な原則はこれです：<strong>型は「変数の側」ではなく「値の側」にある</strong>。変数名（名前札）自体に型は付きません。札が指している値（オブジェクト）の側に型があります。</p>
+      <p><code>type(100)</code> の結果 <code>&lt;class 'int'&gt;</code> は、「値 100 の型は int」と読みます。「クラス」という言葉の正式な説明は第8章で扱います。ここでは、<code>&lt;class 'int'&gt;</code> は「この値の型は int です」という表示だ、とだけ読めれば十分です。同様に、<code>"100"</code> は str、<code>3.14</code> は float、<code>True</code> は bool（真偽値）です。</p>
+      <p>型によって、できる操作が変わります。<code>100 + 100</code> は足し算で <code>200</code>、<code>"100" + "100"</code> は連結で <code>"100100"</code> です。見た目がそっくりでも、型が違えば結果はまったく違います。</p>
+      <p>型変換の入口も使えます。<code>int("100")</code> は <code>100</code>、<code>float("3.14")</code> は <code>3.14</code>、<code>str(100)</code> は <code>'100'</code> のように、値を別の型に作り替えます。変換は「元の値を書き換える」のではなく「別の型の新しい値を作る」操作です。</p>
+      <p>⚠ 先回り：①<code>100 == "100"</code> は <code>False</code> です。見た目が同じでも、型が違えば等しくなりません。②<code>int("abc")</code> は <code>ValueError</code> になります。数字にできない文字列は変換できません。③<code>int(3.9)</code> は <code>3</code> です。<code>int()</code> は小数点以下を切り捨てます（四捨五入の <code>round()</code> とは別です）。④<code>print(str(100))</code> と <code>print(100)</code> は見た目が同じ <code>100</code> です。見た目で型は分からない——だからこそ <code>type()</code> で確かめる習慣が大切です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">値がある</div><div class="arrow">↓</div>
+        <div class="node">type() で型を調べる</div><div class="arrow">↓</div>
+        <div class="node">型に合った操作をする</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">「この値はどの型か」を先に確かめてから操作するのが、型で詰まらないための習慣です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong><code>type()</code> で4つの値（<code>100</code>、<code>3.14</code>、<code>"100"</code>、<code>True</code>）の型を確かめるプログラムを実行しましょう。実行前に、4行すべての結果を予想してからにしてください。</p>
+      <p><strong>② 穴埋め：</strong>下の欄の <code>print("100" + 100)</code> はそのまま実行するとエラーになります。まず <code>type("100")</code> と <code>type(100)</code> を表示して両辺の型を確認する行を足し、次に <code>int("100") + 100</code> の形に直して、<code>200</code> が表示されるようにしましょう。</p>
+      <p><strong>③ 自力：</strong>名前（str）と年齢（int）から、<code>str(age)</code> と <code>+</code> を使って「○○は△△歳です」の形の自己紹介文を組み立てて表示しましょう。もっと楽な書き方 f-string は、後のレッスンで正式に導入します。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false"># まず type("100") と type(100) を print して型を確認しよう
+# そのあと、下の行を int("100") を使う形に直そう
+print("100" + 100)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 型が付いているのは、変数と値のどちら？</p>
+        <div class="opts">
+          <button data-opt="0">変数名（札）の側</button><button data-opt="1">値（オブジェクト）の側。札自体に型はない</button><button data-opt="2">両方に同じ型が付く</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>type("100")</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">&lt;class 'int'&gt;</button><button data-opt="1">&lt;class 'str'&gt;（クォート付きは文字列）</button><button data-opt="2">&lt;class 'float'&gt;</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>100 == "100"</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">True（見た目が同じだから）</button><button data-opt="1">False（型が違えば等しくならない）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>int(3.9)</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">4（四捨五入）</button><button data-opt="1">3（小数点以下を切り捨てる）</button><button data-opt="2">3.9 のまま</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>bool は int の一種です。</strong>そのため <code>True + 1</code> は <code>2</code> になります（<code>True</code> が 1 として扱われる）。驚くかもしれませんが、これは仕様です。今は「そういう関係がある」とだけ知っておいてください。</p>
+      <p><strong>type() の戻り値は「クラス」です。</strong>正式な説明は第8章に回します。ここでは深追いしません。</p>
+      <p><strong>isinstance() の存在だけ紹介：</strong><code>isinstance(100, int)</code> のように「この値はこの型の仲間か？」を <code>True</code> / <code>False</code> で返す関数もあります。サブタイプまで含めて判定できるため、実務ではこちらがよく使われます。詳しくは後の章で扱います。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/stdtypes.html#numeric-types-int-float-complex" target="_blank" rel="noopener">組み込み型（数値型）</a>／<a href="https://docs.python.org/ja/3/library/functions.html#type" target="_blank" rel="noopener">type</a>／<a href="https://docs.python.org/ja/3/glossary.html" target="_blank" rel="noopener">公式用語集</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>1-6 型とは何か — type() で確かめる習慣（読むだけ版）</h2>
+    <p>型は「変数の側」ではなく「値の側」にあります。変数名（名前札）自体に型は付かず、札が指している値の側に型があります。</p>
+    <p>見た目が同じでも、<code>100</code> は整数、<code>"100"</code> は文字列で、できる操作が変わります。数字同士の足し算は <code>200</code>、文字列同士の連結は <code>"100100"</code> です。</p>
+    <p>Python には型の宣言がないので、値の型は <code>type()</code> で実行しながら確かめるのが習慣になります。パソコンでは、型ラベルが付く動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'print(type("100"))',
+  tokens: ["print", "(", "type", "(", '"', "100", '"', ")", ")"],
+  steps: [
+    { hl: [4, 5, 6], focus: "クォート付きの数字", note: "\"100\" はクォートで囲まれているので、数字ではなく文字列です。", code: 'print(type("100"))' },
+    { hl: [2, 3], focus: "type() で調べる", note: "type() は、値の型を調べる命令です。結果は str でした。", code: 'print(type("100"))', bubble: "<class 'str'>" },
+    { hl: [2, 3], focus: "クォートなしの数字", note: "クォートのない 100 は整数です。見た目が同じでも、型が違います。", code: "print(type(100))", bubble: "<class 'int'>" },
+    { hl: [0], focus: "文字列同士の +", note: "文字列同士の + は連結です。\"100\" + \"100\" は \"100100\" になります。", code: 'print("100" + "100")', bubble: "100100" },
+    { hl: [0], focus: "数字同士の +", note: "数字同士の + は足し算で、結果は 200 です。型によって、できる操作が変わります。", code: "print(100 + 100)", bubble: "200" }
+  ],
+  quiz: [
+    { answer: 1, why: "型は値（オブジェクト）の側にあります。札（変数名）自体に型はありません。" },
+    { answer: 1, why: "クォート付きの \"100\" は文字列（str）です。" },
+    { answer: 1, why: "見た目が同じでも、型が違えば等しくなりません。" },
+    { answer: 1, why: "int() は小数点以下を切り捨てます。四捨五入ではありません。" }
+  ],
+  answerCode: 'print(type("100"))\nprint(type(100))\nprint(int("100") + 100)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、コードの朗読はしない） */
+  speechText: "パイソンには、型の宣言がありません。そのため、値がどの型なのかは、実行しながら確かめるのが習慣になります。大切な原則は、型は変数の側ではなく、値の側にあることです。名前札そのものに、型は付きません。見た目が同じ数字でも、クォートで囲まれていれば文字として、囲まれていなければ数として扱われ、できる操作が変わります。見た目だけでは型は分からないので、迷ったら、タイプで確かめましょう。値を別の型に作り替える変換もあり、後のレッスンで使っていきます。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

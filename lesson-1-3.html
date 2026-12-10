@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-3 コメントと読みやすいコード | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第1章 はじめの一歩 ／ 1-3 コメントと読みやすいコード</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>プログラムには、コンピュータへの命令とは別に、<strong>人間へのメモ</strong>を書く場所があります。それがコメントです。公式チュートリアルの定義はこうです：「Python のコメントはハッシュ文字 <code>#</code> で始まり、物理行の末尾まで続きます。コメントはコードをわかりやすくするためのもので、Python は解釈しません。」つまり <code>#</code> から行の終わりまでは、実行のときに丸ごと読み飛ばされます。</p>
+      <p>コメントの書き方は3つあります。行の先頭に書く単独行のコメント、コードの後ろに書くコメント、そして前の行のコメントの続きとして置く単独行です。コードの後ろに書くときは、<code>#</code> の前に空白を2つ空けるのが公式例の書き方です。</p>
+      <p>ただし、クォートで囲まれた文字列の中にある <code>#</code> はコメントではありません。<code>text = "# これはクォーテーションの間なのでコメントではない。"</code> のように、<code>#</code> も文字列の一部として残ります。コメントになるのは「クォートの外」にある <code>#</code> だけです。</p>
+      <p>読みやすいコードの要点は3つです。①何をしているか分からない行にコメントを付ける（見れば分かる行への繰り返しの説明は不要です）。②空白行で意味のまとまりを分ける。③変数名は <code>total_price</code> のように、意味が分かるものにする。</p>
+      <p>⚠ 先回り：Python が最初から仕事に使っている名前（<code>print</code> <code>input</code> <code>list</code> <code>str</code> <code>int</code> <code>float</code> <code>sum</code> <code>type</code> など）を変数名に流用すると、その機能が使えなくなってしまいます。この一覧の名前は避けてください。また、全角の <code>＃</code> はコメントになりません。半角の <code>#</code> とは別の文字で、<code>SyntaxError</code> になります。記号は必ず半角で入力してください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">行を読む</div><div class="arrow">↓</div>
+        <div class="node"># がクォートの外にあるか確かめる</div><div class="arrow">↓</div>
+        <div class="node">コメント部分は素通り、コード部分は実行</div><div class="arrow">↓</div>
+        <div class="node">次の行へ</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">実行位置がコメント行に来ると、何も起きずに素通りします。変数にも出力にも、変化はありません。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>公式例のコードに確認用の <code>print</code> 2行を足したものを実行し、コメント行では何も起きないこと、<code>text</code> の中身に <code>#</code> が残っていることを確認しましょう（<code>1</code> と、<code>#</code> から始まる文字列が表示されれば成功です）。</p>
+      <p><strong>② 穴埋め：</strong>下の欄の各行の <code>#</code> の後ろが空欄になっています。「何を計算しているか」が読み手に伝わるコメントを自分で書いてから実行しましょう。コメントを書き足しても、結果は <code>1200</code> のまま変わらないはずです。</p>
+      <p><strong>③ 自力：</strong>自己紹介プログラム（名前と年齢を表示するもの）に、全体の説明・各行の説明・表示部分のまとまりの説明という3か所のコメントを付け、空白行で意味のまとまりも分けてみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">price = 300  #
+count = 4  #
+total = price * count  #
+print(total)  #</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. Python のコメントを書く正しい記号はどれ？</p>
+        <div class="opts">
+          <button data-opt="0">// メモ（スラッシュ2つ）</button><button data-opt="1"># メモ（半角のハッシュ）</button><button data-opt="2">/* メモ */（スラッシュとアスタリスク）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>text = "# メモ"</code> の中の <code>#</code> はどう扱われる？</p>
+        <div class="opts">
+          <button data-opt="0">そこから行末までコメントになる</button><button data-opt="1">文字列の一部（ただの文字）として残る</button><button data-opt="2">SyntaxError になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>x = 5  # 五</code> を実行するとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">x に 5 が入り、# より後ろは実行されない</button><button data-opt="1">x に "# 五" という文字列が入る</button><button data-opt="2">コメントがあるので行全体が実行されない</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 「読みやすいコード」の工夫として適切なのはどれ？</p>
+        <div class="opts">
+          <button data-opt="0">変数名は a, b, c の1文字に統一する</button><button data-opt="1">コードの代わりにコメントだけでプログラムを書く</button><button data-opt="2">何をしているか分からない行にコメントを付け、空白行で意味のまとまりを分ける</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p>コメントは原則として読み飛ばされますが、1つだけ例外があります。ファイルの1行目か2行目に <code># -*- coding: utf-8 -*-</code> のような形で書かれたコメントは、「このファイルの文字コード宣言」として特別扱いされます。ただし Python 3 では文字コードの既定が UTF-8 なので、通常は書く必要はありません。「そういう例外が存在する」ことだけ知っておけば十分です。</p>
+      <p>また、関数やプログラム全体の説明を文字列で書く <code>docstring</code> という仕組みもあり、関数のレッスン（後の章）で改めて紹介します。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/introduction.html" target="_blank" rel="noopener">形式ばらない Python の紹介（コメントの定義）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/lexical_analysis.html#comments" target="_blank" rel="noopener">字句解析「コメント」（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/lexical_analysis.html#identifiers" target="_blank" rel="noopener">名前（識別子）の規則（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>1-3 コメントと読みやすいコード（読むだけ版）</h2>
+    <p>コメントは、コンピュータへの命令ではなく、人間へのメモです。半角の <code>#</code> から行の終わりまでは、実行のときに丸ごと読み飛ばされます。</p>
+    <p>ただし、クォートで囲まれた文字列の中の <code>#</code> は、コメントではなく文字の一部として残ります。</p>
+    <p>読みやすいコードの要点は、何をしているか分からない行にコメントを付けること、空白行で意味のまとまりを分けること、変数名を意味の分かるものにすること、の3つです。パソコンでは、コメント行が素通りされる動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "spam = 1  # そしてこれは2つめのコメント",
+  tokens: ["spam", "=", "1", "#", "そしてこれは2つめのコメント"],
+  steps: [
+    { hl: [3], focus: "コメント行", note: "行の先頭から # で始まる行は、丸ごとコメントです。実行されず、何も起きません。", code: "# これは最初のコメント" },
+    { hl: [0, 1, 2], focus: "コードの部分", note: "spam = 1 の部分だけが実行され、# より後ろは読み飛ばされます。", code: "spam = 1  # そしてこれは2つめのコメント" },
+    { hl: [3, 4], focus: "コメントの部分", note: "コードの後ろに書くコメントです。# の前には空白を2つ空けるのが、公式例の書き方です。", code: "spam = 1  # そしてこれは2つめのコメント" },
+    { hl: [3], focus: "文字列の中の #", note: "クォートで囲まれた文字列の中の # は、コメントではなく、文字列の一部として残ります。", code: 'text = "# これはクォーテーションの間なのでコメントではない。"' }
+  ],
+  quiz: [
+    { answer: 1, why: "Python のコメントは、半角の # で書きます。" },
+    { answer: 1, why: "クォートの中の # はコメントではなく、文字列の一部として残ります。" },
+    { answer: 0, why: "コードの部分だけが実行され、# より後ろは読み飛ばされます。" },
+    { answer: 2, why: "分からない行へのコメントと、空白行によるまとまり分けが、読みやすさの型です。" }
+  ],
+  answerCode: "price = 300  # 1個の値段（円）\ncount = 4  # 買う個数\ntotal = price * count  # 合計金額を計算する\nprint(total)  # 合計を表示する",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、コードの朗読はしない） */
+  speechText: "コメントは、コンピュータへの命令ではなく、人間へのメモです。シャープから行の終わりまでは、実行のときに、丸ごと読み飛ばされます。ただし、クォートで囲まれた文字列の中にあるシャープは、コメントではなく、ただの文字として残ります。読みやすいコードにするには、何をしているか分からない行にコメントを付け、空白行で意味のまとまりを分けることが大切です。変数の名前も、意味が分かるものにしましょう。なお、記号は、必ず半角で入力してください。全角のシャープは、コメントにはなりません。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-7 文字列の基礎 — 作る・つなぐ・繰り返す | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第1章 はじめの一歩 ／ 1-7 文字列の基礎 — 作る・つなぐ・繰り返す</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>文字列は、文字が1枚ずつタイルのように並んだものです。このレッスンでは、文字列の作り方と、連結 <code>+</code>、繰り返し <code>*</code>、長さ <code>len()</code> を扱います。</p>
+      <p>作り方は、文字をクォートで囲むだけです。<code>'...'</code> でも <code>"..."</code> でも同じ文字列になります。<code>s = "Python"</code> と書けば、6文字の文字列が作られ、<code>s</code> の札が付きます。</p>
+      <p>つなぐときは <code>+</code> です。<code>"Py" + "thon"</code> は <code>"Python"</code> になり、間に空白は入りません。繰り返すときは <code>*</code> で、<code>"un" * 3</code> は <code>"ununun"</code> になります。文字数を数えるときは <code>len(s)</code> で、タイルの枚数（この例では 6）が返ります。</p>
+      <p>文字には <strong>0 から始まる</strong>番号（インデックス）が付いていて、<code>s[0]</code> が最初の文字 <code>"P"</code>、<code>s[1]</code> が <code>"y"</code> です。範囲外の番号を指定すると <code>IndexError: string index out of range</code> になります。<code>s[1:]</code> のように範囲で取り出す書き方（スライス）は、後のレッスンで正式に学びます。</p>
+      <p><strong>⚠ 先回り警告</strong><br>
+      ・<code>"100" + "100"</code> は <code>"100100"</code>。足し算に見えて、実は連結です。エラーが出ないので注意してください。<br>
+      ・<code>"年齢:" + 17</code> は <code>TypeError: can only concatenate str (not "int") to str</code> になります。数値は <code>str(17)</code> に変換してから連結します。もっと楽な書き方（f-string）は次のレッスン 1-8 で導入します。<br>
+      ・<code>s[0] = "J"</code> も <code>TypeError</code> です。文字列の中身は書き換えられません。変えたいときは <code>'J' + s[1:]</code> のように新しい文字列を作ります。<br>
+      ・<code>s.replace("P", "J")</code> は元の <code>s</code> を変えません。メソッドは新しい文字列を返すだけなので、結果が欲しければ <code>s = s.replace("P", "J")</code> のように戻り値を受け取ってください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong><code>word = 3 * 'un' + 'ium'</code> と打ち込んで実行し、<code>unununium</code> と長さ 9 が出ることを確認しましょう。あわせて <code>s = "Python"</code> の <code>len(s)</code> が 6 になることも確かめてください。</p>
+      <p><strong>② 穴埋め：</strong>まず結果を予想してから実行し、最後の行のエラーを <code>str(age)</code> を使って直しましょう。<br>
+      <code>print("Py" + "thon")</code>（予測： ）<br>
+      <code>print("ab" * 3)</code>（予測： ）<br>
+      <code>age = 17</code> のあと <code>print("年齢:" + age)</code>（エラーになります）</p>
+      <p><strong>③ 自力：</strong><code>+</code> と <code>str()</code> を使って、自己紹介文を組み立てて表示しましょう。正直、少し面倒なはずです。その「面倒くささ」を覚えておいてください。次のレッスン 1-8 では、この文をもっと楽な書き方（f-string）で書き直します。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>len("Python")</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">5</button><button data-opt="1">6</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>"un" * 3</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">"un3"</button><button data-opt="1">"ununun"</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>s = "Python"</code> のあと <code>s[0] = "J"</code> とすると？</p>
+        <div class="opts">
+          <button data-opt="0">s は "Jython" になる</button><button data-opt="1">TypeError になる（文字列は変更できない）</button><button data-opt="2">何も起きない</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>"年齢:" + 17</code> を正しく表示するには？</p>
+        <div class="opts">
+          <button data-opt="0">そのまま実行すれば自動で変換される</button><button data-opt="1">"年齢:" + str(17) のように変換してから連結する</button><button data-opt="2">17 をクォートで囲まずに書く</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>リテラルの暗黙連結：</strong>文字列リテラル同士を空白で並べると <code>'Py' 'thon'</code> → <code>'Python'</code> のように自動で連結されます。ただしこれはリテラル同士だけの特例で、変数では使えません。</p>
+      <p><strong>三重引用符：</strong><code>"""..."""</code>（または <code>'''...'''</code>）で囲むと、改行を含む複数行の文字列が書けます。</p>
+      <p><strong>エスケープ：</strong>文字列の中でクォート自体を書きたいときは <code>\'</code>、改行を表したいときは <code>\n</code> と書きます。<code>\</code> は「次の文字を特別扱いする」合図です。</p>
+      <p><strong>便利なメソッドの予告：</strong><code>upper()</code>（大文字化）/ <code>lower()</code>（小文字化）/ <code>strip()</code>（前後の空白を除く）/ <code>split()</code>（分割する）などがあります。正式な導入は後の文字列操作レッスンに回します。ここでは「そういう道具がある」ことだけ知っておいてください。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/tutorial/introduction.html#strings" target="_blank" rel="noopener">公式チュートリアル：テキスト（Python公式ドキュメント）</a>／<a href="https://docs.python.org/ja/3/library/stdtypes.html#text-sequence-type-str" target="_blank" rel="noopener">公式仕様：テキストシーケンス型 str</a>／<a href="https://docs.python.org/ja/3/library/functions.html#len" target="_blank" rel="noopener">公式仕様：len()</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>1-7 文字列の基礎 — 作る・つなぐ・繰り返す（読むだけ版）</h2>
+    <p>文字列は、文字が1枚ずつタイルのように並んだものです。<code>'...'</code> でも <code>"..."</code> でも同じ文字列が作れます。</p>
+    <p><code>+</code> でつなぐ（連結）、<code>*</code> で繰り返し、<code>len()</code> で文字数が分かります。<code>"Py" + "thon"</code> は <code>"Python"</code>、<code>"un" * 3</code> は <code>"ununun"</code> です。</p>
+    <p>文字列と数値は直接足せません。数値は <code>str()</code> で文字列に変えてからつなぎます。パソコンでは、タイルがつながる動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: '"Py" + "thon"',
+  tokens: ['"Py"', "+", '"thon"'],
+  steps: [
+    { hl: [0], focus: "文字タイルの列", note: "\"Py\" は、P と y のタイルが2枚並んだ文字列です。" },
+    { hl: [2], focus: "もう1つの列", note: "\"thon\" は、t・h・o・n のタイルが4枚並んだ文字列です。" },
+    { hl: [1], focus: "連結", note: "+ で2つの列が1本につながります。タイル同士の間に空白は入りません。" },
+    { hl: [0, 1, 2], focus: "連結の結果", bubble: "Python", note: "つながって \"Python\" になりました。文字列同士の + は「連結」です。" },
+    { hl: [0, 1, 2], focus: "繰り返しと長さ", code: 'len("Python")', bubble: "6", note: "\"un\" * 3 のように * は繰り返し。そして len() はタイルの枚数を数えます。この文字列は6枚です。" }
+  ],
+  quiz: [
+    { answer: 1, why: "文字タイルは6枚。len() はその枚数を返します。" },
+    { answer: 1, why: "* は繰り返し。同じタイル列が3回並んで \"ununun\" になります。" },
+    { answer: 1, why: "文字列の中身は書き換えられません。変えたいときは新しい文字列を作ります。" },
+    { answer: 1, why: "文字列同士の + は「連結」です。数値は str() で変換してから連結します。" }
+  ],
+  answerCode: 'name = "クミ"\nage = 20\nintro = name + "は" + str(age) + "歳です"\nprint(intro)',
+  /* 読み上げ専用テキスト（表示用とは別。読むのは解説だけ） */
+  speechText: "文字列は、文字が一枚ずつ、タイルのように並んだものです。このレッスンでは、文字列の作り方と、つなぎ方、繰り返し方、文字数の数え方を学びます。文字列は、文字を引用符で囲んで作ります。囲み方は二種類ありますが、どちらで書いても、同じ文字列になります。プラス記号は、文字列同士をつなぐ連結です。間に空白は入りません。掛ける記号は繰り返しで、同じ文字列が、指定した回数だけ並びます。長さを調べる命令を使うと、タイルの枚数、つまり文字数が分かります。注意点が二つあります。一つ目、数字に見える文字列同士を足しても、計算にはならず、ただつながるだけです。二つ目、文字列と数値は、直接足せません。エラーになるので、数値は先に文字列へ変換してからつなぎます。文字列の中身は、あとから書き換えることもできません。変えたいときは、新しい文字列を作ります。左のステージでステップを進めると、文字のタイルがつながる様子が見えます。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

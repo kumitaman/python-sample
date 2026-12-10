@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>よくあるエラー集 — 第1章の逆引き表 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第1章 はじめの一歩 ／ よくあるエラー集</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第1章で出会うエラーを1つの表に集約しました。エラーが出たら、まずメッセージの<strong>最終行</strong>をこの表で引き、「意味」と「直し方」を確認してください。どのエラーも、第1章のどこかのレッスンで一度は扱ったものばかりです。</p>
+      <table style="border-collapse:collapse;width:100%;font-size:14px">
+        <tr>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">エラーメッセージ</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">意味（何が起きたか）</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">直し方</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">該当レッスン</th>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>SyntaxError: invalid syntax</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">文法が解釈できない。典型例は全角の括弧・クォート：<code>print（"hi"）</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">記号（<code>()</code> <code>""</code> <code>,</code> など）はすべて半角に直す</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">1-1</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>NameError: name 'x' is not defined</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">まだ代入していない名前（変数）を使った。綴りミスのことも多い</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">使う前に代入する。名前の綴りが代入時と一致しているか確認する</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">0-3 エラーの読み方</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>TypeError: can only concatenate str (not "int") to str</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>"合計:" + 100</code> のように、文字列と数値を <code>+</code> でつないだ</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>str(100)</code> で文字列に変換するか、f-string で埋め込む</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">1-6 文字列の基礎</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>ValueError: invalid literal for int() with base 10: '12.5'</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>int("12.5")</code> や <code>int("abc")</code> など、int に変換できない文字列を渡した</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">小数文字列は <code>int(float("12.5"))</code> のように <code>float()</code> を経由する。数字でない文字列は変換できない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">1-8 input()と型変換</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>ZeroDivisionError: division by zero</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>1 / 0</code> のように、0 で割った</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">0 で割らない。割る数が 0 にならないよう、計算の前提を確認する</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">1-4 数字と計算</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>TypeError: unsupported operand type(s) for +: 'decimal.Decimal' and 'float'</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>Decimal("0.1") + 0.2</code> のように、Decimal と float を混ぜて計算した</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">float を <code>Decimal(str(x))</code> に変換してから混ぜる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">1-10 Decimal 入口</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>TypeError: 'str' object is not callable</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>print = "挨拶"</code> のように組み込み名を変数名に使ったあと、<code>print(...)</code> と呼び出した（文字列は呼び出せない）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>print</code> / <code>str</code> / <code>int</code> などの組み込み名を変数名に使わない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">0-3 エラーの読み方</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>SyntaxError: f-string: single '}' is not allowed</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>f"{x}}"</code> のように、f-string の中で <code>}</code> を1つだけ書いた</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">波括弧そのものを表示したいときは <code>{{</code> と <code>}}</code> のように二重に書く</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">1-7 f-string</td>
+        </tr>
+      </table>
+      <p>表にないエラーに出会ったら、基本手順（最終行 → 行番号 → 該当行を読む）で読み解くのが基本です。例外そのものの仕組みは第6章で扱います。</p>
+      <p>⚠ 先回り：エラーは「失敗」ではなく、Pythonからの返事です。慌てて全部を読み直す前に、まず最終行のエラーの名前を確認する習慣をつけましょう。左のステージでは、代表的なエラーの出方と、メッセージの読み方を見せます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① エラーを体験：</strong>下の欄のコードをそのまま実行して、どんなエラーが出るか確認しましょう。最終行に何と書かれているかを読むのがポイントです。</p>
+      <p><strong>② 直してみる：</strong>エラーの原因は、文字列と数値を <code>+</code> でつないでいることです。<code>age</code> を <code>str()</code> で文字列に変換して、「クミさんは12歳です」と表示できるよう直しましょう。</p>
+      <p><strong>③ 自力：</strong>今度は f-string を使って、同じ文を表示する書き方に書き換えてみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">name = "クミ"
+age = 12
+print(name + "さんは" + age + "歳です")</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>print("合計:" + 100)</code> を実行したら <code>TypeError</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">文字列と数値を + でつないだから</button><button data-opt="1">全角の括弧を使ったから</button><button data-opt="2">0 で割ったから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>NameError: name 'point' is not defined</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">小数の文字列を int() に渡したから</button><button data-opt="1">f-string の波括弧を1つだけ書いたから</button><button data-opt="2">まだ代入していない名前を使ったから（綴りミスのことも多い）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>print（"hi"）</code> のように全角の括弧で書いたら出るエラーは？</p>
+        <div class="opts">
+          <button data-opt="0">NameError</button><button data-opt="1">SyntaxError</button><button data-opt="2">ZeroDivisionError</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>int("12.5")</code> で <code>ValueError</code> が出ました。直し方は？</p>
+        <div class="opts">
+          <button data-opt="0">記号を全角に直す</button><button data-opt="1">str() で文字列に変換する</button><button data-opt="2">float() を経由して int(float("12.5")) とする</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>トレースバックの読み方。</strong>エラーが出ると、Pythonは「トレースバック」という記録を表示します。読む順番は、まず<strong>最終行</strong>です。そこにエラーの名前（<code>TypeError</code> など）と理由が書かれています。次に、その少し上にある<strong>行番号</strong>を確認し、自分のコードのその行を読むと、原因の箇所が分かります。上から全部を読む必要はありません。</p>
+      <p>たとえば左のステージの例では、最終行が <code>TypeError: can only concatenate str (not "int") to str</code> です。「文字列に連結できるのは文字列だけです（int はできません）」という意味で、文字列と数値を <code>+</code> でつないだことが原因だと分かります。直し方は、数値を <code>str()</code> で文字列に変換するか、f-string に埋め込むことです。</p>
+      <p>公式ドキュメント: <a href="https://docs.python.org/ja/3/library/exceptions.html" target="_blank" rel="noopener">組み込み例外（Python公式ドキュメント）</a> — エラーの名前ごとの意味を引けます。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/errors.html" target="_blank" rel="noopener">エラーと例外（Python公式ドキュメント）</a> — トレースバックの読み方の公式解説です。</p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>よくあるエラー集 — 第1章の逆引き表（読むだけ版）</h2>
+    <p>第1章で出会うエラーを集めた逆引き表です。エラーが出たら、まずメッセージの最終行を見て、エラーの名前を表で引いてください。</p>
+    <p>全角の記号は SyntaxError、まだ代入していない名前を使うと NameError、文字列と数値をそのまま足すと TypeError、小数の文字列を整数に変換しようとすると ValueError、0で割ると ZeroDivisionError になります。</p>
+    <p>直し方の代表例は、記号を半角に直すこと、数値を文字列に変換すること、小数の変換は小数用の変換を経由することです。パソコンでは、エラーが出る様子をステージで見たり、わざとエラーになるコードを直す練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'print("合計:" + 100)',
+  tokens: ["print", "(", '"', "合計:", '"', " + ", "100", ")"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7], focus: "プログラム全体", note: "プログラムはこの1行だけです。文字列と数値を + でつないで表示しようとしています。", code: 'print("合計:" + 100)' },
+    { hl: [2, 3, 4], focus: "文字列の部分", note: "左側の「合計:」はクォートで囲まれた文字列です。ここまでは問題ありません。", code: 'print("合計:" + 100)' },
+    { hl: [6], focus: "数値の部分", note: "右側の 100 は、クォートで囲まれていないので数値（int）です。文字列と数値は、そのままでは足し算できません。", code: 'print("合計:" + 100)' },
+    { hl: [5], focus: "エラー発生", note: "＋ でつなごうとした瞬間に TypeError が発生し、プログラムはここで止まります。画面にはエラーメッセージ（トレースバック）が出ます。", code: 'print("合計:" + 100)', bubble: "TypeError" },
+    { hl: [0], focus: "最終行から読む", note: "エラーメッセージは最終行から読みます。最終行には「文字列に連結できるのは文字列だけです（int はできません）」と、エラーの名前と理由が書かれています。直し方は str() で変換するか、f-string に埋め込むことです。", code: 'print("合計:" + str(100))', bubble: "合計:100" }
+  ],
+  quiz: [
+    { answer: 0, why: "文字列と数値はそのままでは足し算できません。str(100) で文字列に変換するか、f-string で埋め込みます。" },
+    { answer: 2, why: "NameError は、まだ代入していない名前を使ったときに出ます。綴りミスで別の名前になっていることも多いです。" },
+    { answer: 1, why: "全角の括弧やクォートは文法として解釈できず、SyntaxError になります。記号はすべて半角に直します。" },
+    { answer: 2, why: "小数文字列は int() で直接変換できません。int(float(\"12.5\")) のように float() を経由します。" }
+  ],
+  answerCode: 'name = "クミ"\nage = 12\nprint(name + "さんは" + str(age) + "歳です")',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このページは、だいいち章で出会うエラーを集めた、逆引き表です。エラーが出たら、まず、メッセージの、最後の行を見てください。そこに、エラーの名前と、理由が書かれています。全角の記号を使うと、文法のエラーになります。記号は、すべて半角に直してください。まだ代入していない名前を使うと、名前のエラーになります。綴りミスのことも、多いです。文字列と、数値を、そのまま足そうとすると、型のエラーになります。数値を、文字列に変換するか、エフストリングに埋め込んでください。小数の文字列を、整数に変換しようとすると、値のエラーになります。小数用の変換を、経由するのが直し方です。ゼロで割ると、ゼロ除算のエラーになります。エラーは、失敗ではなく、パイソンからの返事です。左のステージで、エラーが出る様子と、メッセージの読み方を確認してから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

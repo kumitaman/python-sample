@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-2 print() — プログラムは「上から順に」実行される | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第1章 はじめの一歩 ／ 1-2 print() — プログラムは「上から順に」実行される</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>Pythonのプログラムは、人間がレシピを読むように、原則として1行目から順番に実行されます。まずはその流れを目で見ましょう。</p>
+      <p>1行目の <code>print("おはよう")</code> は、画面に「おはよう」と表示せよ、という命令です。文字（文字列）は <code>" "</code> で囲みます。囲まないと「名前」と誤解されてしまいます。</p>
+      <p>3行目の <code>print(3 + 4)</code> は、まず <code>3 + 4</code> を計算し、結果の <code>7</code> を表示します。数字はクォートで囲みません。囲むと計算できない「文字」になってしまいます。</p>
+      <p>⚠ 先回り：全角の <code>（）""</code> を使うと <code>SyntaxError</code> になります。記号は必ず半角で入力してください。また <code>print</code> の綴りミスは <code>NameError</code> になります。エラーが出たら、まず「一番下の行」から読むのが鉄則です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">1行目を読む</div><div class="arrow">↓</div>
+        <div class="node">その行を実行する</div><div class="arrow">↓</div>
+        <div class="node">次の行へ進む</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">行が何行に増えても、流れは同じです。上から順に、1行ずつ実行されていきます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄の3行をそのまま実行して、3行が上から順に表示されることを確認しましょう。</p>
+      <p><strong>② 穴埋め：</strong><code>print("___")</code> の <code>___</code> に「レッスン開始」と入れて表示し、<code>print(2 ___ 3)</code> の <code>___</code> に掛け算の記号を入れて <code>6</code> と表示してみましょう。</p>
+      <p><strong>③ 自力：</strong>3行のプログラムを書いて、自分の名前・好きなもの・計算の結果を、1行ずつ表示してみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">print("おはよう")
+print("今日は Python を学びます")
+print(3 + 4)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. Python のプログラムは、原則としてどの順番で実行される？</p>
+        <div class="opts">
+          <button data-opt="0">下の行から順に</button><button data-opt="1">上の行から順に</button><button data-opt="2">短い行から順に</button><button data-opt="3">ランダムな順番</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>print(3 + 4)</code> を実行すると、画面に出るのは？</p>
+        <div class="opts">
+          <button data-opt="0">3 + 4</button><button data-opt="1">7</button><button data-opt="2">エラーになる</button><button data-opt="3">34</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>print("おはよう")</code> で、文字列であることを表している部分はどれ？</p>
+        <div class="opts">
+          <button data-opt="0">( )</button><button data-opt="1">" "（クォート）</button><button data-opt="2">#</button><button data-opt="3">=</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 全角の <code>（）""</code> を使ってプログラムを書くとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">問題なく動く</button><button data-opt="1">SyntaxError になる</button><button data-opt="2">文字が大きく表示される</button><button data-opt="3">コメントになる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p>エラーが出たときは、画面の一番下の行から読むのが鉄則です。エラーの名前（<code>SyntaxError</code> や <code>NameError</code> など）と、その理由は、たいてい最後の行に書かれています。エラーメッセージの読み方は、この先のレッスンでも繰り返し使います。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#print" target="_blank" rel="noopener">組み込み関数 print()（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/introduction.html" target="_blank" rel="noopener">入門編（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>1-2 print() — プログラムは「上から順に」実行される（読むだけ版）</h2>
+    <p>Pythonのプログラムは、人間がレシピを読むように、原則として1行目から順番に実行されます。</p>
+    <p>文字（文字列）は <code>" "</code> で囲んで <code>print("おはよう")</code> のように表示します。数字は囲まず、<code>print(3 + 4)</code> と書けば計算結果の <code>7</code> が表示されます。</p>
+    <p>記号は必ず半角で入力してください。全角の記号はエラーになります。パソコンでは、行が上から順に実行される動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'print("おはよう")',
+  tokens: ["print", "(", '"', "おはよう", '"', ")"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5], focus: "1行目", note: "まず1行目が実行され、「おはよう」が表示されます。", code: 'print("おはよう")', bubble: "おはよう" },
+    { hl: [0, 1, 5], focus: "2行目", note: "次に2行目が実行されます。プログラムは上から順に進みます。", code: 'print("今日は Python を学びます")', bubble: "今日は Python を学びます" },
+    { hl: [0, 1, 5], focus: "3行目", note: "3行目は、まず 3 + 4 を計算してから、結果を表示します。", code: "print(3 + 4)", bubble: "7" },
+    { hl: [0], focus: "実行の順序", note: "3行とも、上から順に1行ずつ実行されました。これがプログラムの基本の流れです。", code: 'print("おはよう")' }
+  ],
+  quiz: [
+    { answer: 1, why: "プログラムは、原則として1行目から順番に実行されます。" },
+    { answer: 1, why: "数字はクォートで囲まないので計算され、結果の 7 が表示されます。" },
+    { answer: 1, why: "文字列はクォートで囲みます。囲まないと「名前」と誤解されます。" },
+    { answer: 1, why: "記号は必ず半角で入力します。全角の記号は SyntaxError になります。" }
+  ],
+  answerCode: 'print("おはよう")\nprint("今日は Python を学びます")\nprint(3 + 4)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "プログラムは、原則として、いち行目から順番に実行されます。人間がレシピを読むのと、同じ流れです。画面に文字を表示する命令では、文字そのものを囲む印が必要です。囲まないと、名前として誤解されてしまいます。反対に、数字は囲みません。囲むと、計算できない文字になってしまいます。記号は、必ず半角で入力してください。全角の記号は、エラーになります。左のステージで、行が上から順に実行される様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-4 変数と型 — 変数は「箱」ではなく「名札」 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第1章 はじめの一歩 ／ 1-4 変数と型 — 変数は「箱」ではなく「名札」</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>多くの入門書は「変数＝値を入れる箱」と説明します。でもそのイメージのままだと、後のレッスンで必ず詰まります。正確には、変数はデータに貼られた<strong>名札（ラベル）</strong>です。</p>
+      <p><code>=</code> は代入です。数学の「等しい」ではありません。「右側を計算して、左の名前に結びつける」という命令です。だから <code>age = age + 1</code>（右側の今の <code>age</code> に 1 を足し、新しいデータに <code>age</code> の名札を貼り替える）が成立します。</p>
+      <p>データには型（種類）があります。<code>"20"</code>（文字列）と <code>20</code>（整数）は別物です。型は <code>type()</code> で確認できます。型の詳しい話は、この先のレッスンで正式に扱います。</p>
+      <p>⚠ 先回り：<code>input()</code> でキーボードから受け取る値は、数字に見えても<strong>常に文字列</strong>で返ります。計算したいなら <code>int(input())</code> のように変換する必要があります。これは質問掲示板で最も多い質問の1つです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">値（データ）を用意する</div><div class="arrow">↓</div>
+        <div class="node">名前（名札）を結びつける</div><div class="arrow">↓</div>
+        <div class="node">必要なら名札を貼り替える</div><div class="arrow">↓</div>
+        <div class="node">print で表示する</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">名札はデータに貼るもので、データそのものではありません。同じ名前の札を、別のデータに貼り替えることもできます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄の4行をそのまま実行して、名札が貼られ、貼り替えられる様子を出力で確認しましょう（<code>クミ 21</code> と表示されれば成功です）。</p>
+      <p><strong>② 穴埋め：</strong><code>name = "アク"</code>、<code>score = ___</code>、<code>score = score + 5</code>、<code>print(name, score)</code> というプログラムで、<code>___</code> に <code>10</code> を入れて、<code>アク 15</code> と表示してみましょう。</p>
+      <p><strong>③ 自力：</strong>自分の名前と年齢の名札を作り、年齢を1増やしてから、名前と年齢を表示するプログラムを書きましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">name = "クミ"
+age = 20
+age = age + 1   # age の名札を、新しいデータ 21 に貼り替える
+print(name, age)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>x = "5"</code> のとき、<code>x + x</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">10</button><button data-opt="1">"55"（文字列同士なので連結される）</button><button data-opt="2">エラーになる</button><button data-opt="3">5</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. Python の変数のイメージとして正確なのはどれ？</p>
+        <div class="opts">
+          <button data-opt="0">値を入れる箱</button><button data-opt="1">データに貼られた名札（ラベル）</button><button data-opt="2">値をコピーする機械</button><button data-opt="3">計算だけを行う場所</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>age = age + 1</code> という書き方が成立するのはなぜ？</p>
+        <div class="opts">
+          <button data-opt="0">= は「等しい」という意味だから</button><button data-opt="1">右側を計算して、左の名前に結びつける命令だから</button><button data-opt="2">Python が間違いを見逃しているから</button><button data-opt="3">+ があると = の意味が変わるから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>input()</code> でキーボードから受け取った値の型は？</p>
+        <div class="opts">
+          <button data-opt="0">int（整数）</button><button data-opt="1">float（小数）</button><button data-opt="2">常に文字列</button><button data-opt="3">入力した内容によって変わる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p>名札モデルで大事なのは、「名前」と「データ」が別々に存在することです。名札が指すデータを変えれば、同じ名前でも中身は変わります。逆に、データの側には型（文字列・整数など）がありますが、名札の側に型は付きません。この考え方は、後のレッスンの土台になります。</p>
+      <p><code>input()</code> の罠をもう一度：キーボード入力は<strong>常に文字列</strong>で返ります。計算したいなら <code>int(input())</code> と変換します。入力と型変換は、この先のレッスンで正式に練習します。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#type" target="_blank" rel="noopener">type()（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#input" target="_blank" rel="noopener">input()（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#int" target="_blank" rel="noopener">int()（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>1-4 変数と型 — 変数は「箱」ではなく「名札」（読むだけ版）</h2>
+    <p>変数は、値を入れる箱ではなく、データに貼られた名札（ラベル）です。<code>name = "クミ"</code> は、データ「クミ」に <code>name</code> という名札を貼る、という意味です。</p>
+    <p><code>=</code> は数学の「等しい」ではなく、「右側を計算して、左の名前に結びつける」命令です。だから <code>age = age + 1</code> のように、名札を新しいデータに貼り替える書き方ができます。</p>
+    <p>データには型があり、<code>"20"</code>（文字列）と <code>20</code>（整数）は別物です。パソコンでは、名札が貼られていく動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'name = "クミ"',
+  tokens: ["name", "=", '"', "クミ", '"'],
+  steps: [
+    { hl: [0, 1, 2, 3, 4], focus: "名札を貼る", note: "データ「クミ」が作られ、name という名札が貼られます。", code: 'name = "クミ"' },
+    { hl: [0], focus: "別の名札", note: "数字の 20 に、age という名札が貼られます。", code: "age = 20" },
+    { hl: [0], focus: "貼り替え", note: "右側の age + 1 を計算して 21 を作り、age の名札を新しいデータに貼り替えます。", code: "age = age + 1" },
+    { hl: [0], focus: "表示", note: "名札が指しているデータが表示されます。", code: "print(name, age)", bubble: "クミ 21" }
+  ],
+  quiz: [
+    { answer: 1, why: "\"5\" は文字列なので、+ は連結になり \"55\" になります。" },
+    { answer: 1, why: "変数は、データに貼られた名札（ラベル）です。" },
+    { answer: 1, why: "= は代入です。右側を計算して、左の名前に結びつけます。" },
+    { answer: 2, why: "キーボード入力は常に文字列で返ります。計算には変換が必要です。" }
+  ],
+  answerCode: 'name = "クミ"\nage = 20\nage = age + 1   # age の名札を、新しいデータ 21 に貼り替える\nprint(name, age)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "変数は、値を入れる箱ではなく、データに貼られた名札と考えるのが正確です。イコールは、数学の等しいではなく、右側を計算して、左の名前と結びつける命令です。そのため、年齢をひとつ増やすような書き方も成り立ちます。データには種類があり、クォートで囲まれた数字は文字として、囲まれていない数字は数として扱われます。キーボードからの入力は、常に文字として返ってくるので、計算したいときは、数に変換する必要があります。左のステージで、名札が貼られ、貼り替えられる様子を見てみましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

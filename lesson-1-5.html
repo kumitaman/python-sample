@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-5 数字と計算 — int / float と演算子 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第1章 はじめの一歩 ／ 1-5 数字と計算 — int / float と演算子</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>Python は電卓としても使えます。ただし、数字には2種類あります。小数点のない<strong>整数（int）</strong>と、小数点のある<strong>浮動小数点数（float）</strong>です。<code>20</code> は int、<code>20.0</code> は float で、式の結果がどちらの型になるかは演算子から予測できます。</p>
+      <p>最重要の一文はこれです：<strong>除算 <code>/</code> は常に浮動小数点数を返します</strong>（公式チュートリアルの決定文）。<code>(50 - 5*6) / 4</code> は割り切れるのに、結果は <code>5</code> ではなく <code>5.0</code> です。整数の商が欲しいときは切り下げ除算 <code>//</code>、余りが欲しいときは <code>%</code>、冪乗（べき乗）は <code>**</code> を使います。また、int と float が混ざる計算の結果は float になります。</p>
+      <p>計算の優先順位は、括弧 → <code>**</code> → <code>* / // %</code> → <code>+ -</code> の順です。式は一気に計算されるのではなく、優先順位の高い部分から少しずつ中間結果に置き換わって短くなっていきます。迷ったら括弧を付けるのが正解です。なお、計算式の中で <code>=</code> は使えません（<code>=</code> は代入専用です）。</p>
+      <p>⚠ 先回り：①<code>0.1 + 0.2</code> は <code>0.30000000000000004</code> になります。バグではなく、小数を2進数で表すための仕様です。②<code>round(2.5)</code> は <code>3</code> ではなく <code>2</code> です。Python の <code>round()</code> は四捨五入ではなく偶数丸め（銀行丸め）です。③<code>//</code> は「切り捨て」ではなく「切り下げ」なので、<code>(-1) // 2</code> は <code>-1</code> になります。④<code>1 / 0</code> は <code>ZeroDivisionError</code> で止まります。⑤<code>int(3.9)</code> は四捨五入ではなく切り捨てで <code>3</code> です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">① 括弧 ( ) の中を計算</div><div class="arrow">↓</div>
+        <div class="node">② 冪乗 ** を計算</div><div class="arrow">↓</div>
+        <div class="node">③ * / // % を計算（同じ強さは左から）</div><div class="arrow">↓</div>
+        <div class="node">④ + - を計算</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">式が評価される順番です。優先順位の高い部分から、中間結果に置き換わって式が短くなっていきます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>公式の税金計算（<code>tax = 12.5 / 100</code>、<code>price = 100.50</code>、税額と丸めた結果、<code>type(tax)</code>）を実行して、<code>tax</code> の型が float であることを確認しましょう。</p>
+      <p><strong>② 穴埋め・予測：</strong>下の欄の各行の結果を、まず頭の中で（できれば声に出して）予測してから実行し、答え合わせをしましょう。<code>round(2.5)</code> は、先回り警告がそのまま出題されています（予測は 5、2、128、そして <code>round(2.5)</code> は…？）。</p>
+      <p><strong>③ 自力：</strong>税抜き価格480円の税込価格と、1000円を出したときのおつりを計算し、おつりを <code>//</code> と <code>%</code> で100円玉・10円玉の枚数に分解するプログラムを完成させましょう（正解は税込528円、おつり472円 → 100円玉4枚・10円玉7枚・残り2円）。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false"># まず結果を予測してから実行しよう
+print(17 // 3)     # 予測：
+print(17 % 3)      # 予測：
+print(2 ** 7)      # 予測：
+print(round(2.5))  # 予測：</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>8 / 2</code> の結果と型は？</p>
+        <div class="opts">
+          <button data-opt="0">4（int）</button><button data-opt="1">4.0（float。/ は常に float を返す）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>17 % 3</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">5</button><button data-opt="1">2（17 を 3 で割った余り）</button><button data-opt="2">5.666666666666667</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>round(2.5)</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">3（四捨五入で切り上げ）</button><button data-opt="1">2（偶数丸め＝銀行丸め）</button><button data-opt="2">2.5 のまま</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>2 + 3 * 4</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">20（左から順に計算）</button><button data-opt="1">14（* が + より先に計算される）</button><button data-opt="2">24</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>正確な10進数が要るとき：</strong>お金の計算などでは、float の誤差が問題になります。標準ライブラリには正確な10進計算のための <code>decimal</code> モジュールと、有理数（分数）を正確に扱う <code>fractions</code> モジュールがあります。今は「存在する」ことだけ覚えておけば十分で、詳しくは後の章で扱います。</p>
+      <p><strong>商と余りを同時に：</strong><code>divmod(17, 3)</code> は <code>(5, 2)</code> のように、<code>//</code> と <code>%</code> の結果を組で返します。<code>abs(-5)</code> は絶対値 <code>5</code>、<code>pow(2, 7)</code> は <code>2 ** 7</code> と同じ <code>128</code> です。なお Python には複素数もありますが、このサイトでは扱いません。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/introduction.html#numbers" target="_blank" rel="noopener">3.1.1 数</a>／<a href="https://docs.python.org/ja/3/tutorial/floatingpoint.html" target="_blank" rel="noopener">第15章 浮動小数点演算</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/stdtypes.html#numeric-types-int-float-complex" target="_blank" rel="noopener">組み込み型「数値型」</a>／<a href="https://docs.python.org/ja/3/library/functions.html#round" target="_blank" rel="noopener">round()</a>／<a href="https://docs.python.org/ja/3/reference/expressions.html#operator-precedence" target="_blank" rel="noopener">演算子の優先順位</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>1-5 数字と計算 — int / float と演算子（読むだけ版）</h2>
+    <p>数字には、小数点のない整数（int）と、小数点のある浮動小数点数（float）があります。<code>20</code> は int、<code>20.0</code> は float です。</p>
+    <p>大事な原則は、除算 <code>/</code> の結果は常に float になることです。整数の商は <code>//</code>、余りは <code>%</code>、冪乗は <code>**</code> で求めます。</p>
+    <p>計算の順序は、括弧 → <code>**</code> → <code>* / // %</code> → <code>+ -</code> です。迷ったら括弧を付けましょう。パソコンでは、式が部分ごとに計算されていく動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "50 - 5 * 6",
+  tokens: ["50", "-", "5", "*", "6"],
+  steps: [
+    { hl: [2, 3, 4], focus: "掛け算が先", note: "* は - より先に計算されます。まず 5 * 6 を計算します。", code: "50 - 5 * 6" },
+    { hl: [0, 1, 2], focus: "中間結果に置き換わる", note: "5 * 6 が 30 に置き換わり、式が短くなります。", code: "50 - 30" },
+    { hl: [0, 1, 2], focus: "結果", note: "50 - 30 の結果は 20。整数同士の計算なので、型は int です。", code: "50 - 30", bubble: "20" },
+    { hl: [0, 1, 2], focus: "/ は常に float", note: "8 / 5 の結果は 1.6。除算 / の結果は、割り切れても float になります。", code: "8 / 5", bubble: "1.6" },
+    { hl: [0, 1, 2], focus: "// は切り下げ除算", note: "17 // 3 は 5。商の整数部分が返り、型は int です。", code: "17 // 3", bubble: "5" }
+  ],
+  quiz: [
+    { answer: 1, why: "/ の結果は常に float です。割り切れても 4.0 になります。" },
+    { answer: 1, why: "% は余りを求める演算子です。17 を 3 で割った余りは 2 です。" },
+    { answer: 1, why: "round() は四捨五入ではなく偶数丸め（銀行丸め）です。真ん中の数は偶数側に丸められます。" },
+    { answer: 1, why: "* は + より先に計算されます。3 * 4 = 12、2 + 12 = 14 です。" }
+  ],
+  answerCode: 'price = 480              # 税抜き価格（円）\ntotal = price * 11 // 10  # 税込価格（消費税10%）を整数で計算\nprint("税込価格:", total)\npaid = 1000              # 出したお金\nchange = paid - total    # おつり\nprint("おつり:", change)\ncoin100 = change // 100\nrest = change % 100\ncoin10 = rest // 10\nprint("100円玉:", coin100, "枚")\nprint("10円玉:", coin10, "枚")\nprint("残り:", rest % 10, "円")',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "数字には、小数点のない整数と、小数点のある浮動小数点数があります。割り算の結果は、割り切れても、常に浮動小数点数になります。整数の商が欲しいときは切り下げ除算、余りが欲しいときは剰余を使います。計算の順序は、括弧が最優先で、次に冪乗、そのあと掛け算と割り算のグループ、最後に足し算と引き算です。迷ったら、括弧を付けるのが安全です。なお、十進の小数には誤差が出ることがありますが、これはバグではなく、コンピュータが小数を二進数で表すための仕様です。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

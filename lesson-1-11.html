@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-11 Decimal 入口 — お金の計算と丸め | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第1章 はじめの一歩 ／ 1-11 Decimal 入口 — お金の計算と丸め</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>数字と計算のレッスンで見た <code>0.1 + 0.2 == 0.30000000000000004</code>。float の二進誤差でした。では、お金の計算はどうすればよいのでしょうか。その答えが標準ライブラリの <strong>Decimal</strong> です。Decimal は10進数のまま計算する型で、<code>0.1</code> を <code>0.1</code> として正確に扱えます。このレッスンの目的は「Decimal の内部構造を理解すること」ではなく、「お金と丸めの計算で Decimal を使えること」です。</p>
+      <p>最初に合言葉を1つ：<strong>Decimal は必ず文字列から作る</strong>。<code>Decimal("0.1")</code> のように文字列を渡すのが鉄則です。<code>Decimal(0.1)</code> と float を渡すと、二進誤差がそのまま入ってしまいます（<code>0.1000000000000000055511151231257827…</code> という姿になります）。</p>
+      <p>金額の桁を揃える丸めは <code>quantize()</code> です。<code>quantize(Decimal("0.01"))</code> のように「どの桁に揃えるか」を Decimal で渡し、丸め方は <code>rounding=</code> で指定します。四捨五入は <code>ROUND_HALF_UP</code>、切り捨ては <code>ROUND_DOWN</code>、偶数丸めは <code>ROUND_HALF_EVEN</code> です。たとえば <code>Decimal("2.675")</code> を小数点以下2桁に四捨五入すると <code>2.68</code> になります。元の値は変わらず、新しい値が返ります。</p>
+      <p>組み込みの <code>round()</code> は「偶数丸め（銀行丸め）」に加えて float の二進誤差の影響を受けるため、お金の四捨五入とは結果がずれます。<code>round(2.675, 2)</code> は <code>2.67</code>、<code>round(2.5)</code> は <code>2</code> です。お金と丸めには Decimal の <code>quantize()</code> を使いましょう。なお、表示にはレッスン 1-10 の <code>format()</code> がそのまま使えます（<code>format(Decimal("1234.5678"), ".2f")</code> → <code>'1234.57'</code>）。</p>
+      <p><strong>⚠ 先回り警告 — Decimal は万能ではない</strong><br>
+      ・計算は float より遅い：10進で正確に計算する分、処理は重くなります。大量の数値計算（科学技術計算やゲームの座標など）は float の領分です。<br>
+      ・float と混ぜられない：<code>Decimal("0.1") + 0.2</code> は <code>TypeError</code> です。混ぜる必要があるなら <code>Decimal(str(x))</code> で変換してからにします。<br>
+      ・int とは混ぜられます（<code>Decimal("2.5") * 2</code> → <code>Decimal('5.0')</code>）。割り算の結果は既定で28桁までです。<br>
+      「正確な10進計算が要る場面（お金・料金・丸め）では Decimal、それ以外は float」が実務の使い分けです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">Decimal を文字列から作る</div><div class="arrow">↓</div>
+        <div class="node">計算する（10進のまま）</div><div class="arrow">↓</div>
+        <div class="node">quantize() で桁を揃えて丸める</div><div class="arrow">↓</div>
+        <div class="node">format() で表示する</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">円には小数がないため、金額の丸めは <code>quantize(Decimal("1"))</code> で円単位（整数）に揃えるのが慣習です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p>※ <code>decimal</code> は標準ライブラリです。実行環境で読み込めない場合は、自分の PC の実環境（Python 3.15）で試してください。期待出力は各練習に書いてあります。</p>
+      <p><strong>① 写経：</strong>Decimal の足し算を確認しましょう。<br>
+      <code>from decimal import Decimal</code><br>
+      <code>a = Decimal("0.1")</code>、<code>b = Decimal("0.2")</code> として、<code>a + b</code>（0.3 になるはず）と <code>a + b == Decimal("0.3")</code>（True になるはず）を表示し、float の <code>0.1 + 0.2</code> と比べてください。</p>
+      <p><strong>② 穴埋め：</strong>税込計算の <code>quantize</code> を完成させましょう。<br>
+      <code>price = Decimal("198")</code><br>
+      <code>tax_included = (price * Decimal("1.10")).quantize(Decimal("___"), rounding=___)</code><br>
+      1円単位に四捨五入する指定を入れます。217.8 が四捨五入されて 218 と出れば成功です。</p>
+      <p><strong>③ 自力：</strong>3品の合計（小計）に税10%を計算し、1円未満は四捨五入。最後は <code>format()</code> や f-string の <code>:,</code> で3桁区切りにして表示してください。これはこのあとの実務ミニプロジェクト「レシート計算」の下準備です（正解は 2,143円）。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. Decimal の正しい作り方は？</p>
+        <div class="opts">
+          <button data-opt="0">Decimal(0.1)（float を渡す）</button><button data-opt="1">Decimal("0.1")（文字列を渡す。二進誤差が入らない）</button><button data-opt="2">Decimal(1, 10)（分子と分母を渡す）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>Decimal("0.1") + 0.2</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">Decimal('0.3') になる</button><button data-opt="1">0.30000000000000004 になる</button><button data-opt="2">TypeError になる（Decimal と float は混ぜられない）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>round(2.5)</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">3（四捨五入）</button><button data-opt="1">2（偶数丸め＝銀行丸め。真ん中は偶数側へ）</button><button data-opt="2">2.5 のまま</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)</code> の意味は？</p>
+        <div class="opts">
+          <button data-opt="0">小数点以下をすべて切り捨てる</button><button data-opt="1">小数点以下2桁に揃え、丸めは四捨五入にする</button><button data-opt="2">文字列に変換する</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>コンテキスト精度（prec）：</strong>Decimal の割り算などの結果の桁数は「コンテキスト」という設定で決まります。既定は28桁です。<code>from decimal import getcontext</code> して <code>getcontext().prec = 4</code> と変えると、<code>Decimal("2") / Decimal("3")</code> は <code>Decimal('0.6667')</code>（有効数字4桁）になります。ただし精度を変えるとプログラム全体の計算に影響するので、むやみに変更しないのが実務の作法です。</p>
+      <p><strong>通貨計算の慣習：</strong>円には銭（小数）がないため、金額の丸めは <code>quantize(Decimal("1"))</code> で円単位（整数）に揃えるのが慣習です。丸め方は、四捨五入（<code>ROUND_HALF_UP</code>）が一般的ですが、切り捨てにするかどうかはお店やシステムのルールで決まります。「どの桁に・どう丸めるか」をコードに明示できるのが <code>quantize()</code> の価値です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/decimal.html" target="_blank" rel="noopener">公式仕様：decimal モジュール（Python公式ドキュメント）</a>／<a href="https://docs.python.org/ja/3/library/functions.html#round" target="_blank" rel="noopener">公式仕様：round()</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>1-11 Decimal 入口 — お金の計算と丸め（読むだけ版）</h2>
+    <p>float では、0.1 たす 0.2 が、ぴったり 0.3 になりません。二進数の誤差です。お金の計算には、10進数のまま計算する Decimal を使います。</p>
+    <p>合言葉は「Decimal は必ず文字列から作る」です。数値を直接渡すと、誤差がそのまま入ってしまいます。丸めは quantize() で、「どの桁に・どう丸めるか」を指定します。</p>
+    <p>Decimal は万能ではなく、計算は float より遅く、float と混ぜることもできません。お金と丸めの場面に絞って使うのが実務の使い分けです。パソコンでは、誤差の対比を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'Decimal("0.1") + Decimal("0.2")',
+  tokens: ["Decimal", "(", '"0.1"', ")", "+", "Decimal", "(", '"0.2"', ")"],
+  steps: [
+    { hl: [], focus: "float の誤差（復習）", note: "float の 0.1 + 0.2 は 0.30000000000000004 でした。二進数で 0.1 を正確に表しきれないための誤差です。" },
+    { hl: [0, 1, 2, 3], focus: "文字列から作る", note: "Decimal は必ず文字列 \"0.1\" から作ります。float を渡すと、二進誤差がそのまま入ってしまいます。" },
+    { hl: [5, 6, 7, 8], focus: "もう一方も文字列から", note: "もう一方も文字列 \"0.2\" から作ります。これで両方とも、10進のまま正確な値です。" },
+    { hl: [4], focus: "10進のまま計算", note: "Decimal 同士の足し算です。10進数のまま計算するので、誤差が出ません。" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8], focus: "誤差なし", bubble: "Decimal('0.3')", note: "結果は誤差なしの 0.3 です。丸めは quantize() で「どの桁に・どう丸めるか」を明示します。" }
+  ],
+  quiz: [
+    { answer: 1, why: "文字列から作れば二進誤差が入りません。float を渡すのが一番の罠です。" },
+    { answer: 2, why: "Decimal と float は混ぜられません。混ぜるなら Decimal(str(x)) で変換してからにします。" },
+    { answer: 1, why: "round() は偶数丸めです。ちょうど真ん中の値は偶数側へ寄ります。" },
+    { answer: 1, why: "第1引数が「揃える桁」、rounding= が「丸め方」の指定です。" }
+  ],
+  answerCode: 'from decimal import Decimal, ROUND_HALF_UP\n\nitems = [Decimal("198"), Decimal("550"), Decimal("1200")]\nsub = sum(items)\ntax = (sub * Decimal("0.10")).quantize(Decimal("1"), rounding=ROUND_HALF_UP)\ntotal = sub + tax\nprint(f"{total:,}円")',
+  /* 読み上げ専用テキスト（表示用とは別。読むのは解説だけ） */
+  speechText: "お金の計算は、どうすればよいのでしょうか。ふつうの小数では、れいてんいち、たす、れいてんにが、ぴったり、れいてんさんになりません。二進数で表しきれないための誤差です。その答えが、デシマルという型です。デシマルは、十進数のまま計算するので、れいてんいちを、れいてんいちとして正確に扱えます。合言葉は、デシマルは、必ず文字列から作る、です。数値を直接渡すと、二進数の誤差が、そのまま入ってしまいます。金額の桁をそろえる丸めには、専用の命令を使います。どの桁にそえるかと、丸め方を、コードに明示できます。四捨五入、切り捨て、偶数丸め、といった選び分けができます。ふつうの丸めの命令は、偶数丸めに加えて誤差の影響も受けるため、お金の四捨五入とは結果がずれることがあります。ただし、デシマルは万能ではありません。計算はふつうの小数より遅く、小数と混ぜることもできません。正確な十進計算が要る場面、お金や料金や丸めの場面ではデシマル、それ以外は、ふつうの小数、というのが実務の使い分けです。左のステージでステップを進めると、誤差のない計算の様子が見えます。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

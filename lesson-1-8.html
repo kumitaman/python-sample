@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-8 f-string — 値を文に埋め込む | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第1章 はじめの一歩 ／ 1-8 f-string — 値を文に埋め込む</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>前のレッスン 1-7 では、自己紹介文を <code>+</code> と <code>str()</code> で苦労して組み立てました。このレッスンでは、その文を <strong>f-string</strong> で書き直します。</p>
+      <p>書き方は、文字列の前に <code>f</code> を付け、埋め込みたい場所に <code>{}</code> と書くだけです。<code>f"{name}は{age}歳です"</code> と書くと、<code>{}</code> の中の変数がそれぞれの値に置き換わって文になります。<code>{}</code> の中には変数だけでなく、<code>{age + 1}</code> のように計算式も書けます。</p>
+      <p>数値は自動で文字列として埋め込まれるので、1-7 で <code>"年齢:" + age</code> が <code>TypeError</code> になった問題は、f-string では起きません。これが前のレッスンの練習の答え合わせです。</p>
+      <p>表示を整える書式指定も使えます。小数点以下2桁は <code>f"{3.14159:.2f}"</code> → <code>'3.14'</code>、3桁のゼロ埋めは <code>f"{5:03d}"</code> → <code>'005'</code>、パーセントは <code>f"{0.256:.1%}"</code> → <code>'25.6%'</code>（100倍して % が付きます）。書式指定の読み方は、レッスン 1-10 で本格的に学びます。</p>
+      <p><strong>⚠ 先回り警告</strong><br>
+      ・<code>f</code> の書き忘れが最もありがちなミスです。<code>f"{name}"</code> の <code>f</code> を忘れて <code>"{name}"</code> と書くと、エラーにはならず、<code>{name}</code> がそのまま表示されます。実行結果の見た目で気づく練習をしましょう。<br>
+      ・<code>{}</code> の中の式は「評価」されます。<code>f"{2 + 3}"</code> → <code>'5'</code> のように、中身は式として計算されてから埋め込まれます。<br>
+      ・<code>"%d歳" % age</code> という旧式の % 書式は「古い書き方」です。新しいコードでは f-string を使ってください（読み方だけ知っていれば十分です）。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>公式例を打ち込んで、置き換わりを確認しましょう。<br>
+      <code>year = 2016</code><br>
+      <code>event = '国民投票'</code><br>
+      <code>result = f'{year}年の{event}の結果'</code><br>
+      <code>print(result)</code>（「2016年の国民投票の結果」と出れば成功です）</p>
+      <p><strong>② 穴埋め：</strong>書式指定と <code>{}</code> を埋めましょう。<br>
+      <code>print(f"{pi:___}")</code> ← 小数点以下3桁にする書式指定を入れる（pi は 3.14159）<br>
+      <code>print(f"{___}は{___}歳です")</code> ← <code>{}</code> の中身を埋める（name と age を使う）</p>
+      <p><strong>③ 自力：</strong>名前・年齢・身長から、f-string だけで自己紹介文を作りましょう。身長は <code>f"{height:.1f}cm"</code> の形で、小数点以下1桁まで表示すること（例：「クミ（20歳） 身長は170.2cmです」のような形でOK）。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>name = "クミ"</code> のとき <code>f"{name}さん"</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">"{name}さん" のまま</button><button data-opt="1">"クミさん"（{} の中が値に置き換わる）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>f"{2 + 3}"</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">"2 + 3" のまま</button><button data-opt="1">'5'（{} の中の式は評価される）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>f"{3.14159:.2f}"</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">"3.14159" のまま</button><button data-opt="1">"3.14"（小数点以下2桁に整えられる）</button><button data-opt="2">"3"</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>f</code> を書き忘れて <code>"{name}"</code> と書くとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">エラーになるのですぐ分かる</button><button data-opt="1">エラーにならず、{name} がそのまま表示される</button><button data-opt="2">自動で f-string になる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>= 指定子（デバッグ表示）：</strong><code>f"{2+3=}"</code> → <code>'2+3=5'</code> のように、式そのものと結果を並べて表示できます。デバッグで重宝します。</p>
+      <p><strong>!r 変換指定子：</strong><code>f"{animals!r}"</code> のように <code>!r</code> を付けると、値がクォート付きの「repr 表示」になります。文字列かどうかを目で確かめたいときに便利です。</p>
+      <p><strong>{} を文字として出したいとき：</strong><code>{{</code> と <code>}}</code> のように二重に書くと、波括弧そのものが表示されます。</p>
+      <p><strong>幅指定：</strong><code>f"{name:10}"</code> のように幅を指定すると、表の列を揃えるように空白で埋められます（読み方はレッスン 1-10 で学びます）。</p>
+      <p><strong>str.format() メソッド：</strong><code>"{}は{}歳です".format(name, age)</code> という書き方もあります。f-string が使えない場面（書式をあとから渡す場合など）の代替として、存在だけ知っておいてください。通常は f-string が第一選択です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/tutorial/inputoutput.html" target="_blank" rel="noopener">公式チュートリアル：入出力（Python公式ドキュメント）</a>／<a href="https://docs.python.org/ja/3/library/string.html#format-specification-mini-language" target="_blank" rel="noopener">公式仕様：書式指定ミニ言語</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>1-8 f-string — 値を文に埋め込む（読むだけ版）</h2>
+    <p>f-string は、文字列の前に <code>f</code> を付け、埋め込みたい場所に <code>{}</code> と書く書き方です。<code>{}</code> の中の変数や計算式が、値に置き換わって文になります。</p>
+    <p>数値も自動で文字列として埋め込まれるので、文字列と数値を <code>+</code> でつなぐときのようなエラーは起きません。小数点以下の桁数やゼロ埋めなどの書式指定も使えます。</p>
+    <p>一番の注意点は、<code>f</code> の書き忘れです。忘れてもエラーにはならず、<code>{name}</code> がそのまま表示されてしまいます。パソコンでは、穴に値がはまる動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'f"{name}は{age}歳です"',
+  tokens: ['f"', "{name}", "は", "{age}", "歳です", '"'],
+  steps: [
+    { hl: [0], focus: "f が合図", note: "先頭の f が「f-string にして」という合図です。{name} と {age} が、値のはまる「穴」です。" },
+    { hl: [1, 3], focus: "はまる値", note: "変数を確認します。name は \"クミ\"、age は 17 です。この値が穴にはまります。" },
+    { hl: [1], focus: "1つ目の穴", note: "{name} の穴に \"クミ\" がはまりました。" },
+    { hl: [3], focus: "2つ目の穴", bubble: "クミは17歳です", note: "{age} の穴にも 17 がはまって、「クミは17歳です」という文が完成しました。" },
+    { hl: [0, 1, 2, 3, 4, 5], focus: "まとめ", note: "{} は値がはまる穴です。f を忘れると穴がそのまま表示されるので注意しましょう。" }
+  ],
+  quiz: [
+    { answer: 1, why: "{} の中が値に置き換わります。先頭の f が合図です。" },
+    { answer: 1, why: "{} の中の式は評価（計算）されてから埋め込まれます。" },
+    { answer: 1, why: ":.2f は小数点以下2桁に整える書式指定です。" },
+    { answer: 1, why: "エラーにならないので、実行結果の見た目で気づく必要があります。" }
+  ],
+  answerCode: 'name = "クミ"\nage = 20\nheight = 170.25\nprint(f"{name}（{age}歳） 身長は{height:.1f}cmです")',
+  /* 読み上げ専用テキスト（表示用とは別。読むのは解説だけ） */
+  speechText: "前のレッスンでは、自己紹介文を、プラス記号と変換の命令で苦労して組み立てました。このレッスンでは、その文を、エフストリングという書き方で書き直します。書き方は、文字列の前にエフを付けて、埋め込みたい場所に波括弧の穴を開けるだけです。穴の中の変数は、それぞれの値に置き換わって、文になります。穴の中には、変数だけでなく、計算式も書けます。数値は自動で文字列として埋め込まれるので、文字列と数値を直接つないだときのようなエラーは起きません。表示の整え方も指定できて、小数の桁数をそろえたり、ゼロで埋めたり、パーセント表示にしたりできます。一番ありがちな間違いは、エフの書き忘れです。忘れてもエラーにはならず、穴がそのまま表示されてしまいます。実行結果の見た目で気づけるようになりましょう。左のステージでステップを進めると、穴に値がはまる様子が見えます。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

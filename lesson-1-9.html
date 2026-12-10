@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-9 input()と型変換 — 入力は常に文字列 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第1章 はじめの一歩 ／ 1-9 input()と型変換 — 入力は常に文字列</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>キーボードから受け取る値は、数字に見えても<strong>常に文字列（str）</strong>です。計算したいときは、受け取ったあとに <code>int()</code> や <code>float()</code> で数値に変換する——このひと手間が、対話型プログラムの定番パターンです。</p>
+      <p><code>input()</code> は、メッセージを表示して実行を<strong>一時停止</strong>し、入力を待ちます。入力された文字は文字列として返り、変数に結びつきます。変数名に <code>_text</code> を付けると「まだ文字列だ」と思い出せます。</p>
+      <p>変換は <code>age = int(age_text)</code> のように書きます。文字列 <code>"25"</code> が整数 <code>25</code> になり、そこではじめて <code>age + 1</code> のような計算ができます。小数が必要なら <code>float()</code> です。1行にまとめた <code>age = int(input("年齢: "))</code> という書き方もよく使われます。意味は同じで、「内側の <code>input()</code> から先に実行される」と読んでください。</p>
+      <p>表示のとき、<code>print("来年は", next_age, "歳です")</code> のようにカンマで区切れば、型が違っても並べて表示できます。<code>+</code> でつなぐ場合との違いです。</p>
+      <p><strong>⚠ 先回り警告 — ここで全員が一度は詰まります</strong><br>
+      ・<code>"100" + "100"</code> は <code>"100100"</code> になります。文字列同士の <code>+</code> は計算ではなく連結です。エラーが出ないからこそ危険で、間違った答えだけが静かに出続けます。<br>
+      ・<code>"100" + 100</code> は <code>TypeError</code> になります。型が違うと今度はエラーで止まります。<br>
+      ・<code>int("二十歳")</code> や <code>int("12.5")</code> は <code>ValueError</code> になります。小数文字列は <code>int(float("12.5"))</code> のように <code>float()</code> を経由してください。<br>
+      ・<code>int(" 12 ")</code> は OK です（前後の空白は取り除かれます）。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">入力 input()：文字列で受け取る</div><div class="arrow">↓</div>
+        <div class="node">変換できる？（int() / float()）</div><div class="arrow">↓</div>
+        <div class="node">計算する（数値同士）</div><div class="arrow">↓</div>
+        <div class="node">出力 print()：結果を表示</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">変換できない文字列が来た場合は、計算に進めず <code>ValueError</code> で停止します。エラーの読み方（最終行から読む）は 0-3 で学んだ手順の通りです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>完成形のコードをそのまま打ち込んで実行しましょう。実行すると入力を求める表示が出るので、<code>25</code> と入力して「来年は 26 歳です」になることを確認してください。<br>
+      <code>age_text = input("年齢を入力してください: ")</code><br>
+      <code>age = int(age_text)</code><br>
+      <code>next_age = age + 1</code><br>
+      <code>print("来年は", next_age, "歳です")</code></p>
+      <p><strong>② 穴埋め・バグ修正：</strong>次のコードにはバグがあります。そのまま実行するとどうなるか予測してから実行し、<code>int()</code> を使って直しましょう。ヒント：<code>age</code> はまだ文字列のままです。<br>
+      <code>age = input("年齢を入力してください: ")</code><br>
+      <code>print("来年は", age + 1, "歳です")</code>（バグのまま実行すると TypeError になります）<br>
+      直せたら、入力値に「二十歳」や「12.5」を入れて <code>ValueError</code> も体験してみましょう。</p>
+      <p><strong>③ 自力：</strong>単価と個数を入力し、合計金額を表示するプログラムを書いてください。単価は小数でもよいので <code>float()</code>、個数は <code>int()</code> を使い分けましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>input()</code> で <code>100</code> と入力したとき、戻り値の型は？</p>
+        <div class="opts">
+          <button data-opt="0">int（整数 100）</button><button data-opt="1">str（文字列 "100"）</button><button data-opt="2">float（小数 100.0）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>"100" + "100"</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">200</button><button data-opt="1">"100100"（連結される。エラーが出ない誤動作）</button><button data-opt="2">TypeError になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>int("12.5")</code> を実行すると？</p>
+        <div class="opts">
+          <button data-opt="0">12 になる</button><button data-opt="1">12.5 になる</button><button data-opt="2">ValueError になる（float() を経由する必要がある）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>int(" 12 ")</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">12（前後の空白は取り除かれて OK）</button><button data-opt="1">ValueError になる</button><button data-opt="2">文字列 " 12 " のまま返る</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>ValueError の読み方：</strong>変換できない文字列が来ると、<code>ValueError: invalid literal for int() with base 10: ...</code> と表示されます。読み方は 0-3 の手順通りです。①最終行でエラーの種類（ValueError）と理由を確認する、②行番号で <code>int(...)</code> の行へ移動する、③入力値が int にできない文字列だと特定する。この3手順で、初体験のエラーでも自分で解けます。</p>
+      <p><strong>小数文字列の変換：</strong><code>int("12.5")</code> は直接は変換できませんが、<code>int(float("12.5"))</code> と float を経由すれば 12 になります（小数部分は切り捨て）。</p>
+      <p><strong>カンマ区切りと + の違い：</strong><code>print()</code> のカンマ区切りは、値を自動で文字列化して並べます。一方 <code>+</code> は型をそろえる必要があります。「並べて見せるだけ」ならカンマ、「1つの文字列を作る」なら変換してから <code>+</code>（または f-string）です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#input" target="_blank" rel="noopener">公式仕様：input()（Python公式ドキュメント）</a>／<a href="https://docs.python.org/ja/3/library/functions.html#int" target="_blank" rel="noopener">公式仕様：int()</a>／<a href="https://docs.python.org/ja/3/library/functions.html#float" target="_blank" rel="noopener">公式仕様：float()</a>／<a href="https://docs.python.org/ja/3/library/functions.html#func-str" target="_blank" rel="noopener">公式仕様：str()</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>1-9 input()と型変換 — 入力は常に文字列（読むだけ版）</h2>
+    <p><code>input()</code> で受け取る値は、数字に見えても常に文字列です。計算したいときは、受け取ったあとに <code>int()</code> や <code>float()</code> で数値に変換します。</p>
+    <p>「入力 → 変換 → 計算 → 出力」が、対話型プログラムの定番パターンです。変換を忘れると、連結になったり、エラーになったりします。</p>
+    <p>変換できない文字列が来ると <code>ValueError</code> になります。小数の文字列は、<code>float()</code> を経由すると整数に変換できます。パソコンでは、型ラベルが変わる動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "age = int(age_text)",
+  tokens: ["age", "=", "int", "(", "age_text", ")"],
+  steps: [
+    { hl: [4], focus: "入力は文字列", note: "input() に「25」と入力されました。届いたのは数字ではなく、文字列 \"25\" です。名前は age_text —— まだ文字列、という印です。" },
+    { hl: [2, 3, 5], focus: "int() で変換", note: "int() を通すと、文字列 \"25\" が整数 25 に変わります。型ラベルが str から int に変わる瞬間です。" },
+    { hl: [0, 1], focus: "新しい名前札", note: "変換された整数 25 が、age に結びつきます。" },
+    { hl: [0, 1, 2, 3, 4, 5], focus: "計算", code: "next_age = age + 1", bubble: "26", note: "整数同士の足し算で 26 になりました。変換前なら、連結や TypeError になるところです。" },
+    { hl: [0, 1, 2, 3, 4, 5], focus: "出力", code: 'print("来年は", next_age, "歳です")', bubble: "来年は 26 歳です", note: "結果を表示して終了。入力 → 変換 → 計算 → 出力が、対話型プログラムの定番パターンです。" }
+  ],
+  quiz: [
+    { answer: 1, why: "input() の戻り値は常に文字列（str）です。数字に見えても同じです。" },
+    { answer: 1, why: "文字列同士の + は「連結」になります。計算したいときは int() に変換します。" },
+    { answer: 2, why: "小数点を含む文字列は int にできません。float() を経由する必要があります。" },
+    { answer: 0, why: "前後の空白は取り除かれるので、変換できます。" }
+  ],
+  answerCode: 'price = float(input("単価を入力してください: "))\ncount = int(input("個数を入力してください: "))\ntotal = price * count\nprint("合計は", total, "円です")',
+  /* 読み上げ専用テキスト（表示用とは別。読むのは解説だけ） */
+  speechText: "キーボードから受け取る値は、数字に見えても、常に文字列です。計算したいときは、受け取ったあとに、整数や小数へ変換する、というひと手間が必要です。入力の命令は、メッセージを表示して実行を止め、入力を待ちます。届いた文字列を変換してはじめて、足し算などの計算ができるようになります。たとえば、にじゅうごと入力されたら、文字列のにじゅうごを整数に変えて、来年は、にじゅうろく歳です、と計算できます。ここで全員が一度は詰まる注意点があります。数字に見える文字列同士を足すと、計算ではなく連結になって、エラーも出ずに間違った答えが出ます。文字列と数値を直接足すと、今度はエラーで止まります。小数の文字列は、整数へ直接は変換できません。小数を経由してから変換します。入力、変換、計算、出力。この順番が、対話型プログラムの定番パターンです。左のステージでステップを進めると、型のラベルが変わる様子が見えます。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

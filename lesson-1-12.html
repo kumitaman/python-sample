@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-12 レシート計算 — Decimal と format() の総仕上げ | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第1章 はじめの一歩 ／ 1-12 レシート計算 — Decimal と format() の総仕上げ</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第1章の実務ミニプロジェクトです。レッスン 1-10（<code>format()</code> と書式指定）と 1-11（<code>Decimal</code> と丸め）の合わせ技で、レシート計算のプログラムを組み立てます。「お金の計算は Decimal で、表示は書式指定で」という実務の型を、1つのプログラムに組み立てます。</p>
+      <p>手順は3ステップです。<strong>① 品目リスト：</strong>金額はすべて文字列から <code>Decimal</code> で作ります（1-11 の鉄則）。リストの扱いは第3章で本格的に学びますが、ここでは「金額の並び」として使います。<strong>② 小計と税：</strong><code>sum()</code> で小計を求め、税は <code>quantize()</code> で1円単位に四捨五入します。税率も <code>Decimal("0.10")</code> と文字列から作ります。<strong>③ 合計を表示：</strong>小計＋税が合計。表示は f-string の <code>:,</code> で3桁区切りにします。</p>
+      <p>例の内訳を確認しましょう。品目は 198円・550円・1,200円の3品で、小計は <code>198 + 550 + 1200 = 1948</code>。税は <code>1948 × 0.10 = 194.8</code> を1円単位に四捨五入して <code>195</code>。合計は <code>1948 + 195 = 2143</code> です。完成すると「小計 1,948円 税 195円 合計 2,143円」と表示されます（検証済みの値です）。</p>
+      <p>※ <code>decimal</code> は標準ライブラリのため、実行環境で読み込めない場合は、自分の PC の実環境（Python 3.15）で試してください。</p>
+      <p><strong>⚠ 先回り警告</strong><br>
+      ・税率も含め、金額に関わる数値はすべて文字列から <code>Decimal</code> で作ってください。途中で float を混ぜると <code>TypeError</code> になります。<br>
+      ・明細行を幅指定で揃えると、全角文字の幅はずれて見えます（レッスン 1-10 の警告）。これは仕様通りの動きです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">① 品目リスト（金額は文字列から Decimal で）</div><div class="arrow">↓</div>
+        <div class="node">② 小計 sum() と税（quantize で1円単位に四捨五入）</div><div class="arrow">↓</div>
+        <div class="node">③ 合計を表示（:, で3桁区切り）</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">計算は Decimal、表示は書式指定、と役割を分けるのがポイントです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習（プロジェクト）</h2>
+    <div class="body">
+      <p><strong>ステップ1 — 品目リストと小計：</strong>まず品目リストを作り、小計までを表示しましょう。<br>
+      <code>from decimal import Decimal, ROUND_HALF_UP</code><br>
+      <code>prices = [Decimal("198"), Decimal("550"), Decimal("1200")]</code><br>
+      <code>sub = sum(prices)</code> として <code>sub</code> を表示し、1948 になることを確認します。</p>
+      <p><strong>ステップ2 — 税を計算する：</strong>税率 <code>Decimal("0.10")</code> を掛け、<code>quantize(Decimal("1"), rounding=ROUND_HALF_UP)</code> で1円単位に四捨五入して、税が 195 になることを確認しましょう。</p>
+      <p><strong>ステップ3 — 合計を表示して完成：</strong>合計を求め、<code>f"小計 {sub:,}円 税 {tax:,}円 合計 {total:,}円"</code> の形で表示します。期待出力は「小計 1,948円 税 195円 合計 2,143円」です。</p>
+      <p><strong>発展課題：</strong>完成したら、深掘りパネルの発展課題（明細行を揃える／税率を変える／割引を入れる）にも挑戦してみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. お金の計算に Decimal を使う理由は？</p>
+        <div class="opts">
+          <button data-opt="0">計算が速いから</button><button data-opt="1">10進のまま正確に計算でき、float の二進誤差を避けられるから</button><button data-opt="2">自動で3桁区切りになるから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 金額の Decimal の正しい作り方は？</p>
+        <div class="opts">
+          <button data-opt="0">Decimal(198)（数値を渡す）</button><button data-opt="1">Decimal("198")（文字列から作る）</button><button data-opt="2">float("198")（小数に変換する）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 税 194.8円を1円単位に四捨五入するには？</p>
+        <div class="opts">
+          <button data-opt="0">int() で切り捨てる</button><button data-opt="1">quantize(Decimal("1"), rounding=ROUND_HALF_UP)</button><button data-opt="2">round() に任せる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 合計 2143 を「2,143円」と表示する書式指定は？</p>
+        <div class="opts">
+          <button data-opt="0">{total:,}（3桁区切り）</button><button data-opt="1">{total:.2f}（小数点以下2桁）</button><button data-opt="2">{total:05d}（0埋め幅5）</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り（発展課題）</h2>
+    <div class="body">
+      <p><strong>明細行を揃える：</strong>品目名つきの明細行を <code>f"{名前:&lt;8}{金額:&gt;8,}円"</code> で1品ずつ表示してみましょう。レッスン 1-10 の警告通り、全角文字の幅はずれて見えることも確認してください。</p>
+      <p><strong>税率を変える：</strong>税率を <code>Decimal("0.08")</code>（軽減税率8%）に変えると、税と合計はいくらになりますか。先に手計算で予想してから実行しましょう。</p>
+      <p><strong>割引を入れる：</strong>小計から10%割引してから税をかける版を作りましょう。「割引 → 税」の順序で計算する点と、割引額の丸めをどこでするかが考えるポイントです。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/decimal.html" target="_blank" rel="noopener">公式仕様：decimal モジュール（Python公式ドキュメント）</a>／<a href="https://docs.python.org/ja/3/library/string.html#format-specification-mini-language" target="_blank" rel="noopener">公式仕様：書式指定ミニ言語</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>1-12 レシート計算 — Decimal と format() の総仕上げ（読むだけ版）</h2>
+    <p>第1章の総仕上げです。品目の合計に消費税を計算し、レシートの形に整えて表示します。「お金の計算は Decimal で、表示は書式指定で」が実務の型です。</p>
+    <p>手順は3つ。金額を文字列から Decimal で作って並べ、合計（小計）を求め、税は1円単位に四捨五入し、最後に3桁区切りで表示します。</p>
+    <p>例では、198円・550円・1,200円の3品で、小計 1,948円、税 195円、合計 2,143円になります。パソコンでは、計算の流れを見ながら組み立てる練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "total = sub + tax",
+  tokens: ["total", "=", "sub", "+", "tax"],
+  steps: [
+    { hl: [2], focus: "小計", note: "品目リスト [198, 550, 1200] は、すべて文字列から作った Decimal です。sum() で小計 sub = 1948 になりました。" },
+    { hl: [4], focus: "税", note: "税 tax は、1948 × 0.10 = 194.8 を quantize で1円単位に四捨五入して 195 です。" },
+    { hl: [0, 1, 3], focus: "合計の計算", note: "合計は小計＋税。Decimal 同士の計算なので、誤差は出ません。" },
+    { hl: [0, 1, 2, 3, 4], focus: "合計", bubble: "2,143", note: "total は 2143 になりました。あとは表示の番です。" },
+    { hl: [0, 1, 2, 3, 4], focus: "表示は書式指定", code: 'print(f"小計 {sub:,}円 税 {tax:,}円 合計 {total:,}円")', bubble: "小計 1,948円 税 195円 合計 2,143円", note: "表示は f-string の :, で3桁区切り。計算は Decimal、表示は書式指定、が実務の型です。" }
+  ],
+  quiz: [
+    { answer: 1, why: "Decimal は10進のまま計算する型です。3桁区切りは表示側（書式指定）の役割です。" },
+    { answer: 1, why: "float から作ると二進誤差が入ります。金額は必ず文字列から作ります。" },
+    { answer: 1, why: "quantize で「どの桁に・どう丸めるか」を明示するのが Decimal の流儀です。" },
+    { answer: 0, why: "「,」が3桁区切りの指定です。.2f は桁を揃える指定、05d は0埋めです。" }
+  ],
+  answerCode: 'from decimal import Decimal, ROUND_HALF_UP\n\nprices = [Decimal("198"), Decimal("550"), Decimal("1200")]\nsub = sum(prices)\ntax = (sub * Decimal("0.10")).quantize(Decimal("1"), rounding=ROUND_HALF_UP)\ntotal = sub + tax\nprint(f"小計 {sub:,}円 税 {tax:,}円 合計 {total:,}円")',
+  /* 読み上げ専用テキスト（表示用とは別。読むのは解説だけ） */
+  speechText: "第1章の総仕上げ、レシート計算です。表示の整え方と、お金の計算の、二つのレッスンの合わせ技で、レシートの計算プログラムを組み立てます。合言葉は、お金の計算はデシマルで、表示は書式指定で、です。手順は三つです。まず、品目の金額を、すべて文字列からデシマルで作って並べます。次に、合計である小計を求め、税は一円単位に四捨五入します。税率も、文字列から作るのが鉄則です。最後に、小計と税を足した合計を、三桁区切りで表示します。例では、品目が三品で、小計は、せんきゅうひゃくよんじゅうはち円、税は、ひゃくきゅうじゅうご円、合計は、にせんひゃくよんじゅうさん円になります。途中で、ふつうの小数を混ぜるとエラーになるので、金額に関わる数値は、すべてデシマルでそろえてください。左のステージでステップを進めると、計算が組み上がっていく様子が見えます。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

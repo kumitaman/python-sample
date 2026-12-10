@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-10 format() と書式指定の入口 — 書式を「使い回す」 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第1章 はじめの一歩 ／ 1-10 format() と書式指定の入口 — 書式を「使い回す」</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>レッスン 1-8 の f-string では、<code>{値:書式}</code> の形で表示を整えました。実はこの書式指定は、組み込み関数 <code>format(値, 書式指定)</code> でも使えます。使う言語はまったく同じ「書式指定ミニ言語」です。</p>
+      <p>では、なぜ <code>format()</code> が別に必要なのでしょうか。答えは、<strong>書式を変数に入れて使い回せる</strong>からです。たとえば「金額は必ず3桁区切り＋小数2桁」という書式をプログラム全体で統一したいとき、書式を1つの変数に持っておけば、直す場所は1か所で済みます。</p>
+      <p>書式指定は、パーツが決まった順序で並ぶ「小さな言語」です。順序は [埋め文字][寄せ][符号][#][0][幅][,][.精度][型] で、すべてを毎回使うわけではなく、必要なパーツだけをこの順序で並べます。代表例を分解すると、<code>05d</code> は「0 ＝ 0埋め／5 ＝ 幅5／d ＝ 10進整数」、<code>.2f</code> は「.2 ＝ 小数点以下2桁／f ＝ 固定小数点」と読めます。</p>
+      <p><code>format()</code> の戻り値は<strong>文字列</strong>です。表示はせず、整えた文字列を返すだけです。たとえば <code>format(1000, ",")</code> → <code>'1,000'</code>、<code>format(255, "x")</code> → <code>'ff'</code>（16進数）、<code>format(0.25, ".0%")</code> → <code>'25%'</code> です。文字列の <code>.format()</code> メソッドでは、<code>"{:&gt;10}".format("abc")</code> のように <code>{}</code> の穴に値を渡し、幅10・右寄せのような指定もできます。</p>
+      <p>使い分けはシンプルです。文に埋め込むなら f-string、書式を変数で持ち回すなら <code>format()</code>。なお、<code>%</code> 演算子による旧式書式化は古い書き方なので、ここでも扱いません。</p>
+      <p><strong>⚠ 先回り警告 — 日本語の「幅」は文字数で数える</strong><br>
+      書式指定の幅は、文字の<strong>数</strong>で数えます。全角文字は画面では半角の約2倍の広さで表示されるのに、幅の計算では「1文字」として数えられます。そのため日本語を幅指定で揃えると、見た目では列がずれます。日本語の明細行を完璧に揃えるのは書式指定だけでは難しい、と先に知っておくことが大事です（このあとのレシート計算でも出てきます）。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">値（数値など）を用意する</div><div class="arrow">↓</div>
+        <div class="node">書式指定を通す format()</div><div class="arrow">↓</div>
+        <div class="node">整えられた文字列が返る</div><div class="arrow">↓</div>
+        <div class="node">表示する／書式を使い回す</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">f-string の <code>{値:書式}</code> でも、コロンの後ろに同じ書式指定を書けば、同じ結果になります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>金額の <code>,</code> と <code>.2f</code> を確認しましょう。<br>
+      <code>price = 1234.5</code><br>
+      <code>print(f"{price:,}")</code>（3桁区切り）<br>
+      <code>print(f"{price:.2f}")</code>（小数点以下2桁）<br>
+      <code>print(format(price, ",.2f"))</code>（format() で両方いっぺんに）<br>
+      1,234.5 / 1234.50 / 1,234.50 と3行出れば成功です。</p>
+      <p><strong>② 穴埋め：</strong><code>05d</code> の0埋めを完成させましょう。<br>
+      <code>num = 42</code><br>
+      <code>print(format(num, "___"))</code> ← 幅5・0埋め・10進整数になる書式指定を入れる<br>
+      <code>print(f"{num:___}")</code> ← f-string でも同じ書式指定を入れる<br>
+      00042 が2行出れば成功です。</p>
+      <p><strong>③ 自力：</strong>品名を左寄せ8文字、金額を右寄せ8文字＋3桁区切りで、レシートの1行を作ってください。使う形は <code>f"{名前:&lt;8}{金額:&gt;8,}円"</code> です。日本語の幅がずれて見えることも確認しましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>format(1000, ",")</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">'1000'（何も変わらない）</button><button data-opt="1">'1,000'（3桁区切りになる）</button><button data-opt="2">数値 1000 のまま（文字列にならない）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>format(42, "05d")</code> の <code>05</code> の意味は？</p>
+        <div class="opts">
+          <button data-opt="0">小数点以下5桁という意味</button><button data-opt="1">0埋めで幅5という意味（0＝0埋め、5＝幅）</button><button data-opt="2">42 を 5 倍するという意味</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. f-string の <code>{値:書式}</code> と <code>format(値, 書式)</code> の書式指定の関係は？</p>
+        <div class="opts">
+          <button data-opt="0">まったく別の言語で、書き方も違う</button><button data-opt="1">同じ書式指定ミニ言語。結果も同じになる</button><button data-opt="2">format() のほうが桁数を多く指定できる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>format()</code> が f-string より向いている場面は？</p>
+        <div class="opts">
+          <button data-opt="0">値を文の途中に埋め込みたいとき</button><button data-opt="1">書式を変数に入れて、複数の場所で使い回したいとき</button><button data-opt="2">計算式を埋め込みたいとき</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>科学表記 e / E：</strong><code>format(1234.5678, "e")</code> → <code>'1.234568e+03'</code> のように、大きな数・小さな数を指数形式で表します。<code>"E"</code> にすると <code>'1.234568E+03'</code> と E が大文字になります。科学技術計算の表示で使います。</p>
+      <p><strong>#（代替形式）：</strong><code>format(255, "#x")</code> → <code>'0xff'</code> のように、基数を示すプレフィックス（<code>0x</code> / <code>0b</code> / <code>0o</code>）が付きます。「何進数で書かれているか」を明示したいときに使います。</p>
+      <p><strong>{:.1%} の再確認：</strong>レッスン 1-8 でも出てきた <code>f"{0.256:.1%}"</code> → <code>'25.6%'</code> は、<code>format(0.256, ".1%")</code> と書いても同じ結果です。値は100倍され、末尾に % が付きます。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/string.html#format-specification-mini-language" target="_blank" rel="noopener">公式仕様：書式指定ミニ言語（Python公式ドキュメント）</a>／<a href="https://docs.python.org/ja/3/library/functions.html#format" target="_blank" rel="noopener">公式仕様：format()</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>1-10 format() と書式指定の入口 — 書式を「使い回す」（読むだけ版）</h2>
+    <p><code>format(値, 書式)</code> は、値を書式に沿って整えた文字列を返す命令です。書式指定は f-string のコロンの後ろとまったく同じ言語で、結果も同じになります。</p>
+    <p><code>format()</code> の強みは、書式を変数に入れて使い回せることです。書式指定はパーツの並びで、<code>05d</code> は「0埋め・幅5・10進整数」、<code>.2f</code> は「小数点以下2桁」と読みます。</p>
+    <p>注意点は、幅は「文字数」で数えることです。全角文字も1文字として数えるため、日本語を幅で揃えると見た目では列がずれます。パソコンでは、値が文字列に変わる動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "format(price, fmt)",
+  tokens: ["format", "(", "price", ",", "fmt", ")"],
+  steps: [
+    { hl: [0], focus: "format() の役割", note: "format() は「値」と「書式」を受け取り、整えた文字列を返す組み込み関数です。" },
+    { hl: [2], focus: "値", note: "値 price は 1234.5。この時点ではまだ数値のままです。" },
+    { hl: [4], focus: "書式は変数で", note: "書式は変数 fmt に入れた \",.2f\" です。「,」は3桁区切り、「.2f」は小数点以下2桁という意味です。書式が変数なので、使い回せます。" },
+    { hl: [0, 1, 2, 3, 4, 5], focus: "文字列に変化", bubble: "1,234.50", note: "書式を通ると、文字列 '1,234.50' になりました。format() の戻り値は文字列です。" },
+    { hl: [0, 1, 2, 3, 4, 5], focus: "書式は分解して読む", note: "書式指定はパーツの組み合わせです。\"05d\" なら 0＝0埋め、5＝幅、d＝10進整数。f-string のコロンの後ろと同じ言語です。" }
+  ],
+  quiz: [
+    { answer: 1, why: "\",\" は3桁区切りの指定です。戻り値は文字列になります。" },
+    { answer: 1, why: "書式指定はパーツの並びで読みます。0 は0埋め、5 は幅です。" },
+    { answer: 1, why: "どちらも同じ「書式指定ミニ言語」を使います。場面で使い分けるだけです。" },
+    { answer: 1, why: "書式を変数に持てば、直す場所は1か所で済みます。文への埋め込みは f-string が向いています。" }
+  ],
+  answerCode: 'name = "りんご"\nprice = 198\nprint(f"{name:<8}{price:>8,}円")',
+  /* 読み上げ専用テキスト（表示用とは別。読むのは解説だけ） */
+  speechText: "このレッスンでは、表示の整え方を指定する、書式指定の読み方を学びます。値と書式を渡すと、整えた文字列を返してくれる命令があります。この命令が別にある理由は、書式を変数に入れて、使い回せるからです。たとえば、金額は必ず三桁区切りで、小数点以下は二桁、という決まりを、プログラム全体で統一したいとき、書式を一つの変数に持っておけば、直す場所は一か所で済みます。書式指定は、パーツが決まった順序で並ぶ、小さな言語です。ゼロ埋め、幅、桁数、種類、といったパーツを、必要なものだけ並べます。この命令の結果は文字列で、表示はせず、整えた文字列を返すだけです。文に埋め込むならエフストリング、書式を持ち回すなら、この命令、という使い分けです。注意点は、幅は見た目の広さではなく、文字の数で数えることです。日本語は一文字として数えられるため、幅をそろえても、見た目では列がずれることがあります。左のステージでステップを進めると、値が書式を通って文字列に変わる様子が見えます。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>
