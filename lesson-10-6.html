@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10-6 章末ミニプロジェクト：図書管理クラス | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第10章 クラス ／ 10-6 章末ミニプロジェクト：図書管理クラス</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第10章の総ざらいです。完成形は2つのクラス：本そのものを表す <code>Book6</code> と、本のコレクションを管理する <code>Library</code> です。新しい文法は出てきません。この章で学んだ部品を組み立てます。</p>
+      <p><strong>Book6</strong> は 10-5 の特殊メソッドの総ざらいです。表示の <code>__str__</code> / <code>__repr__</code>、等しさの <code>__eq__</code>、そして <code>__eq__</code> と対になる <code>__hash__</code> を備え、貸出状態 <code>is_borrowed</code> を持ちます。<code>__init__</code> で <code>self.is_borrowed = False</code> と初期化するのが約束です。これを書き忘れても本は作れてしまいますが、貸出や表示の瞬間に <code>AttributeError</code> になります。「<code>__init__</code> には、そのクラスが使う属性を全部、最初に書く」が対処です。</p>
+      <p><strong>Library</strong> は <code>Book6</code> の一種ではありません。「複数の <code>Book6</code> を<strong>持つ</strong>」関係なので、継承（is-a）ではなく合成（has-a）で、<code>self.books</code> リストとして保持します。この <code>books</code> は必ず <code>__init__</code> の中で作るインスタンス変数にしてください。クラス直下に <code>books = []</code> と書くと、10-3 の共有事故が再発し、全ての図書館で蔵書が共有されてしまいます。完成のチェックポイントは、2つの図書館を作って <code>lib.books is lib2.books</code> が <code>False</code> になることです。</p>
+      <p><strong>「無いときの扱い」も設計です。</strong><code>borrow</code> は、蔵書に無い本を指定されても例外を投げず、「見つかりませんでした」というメッセージを戻り値で返します。利用者が本の名前を打ち間違えるのは異常事態ではなく日常だからです。辞書の <code>.get()</code> と同じ発想で、「無いときの扱いを先に決める」のがポイントです。</p>
+      <p>⚠ 先回り：<code>__eq__</code> と <code>__hash__</code> は、どちらも <code>(title, author)</code> のように<strong>同じ要素でそろえる</strong>のが公式の規則です（「等しいものは、同じハッシュ値を持たなければならない」）。片方だけ要素を変えると、等しいはずの2冊が集合の中で別物として扱われる事故になります。左のステージで貸出の流れを見てから、練習に進んでください。</p>
+    </div>
+  </section>
+
+<section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">borrow(title) を呼ぶ</div><div class="arrow">↓</div>
+        <div class="node">books を先頭から1冊ずつ照合する</div><div class="arrow">↓</div>
+        <div class="node">同じ title の本が無い → 「見つかりませんでした」を返す</div><div class="arrow">↓</div>
+        <div class="node">本がある：is_borrowed が True → 「すでに貸出中です」を返す</div><div class="arrow">↓</div>
+        <div class="node">本がある：貸出可 → is_borrowed を True にする</div><div class="arrow">↓</div>
+        <div class="node">「貸し出しました」を返す</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">return_book はこの図の裏返しです（見つからなければ「見つかりませんでした」、貸し出されていなければ「貸し出されていません」、成功すれば is_borrowed を False にして「返却しました」）。結果はすべて例外ではなくメッセージで返します。</p>
+    </div>
+  </section>
+
+<section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 事故を体験：</strong>下の欄のコードには、事故が2つ仕込まれています（<code>BUG</code> のコメントが目印）。まずそのまま実行して、「おかしい出力」と「エラー」を観察しましょう。別館の冊数が 0 でなく 1 になり、貸出のところで <code>AttributeError</code> になるはずです。</p>
+      <p><strong>② 直してみる：</strong>BUG 1 は <code>Book6.__init__</code> に貸出状態の初期化 <code>self.is_borrowed = False</code> を足すこと。BUG 2 は <code>books = []</code> をクラス直下から <code>__init__</code> の中の <code>self.books = []</code> に移すことです。直せば「0／『坊っちゃん』を貸し出しました」の順に出ます。</p>
+      <p><strong>③ 自力：</strong><code>Library</code> に <code>list_by_author(author)</code> を追加してみましょう。その著者の本だけを集めて返すメソッドで、<code>search</code> と同じ「集めて返す」型です。解答例はこの ③ まで含めた完成版です。</p>
+      <p>※ 集合とハッシュの確認（同じ本2冊の集合が要素1つになること）は、自分のPCのPythonでも試してみてください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">class Book6:
+    def __init__(self, title, author):
+        self.title = title
+        self.author = author
+        # BUG 1: ここに何か足りない（貸出状態の初期化）
+
+    def __str__(self):
+        status = &quot;貸出中&quot; if self.is_borrowed else &quot;貸出可&quot;
+        return f&quot;『{self.title}』（{self.author}）[{status}]&quot;
+
+class Library:
+    books = []  # BUG 2: 置き場所が違う（クラス変数になっている）
+
+    def __init__(self, name):
+        self.name = name
+
+    def __len__(self):
+        return len(self.books)
+
+    def add_book(self, book):
+        self.books.append(book)
+
+    def borrow(self, title):
+        for book in self.books:
+            if book.title == title:
+                if book.is_borrowed:
+                    return f&quot;『{title}』はすでに貸出中です&quot;
+                book.is_borrowed = True
+                return f&quot;『{title}』を貸し出しました&quot;
+        return f&quot;『{title}』は見つかりませんでした&quot;
+
+lib = Library(&quot;中央図書館&quot;)
+lib.add_book(Book6(&quot;坊っちゃん&quot;, &quot;夏目漱石&quot;))
+lib2 = Library(&quot;別館&quot;)
+print(len(lib2))
+print(lib.borrow(&quot;坊っちゃん&quot;))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+<section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>Library</code> と <code>Book6</code> の関係は？</p>
+        <div class="opts">
+          <button data-opt="0">継承（is-a）。Library は Book6 の一種</button><button data-opt="1">合成（has-a）。Library は複数の Book6 を「持つ」</button><button data-opt="2">無関係。たまたま同じファイルにあるだけ</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 完成のチェックポイントとして正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0"><code>lib.books is lib2.books</code> が True になること</button><button data-opt="1"><code>lib.books is lib2.books</code> が False になること（図書館ごとに別のリスト）</button><button data-opt="2"><code>len(lib)</code> が常に 0 になること</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 蔵書に無い <code>lib.borrow("こころ")</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">KeyError が発生する</button><button data-opt="1">None が返る</button><button data-opt="2">『こころ』は見つかりませんでした というメッセージが返る（例外ではない）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>Book6</code> の <code>__eq__</code> と <code>__hash__</code> が、どちらも <code>(title, author)</code> でそろえられている理由は？</p>
+        <div class="opts">
+          <button data-opt="0">「等しいものは同じハッシュ値」という規則を守るため</button><button data-opt="1">コードの見た目をそろえるため</button><button data-opt="2">__hash__ は __eq__ のコピーでなければならない決まりだから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+<section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>search の内包表記版（こうも書ける）。</strong><code>search</code> の「集めて返す」処理は、リスト内包表記を学んだあとなら <code>return [book for book in self.books if keyword in book.title or keyword in book.author]</code> と1行で書けます。本文の for ＋ append 版と結果は完全に一致します。未習の概念を先に使わないのがこのサイトの約束なので、ここでの紹介に留めます。</p>
+      <p><strong>例外で返す版という設計選択。</strong><code>borrow</code> の「見つからない」を、メッセージではなく <code>raise ValueError("見つかりません")</code> にする版も作れます。どちらが正解ということではなく、「利用者の打ち間違いは日常か、異常か」という設計判断の違いです。図書館の窓口ではメッセージ版、プログラム同士が連携する部品では例外版が向くことが多い、というのが実務の感覚です。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/classes.html" target="_blank" rel="noopener">9. クラス（Python公式ドキュメント）</a> — 第10章全体の総覧です。</p>
+    </div>
+  </section>
+  </div>
+
+  <section class="digest">
+    <h2>10-6 章末ミニプロジェクト：図書管理クラス（読むだけ版）</h2>
+    <p>第10章の総ざらいとして、本を表すクラスと、図書館を表すクラスを作ります。本のクラスは、表示・等しさ・ハッシュの特殊メソッドを備え、貸出状態を持ちます。</p>
+    <p>図書館は本の一種ではないので、継承ではなく「本のリストを持つ」という合成の設計にします。蔵書リストは、作るたびに新しいものを用意するのが約束で、クラス全体で共有すると別の図書館の本まで混ざる事故になります。</p>
+    <p>蔵書に無い本を借りようとしたときは、エラーではなく「見つかりませんでした」というメッセージを返す設計です。パソコンでは、完成形を動かしたり、わざと仕込まれた事故を直す練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  "code": "lib.borrow(\"坊っちゃん\")",
+  "tokens": [
+    "lib",
+    ".",
+    "borrow",
+    "(",
+    "\"",
+    "坊っちゃん",
+    "\"",
+    ")"
+  ],
+  "steps": [
+    {
+      "hl": [
+        0
+      ],
+      "focus": "図書館を作る",
+      "note": "Library の実物を作ります。__init__ の中で self.books = [] と、図書館ごとの空の蔵書リストが用意されます。",
+      "code": "lib = Library(\"中央図書館\")"
+    },
+    {
+      "hl": [
+        0,
+        1
+      ],
+      "focus": "本を蔵書に加える",
+      "note": "Book6 の実物を作って add_book で蔵書リストに加えます。これを3冊分繰り返します。Book6 は __init__ で is_borrowed = False（貸出可）に初期化されます。",
+      "code": "lib.add_book(Book6(\"坊っちゃん\", \"夏目漱石\"))"
+    },
+    {
+      "hl": [
+        0
+      ],
+      "focus": "__str__ と __len__ が働く",
+      "note": "print(lib) は Library.__str__ を呼びます。その中で len(self) が __len__ を呼び、蔵書数が入ります。",
+      "code": "print(lib)",
+      "bubble": "中央図書館（蔵書 3 冊）"
+    },
+    {
+      "hl": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "focus": "貸し出す",
+      "note": "borrow は蔵書を先頭から探し、見つかれば is_borrowed を True に書き換えて、結果をメッセージで返します。",
+      "code": "print(lib.borrow(\"坊っちゃん\"))",
+      "bubble": "『坊っちゃん』を貸し出しました"
+    },
+    {
+      "hl": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "focus": "二重貸出はメッセージで防ぐ",
+      "note": "同じ本をもう一度借りようとすると、is_borrowed がすでに True なので、状態は変えずに「すでに貸出中です」と返ります。",
+      "code": "print(lib.borrow(\"坊っちゃん\"))",
+      "bubble": "『坊っちゃん』はすでに貸出中です"
+    },
+    {
+      "hl": [
+        0,
+        1,
+        2
+      ],
+      "focus": "無い本は例外にしない",
+      "note": "蔵書に無い本は、ループを最後まで回っても見つからず、「見つかりませんでした」が返ります。例外ではなく、通常の戻り値として設計されています。",
+      "code": "print(lib.borrow(\"こころ\"))",
+      "bubble": "『こころ』は見つかりませんでした"
+    }
+  ],
+  "quiz": [
+    {
+      "answer": 1,
+      "why": "Library は Book6 の一種ではなく、複数の Book6 を「持つ」関係です。だから継承せず、self.books リストとして保持します（10-4 の判断基準）。"
+    },
+    {
+      "answer": 1,
+      "why": "books を __init__ の中で作れば、図書館ごとに別のリストになります。is が True になるなら、クラス変数として共有されている事故の状態です。"
+    },
+    {
+      "answer": 2,
+      "why": "この設計では「見つからない」は例外ではなく、メッセージを戻り値で返す通常の流れとして扱います。"
+    },
+    {
+      "answer": 0,
+      "why": "「等しいものは、同じハッシュ値を持たなければならない」が公式の規則です。要素をそろえることで、同じ本2冊の集合が要素1つになります。"
+    }
+  ],
+  "answerCode": "class Book6:\n    def __init__(self, title, author):\n        self.title = title\n        self.author = author\n        self.is_borrowed = False\n\n    def __str__(self):\n        status = \"貸出中\" if self.is_borrowed else \"貸出可\"\n        return f\"『{self.title}』（{self.author}）[{status}]\"\n\n    def __repr__(self):\n        return f\"Book6({self.title!r}, {self.author!r})\"\n\n    def __eq__(self, other):\n        if not isinstance(other, Book6):\n            return NotImplemented\n        return (self.title, self.author) == (other.title, other.author)\n\n    def __hash__(self):\n        return hash((self.title, self.author))\n\nclass Library:\n    def __init__(self, name):\n        self.name = name\n        self.books = []\n\n    def __len__(self):\n        return len(self.books)\n\n    def add_book(self, book):\n        self.books.append(book)\n\n    def borrow(self, title):\n        for book in self.books:\n            if book.title == title:\n                if book.is_borrowed:\n                    return f\"『{title}』はすでに貸出中です\"\n                book.is_borrowed = True\n                return f\"『{title}』を貸し出しました\"\n        return f\"『{title}』は見つかりませんでした\"\n\n    def list_by_author(self, author):\n        result = []\n        for book in self.books:\n            if book.author == author:\n                result.append(book)\n        return result\n\nlib = Library(\"中央図書館\")\nlib.add_book(Book6(\"吾輩は猫である\", \"夏目漱石\"))\nlib.add_book(Book6(\"坊っちゃん\", \"夏目漱石\"))\nlib.add_book(Book6(\"羅生門\", \"芥川龍之介\"))\nlib2 = Library(\"別館\")\nprint(len(lib2))\nprint(lib.borrow(\"坊っちゃん\"))\nfor b in lib.list_by_author(\"夏目漱石\"):\n    print(b)",
+  "speechText": "このレッスンは、だいじゅっ章の総ざらいです。本そのものを表すクラスと、本のコレクションを管理する図書館のクラスを、ふたつ作ります。新しい文法は、出てきません。図書館は、本の一種ではありません。複数の本を、持つ、という関係なので、継承ではなく、合成という設計にします。蔵書のリストは、図書館を作るたびに、新しいものを用意するのが約束です。クラス全体で共有してしまうと、別の図書館の本まで混ざる事故になります。蔵書に無い本を借りようとしたときは、エラーではなく、見つかりませんでした、というメッセージを返します。利用者が本の名前を打ち間違えるのは、異常事態ではなく、日常だからです。左のステージで、貸し出しの流れを見てから、練習に進んでください。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

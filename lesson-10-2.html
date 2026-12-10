@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10-2 属性とメソッド — データと振る舞いをまとめる | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第10章 クラス ／ 10-2 属性とメソッド — データと振る舞いをまとめる</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>属性（データ）とメソッド（振る舞い）——インスタンスの中身を自在に読み書きできるようになるのがこのレッスンです。中心は2つ：属性は後からでも追加・変更・削除できること、そしてメソッドの中から自分の属性を触るときは <strong><code>self.</code> が必須</strong>であることです。</p>
+      <p>属性は「オブジェクトに貼る名前札」です。<code>class Counter: pass</code> のような空のクラスから作ったインスタンスにも、<code>x.counter = 1</code> と書くだけで属性が生え、<code>del x.counter</code> で消すこともできます。一方、クラスの直下に書いた <code>i = 12345</code> のような値は<strong>クラス属性</strong>で、クラスの表に置かれます。</p>
+      <p>鍵は <code>__dict__</code>（インスタンスが自分専用に持っている属性の表）です。<code>w2.region = 'east'</code> は「クラスの <code>region</code> を書き換えた」のではなく、<strong><code>w2</code> の表に <code>region</code> の行を新しく作った</strong>だけ。これが「影」です。だから <code>w2.__dict__</code> には行があり、<code>w1.__dict__</code> は空のまま。クラス経由で <code>Warehouse.region = 'north'</code> と書き換えても、影のある <code>w2</code> は自分の <code>'east'</code> を見続けます。</p>
+      <p>メソッドの中で自分の属性を触るときは <code>self.</code> が必須です。<code>self.tricks.append(trick)</code> は「このインスタンスの <code>tricks</code>」を取り出して、そのリストに追加します。</p>
+      <p>⚠ 先回り1：<code>self.</code> を付けずに <code>count = count + 1</code> と書いた名前は、そのメソッドの中だけのローカル変数です。メソッドが終われば消え、属性は1つも変わりません。</p>
+      <p>⚠ 先回り2：属性の後付けは文法上は自由ですが、どのインスタンスがどの属性を持つかバラバラになると追えなくなります。「そのクラスのインスタンスは必ずこの属性を持つ」という約束は、<code>__init__</code> に集約して明示するのが実務の型です。「属性が無い」というエラーが出たら、まず <code>__init__</code> の綴りと <code>self.</code> の付け忘れを疑ってください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div>
+<div class="arrow">↓</div>
+        <div class="node">属性を読む</div>
+<div class="arrow">↓</div>
+        <div class="node">まず自分の表（__dict__）を探す</div>
+<div class="arrow">↓</div>
+        <div class="node">あれば、その値を使う</div>
+<div class="arrow">↓</div>
+        <div class="node">無ければ、クラスの表を探す</div>
+<div class="arrow">↓</div>
+        <div class="node">あれば、クラスの値を使う</div>
+<div class="arrow">↓</div>
+        <div class="node">どちらにも無ければ AttributeError</div>
+<div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">属性の読み取りの流れです。代入のときは常に自分の表に書かれ、読み取りのときだけ「自分の表 → クラスの表」の順に探しに行きます。この非対称さが「影」の正体です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄の Warehouse の例をそのまま実行して、<code>w2.__dict__</code> にだけ行があること、クラス経由の書き換えで <code>w1</code> だけが追随することを、出力で確認しましょう（west／east／west／{'region': 'east'}／{}／north／east の順に出ます）。</p>
+      <p><strong>② 穴埋め：</strong>Dog の <code>add_trick</code> で、<code>___</code> 2か所に <code>self</code> と <code>d</code> を入れて完成させましょう。<code>___.tricks.append(trick)</code> は「このインスタンスの tricks」、最後の <code>print(___.tricks)</code> は実物 <code>d</code> の tricks です。['お手'] が出れば成功です。</p>
+      <p><strong>③ 自力：</strong><code>__init__</code> で <code>count</code> を 0 に初期化し、メソッド <code>increment()</code> が呼ばれるたびに自分の <code>count</code> を1増やす Counter クラスを書いてください。3回呼んで <code>print(c.count)</code> が 3 になれば成功です。「解答例を表示」はこの③の答えです。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">class Warehouse:
+    purpose = 'storage'
+    region = 'west'
+
+w1 = Warehouse()
+w2 = Warehouse()
+w2.region = 'east'
+
+print(w1.region)
+print(w2.region)
+print(Warehouse.region)
+print(w2.__dict__)
+print(w1.__dict__)
+
+Warehouse.region = 'north'
+print(w1.region)
+print(w2.region)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>w2.region = 'east'</code> を実行した直後の <code>w2.__dict__</code> と <code>w1.__dict__</code> は？</p>
+        <div class="opts">
+          <button data-opt="0">どちらも <code>{'region': 'east'}</code></button><button data-opt="1"><code>w2</code> は <code>{'region': 'east'}</code>、<code>w1</code> は <code>{}</code>（影は w2 にだけできる）</button><button data-opt="2">どちらも <code>{}</code>（クラス側に記録される）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. その後 <code>Warehouse.region = 'north'</code> とすると、<code>w1.region</code> と <code>w2.region</code> は？</p>
+        <div class="opts">
+          <button data-opt="0">どちらも <code>'north'</code></button><button data-opt="1">どちらも <code>'west'</code> のまま</button><button data-opt="2"><code>w1</code> は <code>'north'</code>、<code>w2</code> は影の <code>'east'</code> のまま</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. メソッドの中で <code>self.</code> を付けずに <code>count = count + 1</code> と書くとどうなりますか？</p>
+        <div class="opts">
+          <button data-opt="0">ローカル変数への代入になり、メソッドを抜けると消える。属性は変わらない</button><button data-opt="1">自動的に属性として扱われる</button><button data-opt="2"><code>SyntaxError</code> になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>x.counter</code> を作ったあと、属性を削除する書き方は？</p>
+        <div class="opts">
+          <button data-opt="0"><code>x.counter = None</code> とする</button><button data-opt="1"><code>del x.counter</code> と書く</button><button data-opt="2"><code>x.remove(counter)</code> と書く</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong><code>__dict__</code> で中身を覗く：</strong>インスタンスの <code>__dict__</code> は、そのインスタンスが自分専用に持つ属性の対応表（辞書）そのものです。<code>print(d.__dict__)</code> とすると <code>{'name': 'Fido', 'tricks': ['お手']}</code> のように、「今この実物が何を持っているか」が一覧できます。属性が見つからないエラーの切り分けでは、まず <code>__dict__</code> を覗くのが確実です。なおクラス属性はインスタンスの <code>__dict__</code> には現れません（クラスの表にあるため）——<code>w1.__dict__</code> が空だったのはそのためです。</p>
+      <p><strong><code>del</code> で属性を消す：</strong>属性は削除もできます。消したあとで読むと <code>AttributeError</code> になります。ただし同名のクラス属性がある場合は、影が消えてクラスの値が再び見えるようになります。</p>
+      <p><strong><code>__doc__</code> はクラスの docstring：</strong>クラス定義の先頭に書いた文字列は docstring として <code>__doc__</code> に保存されます。関数の docstring とまったく同じ仕組みで、「このクラスは何のための設計図か」を1行で書いておく習慣が、そのままクラスの説明になります。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/classes.html#instance-objects" target="_blank" rel="noopener">9.3.3 インスタンスオブジェクト（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/classes.html" target="_blank" rel="noopener">9.4 いろいろな注意点（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>10-2 属性とメソッド — データと振る舞いをまとめる（読むだけ版）</h2>
+    <p>属性は、オブジェクトに貼る名前札です。作ったあとからでも、追加・変更・削除ができます。</p>
+    <p>インスタンスに代入すると、そのインスタンス専用の表にだけ行が作られます（影）。クラスの値は書き換わりません。属性を読むときは、自分の表に無ければクラスの表を探します。</p>
+    <p>メソッドの中から自分の属性を触るときは、<code>self.</code> が必須です。パソコンでは、内部の表に影ができる様子を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  "code": "w2.region = 'east'",
+  "tokens": [
+    "w2",
+    ".",
+    "region",
+    " = ",
+    "'east'"
+  ],
+  "steps": [
+    {
+      "hl": [],
+      "focus": "クラス属性",
+      "note": "Warehouse にはクラス属性 region = 'west' があります。クラスの表に置かれ、全インスタンスから読めます。",
+      "code": "region = 'west'"
+    },
+    {
+      "hl": [],
+      "focus": "実物を2つ作る",
+      "note": "w1 と w2 を作った直後、どちらのインスタンスの内部表（__dict__）も空です。",
+      "code": "w1 = Warehouse()"
+    },
+    {
+      "hl": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "focus": "w2 にだけ代入",
+      "note": "w2.region = 'east' は、w2 の表にだけ region の行を作ります。これが「影」です。クラスの値は変わりません。",
+      "code": "w2.region = 'east'",
+      "bubble": "w2.__dict__ = {'region': 'east'}"
+    },
+    {
+      "hl": [
+        2
+      ],
+      "focus": "読み取りの順番",
+      "note": "属性を読むときは「自分の表 → 無ければクラスの表」の順に探します。w1.region はクラスの 'west'、w2.region は自分の影 'east' です。",
+      "code": "print(w1.region, w2.region)",
+      "bubble": "west east"
+    },
+    {
+      "hl": [],
+      "focus": "クラス経由の書き換え",
+      "note": "Warehouse.region = 'north' とクラス経由で書き換えると、影のない w1 だけが追随し、影のある w2 は 'east' のままです。",
+      "code": "Warehouse.region = 'north'",
+      "bubble": "w1: north ／ w2: east"
+    }
+  ],
+  "quiz": [
+    {
+      "answer": 1,
+      "why": "インスタンスへの代入は、そのインスタンスの表にだけ行を作ります。w2 にだけ影ができ、w1 の表は空のままです。"
+    },
+    {
+      "answer": 2,
+      "why": "クラス経由の書き換えに追随するのは、影のない w1 だけです。w2 は自分の影 'east' を見続けます。"
+    },
+    {
+      "answer": 0,
+      "why": "self. の無い名前はメソッドの中だけのローカル変数です。メソッドを抜けると消え、属性は変わりません。"
+    },
+    {
+      "answer": 1,
+      "why": "属性の削除は del x.counter と書きます。"
+    }
+  ],
+  "answerCode": "class Counter:\n    def __init__(self):\n        self.count = 0\n\n    def increment(self):\n        self.count = self.count + 1\n\nc = Counter()\nc.increment()\nc.increment()\nc.increment()\nprint(c.count)",
+  "speechText": "属性は、オブジェクトに貼る名前札です。作ったあとのインスタンスにも、あとから属性を、付け足したり、書き換えたり、消したりできます。属性を読むときは、まず、そのインスタンス自身の表を探し、無ければ、クラスの表を探します。インスタンスに代入すると、そのインスタンスにだけ、影と呼ばれる専用の行ができます。クラスの値は、書き換わりません。だから、クラス側の値を書き換えても、影のあるインスタンスは、自分の値を、見続けます。メソッドの中から自分の属性を触るときは、セルフを付けることが必須です。付け忘れると、その名前は、メソッドの中だけの変数になり、終わると消えてしまいます。そのクラスの実物なら必ず持つ属性は、初期化の中に集めて書くのが、実務の型です。左のステージで、内部の表に影ができる様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

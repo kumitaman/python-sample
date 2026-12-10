@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10-5 特殊メソッド入門 — __str__ / __repr__ / __eq__ / __len__ | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第10章 クラス ／ 10-5 特殊メソッド入門 — __str__ / __repr__ / __eq__ / __len__</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>自分で作ったクラスのインスタンスを <code>print()</code> すると、<code>&lt;__main__.Book0 object at 0x...&gt;</code> のような読めない表示が出ます。その表示や <code>==</code> の意味そのものをクラス側で決めるのが<strong>特殊メソッド（ダンダーメソッド）</strong>です。主役は4つ：<code>__str__</code>（人に見せる表示）、<code>__repr__</code>（開発者向けの再現可能な表示）、<code>__eq__</code>（等しさの定義）、<code>__len__</code>（長さと真偽）。</p>
+      <p>表示は段階的に変わります。<code>__str__</code> だけを定義すると <code>print()</code> の表示だけが変わり、リスト表示は既定のままです。逆に <code>__repr__</code> だけを定義すると、<code>print()</code> もリスト表示も両方変わります（<code>__str__</code> が無いとき、<code>print()</code> は <code>__repr__</code> で代用するからです）。役割分担は、<code>__str__</code> ＝「人に見せる表示」（読みやすく簡潔に）、<code>__repr__</code> ＝「開発者向けの再現可能な表示」（理想は、その文字列を <code>eval()</code> に渡すと元のオブジェクトが復元できる形）。コツは <code>{self.title!r}</code> のように <code>!r</code> を使うことです。</p>
+      <p><code>==</code> についても、何も定義しないクラスの既定の意味は <code>is</code>（同じ実物か）と同じです。中身が同じでも別の実物なら <code>False</code>。だから値で比べたいクラスでは <code>__eq__</code> を定義して「<strong>== の意味はクラスが決める</strong>」ことになります。相手が自分の型でないときは <code>False</code> を即答せず、<code>NotImplemented</code>（「私には判定できない」）を返すのが公式の慣習です。</p>
+      <p>⚠ 中心の事故：<code>__eq__</code> を定義した瞬間、<code>__hash__</code> は <code>None</code> になり、そのクラスはハッシュ不可になります。定義した瞬間には何も起きず、<code>hash()</code> を呼んだり、集合に入れたり、辞書のキーにした<strong>そのときに初めて</strong> <code>TypeError: unhashable type</code> で爆発する遅延型の事故です。理由は「等しいものは、同じハッシュ値を持たなければならない」という設計上の約束。対処は、<code>__hash__</code> を定義するか、キー・集合に入れない設計にするかの2つです。</p>
+      <p>⚠ 失敗パターン：<code>__str__</code> が文字列以外を返すと <code>print()</code> のときに <code>TypeError</code>。 <code>__len__</code> が負の数を返すと <code>ValueError</code>。そして特殊メソッドは<strong>クラス側</strong>で探されるため、インスタンスに後から付けても効きません。綴りも要確認です——<code>__str__</code> は前後アンダースコア2つずつで、綴り違いはエラーにならず、ただ呼ばれないだけです。</p>
+      <p>なお真偽判定の優先順位は「<code>__bool__</code> → 無ければ <code>__len__</code>（0 なら <code>False</code>）→ どちらも無ければ常に <code>True</code>」です。「空の棚は <code>if</code> で偽になる」——自作クラスでも <code>__len__</code> を定義するだけで、組み込み型と同じ振る舞いが手に入ります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div>
+<div class="arrow">↓</div>
+        <div class="node">表示や判定が必要になる</div>
+<div class="arrow">↓</div>
+        <div class="node">print なら __str__（無ければ __repr__ で代用）</div>
+<div class="arrow">↓</div>
+        <div class="node">リスト表示・repr なら __repr__</div>
+<div class="arrow">↓</div>
+        <div class="node">== なら __eq__（!= はその反転）</div>
+<div class="arrow">↓</div>
+        <div class="node">len なら __len__（真偽にも連動）</div>
+<div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">表面の書き方と、裏で呼ばれる特殊メソッドの対応です。書いたコードと実際に呼ばれるメソッドの対応を押さえることが、このレッスンの芯です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄の Book クラスをそのまま実行して、<code>print()</code> は <code>__str__</code>、リスト表示は <code>__repr__</code> になること、そして <code>eval(repr(...))</code> で復元できることを確認しましょう。なお既定表示の <code>0x...</code> の部分は実行ごとに変わる番号で、サイト内練習の表示形式は実環境と異なる場合があります。</p>
+      <p><strong>② 穴埋め：</strong>Point の <code>__eq__</code> を完成させましょう。<code>___</code> 2か所には、自分の型の名前と、「判定できない」の合図が入ります。True／False／False／True の順に出れば成功です。注意：<code>__eq__</code> を定義すると <code>__hash__</code> が消える挙動と、<code>__len__</code> の真偽連動は、サイト内練習（疑似環境）と実環境で結果が食い違う可能性があるため、この練習には入れていません。自分のPCの実環境で <code>hash(Point(1, 2))</code> を試すと <code>TypeError: unhashable type: 'Point'</code> が出ることが確かめられます。</p>
+      <p><strong>③ 自力：</strong>本のリストを受け取る Shelf クラスを書き、<code>len()</code> で冊数が返るようにしてください。3／0 の順に出れば成功です。「解答例を表示」はこの③の答えです。真偽との連動（空の棚が <code>False</code>）も、実環境で確かめてみてください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">class Book:
+    def __init__(self, title, author):
+        self.title = title
+        self.author = author
+
+    def __str__(self):
+        return f"『{self.title}』（{self.author}）"
+
+    def __repr__(self):
+        return f"Book({self.title!r}, {self.author!r})"
+
+bk = Book("吾輩は猫である", "夏目漱石")
+print(bk)
+print([bk])
+print(repr(bk))
+print(eval(repr(bk)).title)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>__str__</code> だけを定義したクラスのインスタンスをリストに入れて表示すると？</p>
+        <div class="opts">
+          <button data-opt="0"><code>__str__</code> の表示になる</button><button data-opt="1">既定表示のまま（リスト表示は <code>__repr__</code> の担当で、未定義なら既定表示）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>__eq__</code> を定義したクラスで <code>hash()</code> が <code>TypeError</code> になる理由は？</p>
+        <div class="opts">
+          <button data-opt="0"><code>__eq__</code> の書き方が間違っているから</button><button data-opt="1"><code>__eq__</code> を定義すると <code>__hash__</code> が <code>None</code> にされ、ハッシュ不可になる決まりだから</button><button data-opt="2"><code>hash()</code> は自作クラスには使えないから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>__eq__</code> の中で、相手が自分の型でないときに返すものは？</p>
+        <div class="opts">
+          <button data-opt="0"><code>False</code></button><button data-opt="1"><code>None</code></button><button data-opt="2"><code>NotImplemented</code>（「私には判定できない」という合図）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 「定義したのに表示が変わらない」とき、最初に疑うのは？</p>
+        <div class="opts">
+          <button data-opt="0">ダンダーの綴り（<code>__str__</code> は前後2つずつ）。綴り違いはエラーにならず、ただ呼ばれない</button><button data-opt="1"><code>print()</code> の使い方</button><button data-opt="2">Python のバージョン</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong><code>__format__</code>：</strong>f-string の書式指定（<code>{bk:…}</code> の <code>:</code> 以降）を受けたときの表示を決める特殊メソッドです。未定義の場合は <code>__str__</code> が使われます。「表示の作り込み」が必要になったときの次の入口として、存在だけ知っておいてください。</p>
+      <p><strong><code>__hash__</code> の設計判断（公式の警告）：</strong>公式ドキュメントは、<strong>ミュータブル（変更できる）なオブジェクトには <code>__hash__</code> を定義すべきでない</strong>と警告しています。属性を後から変えられるオブジェクトは、ハッシュ値も変わってしまい、辞書や集合の中で「入れたはずのものが見つからない」事故になるからです。<code>__eq__</code> と <code>__hash__</code> は「等しいものは同じハッシュ値」という約束で対になっています。値を変えない設計（イミュータブル）にできるならハッシュ可、変えるなら「キーにしない」設計が安全です。</p>
+      <p><strong><code>functools.total_ordering</code>：</strong><code>__eq__</code> と大小比較のうち1つ（例：<code>__lt__</code>）を定義すると、残りの比較メソッドを自動で補ってくれるデコレータが標準ライブラリにあります。比較を一通りそろえたいときの道具として、存在の紹介のみに留めます。</p>
+      <p>公式リファレンス: <a href="https://docs.python.org/ja/3/reference/datamodel.html#special-method-names" target="_blank" rel="noopener">特殊メソッド名（Python公式ドキュメント）</a></p>
+      <p>公式リファレンス: <a href="https://docs.python.org/ja/3/reference/datamodel.html#basic-customization" target="_blank" rel="noopener">基本的なカスタマイズ（Python公式ドキュメント）</a></p>
+      <p>公式リファレンス: <a href="https://docs.python.org/ja/3/reference/datamodel.html#emulating-container-types" target="_blank" rel="noopener">コンテナのエミュレート（Python公式ドキュメント）</a></p>
+      <p>公式リファレンス: <a href="https://docs.python.org/ja/3/reference/datamodel.html#special-method-lookup" target="_blank" rel="noopener">特殊メソッド検索（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>10-5 特殊メソッド入門 — __str__ / __repr__ / __eq__ / __len__（読むだけ版）</h2>
+    <p><code>print()</code>・<code>==</code>・<code>len()</code> の裏では、特殊メソッドが呼ばれています。その意味は、クラス側で決められます。</p>
+    <p><code>__str__</code> は人に見せる表示、<code>__repr__</code> は開発者向けの再現可能な表示です。<code>__eq__</code> で等しさの意味を定義でき、相手が違う型なら「判定できない」という合図を返すのが慣習です。</p>
+    <p><code>__eq__</code> を定義するとハッシュが無効になるため、対処をセットで考える必要があります。パソコンでは、裏で呼ばれるメソッドの対応を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  "code": "print(bk)",
+  "tokens": [
+    "print",
+    "(",
+    "bk",
+    ")"
+  ],
+  "steps": [
+    {
+      "hl": [
+        0,
+        1,
+        3
+      ],
+      "focus": "print の裏側",
+      "note": "print(bk) と書いた裏側では、Book.__str__(bk) が呼ばれます。",
+      "code": "print(bk)"
+    },
+    {
+      "hl": [
+        2
+      ],
+      "focus": "__str__：人に見せる表示",
+      "note": "__str__ は「人に見せる表示」担当です。読みやすい形が返ります。",
+      "code": "print(bk)",
+      "bubble": "『吾輩は猫である』（夏目漱石）"
+    },
+    {
+      "hl": [],
+      "focus": "リスト表示は __repr__",
+      "note": "[bk] の表示は __repr__ の担当です。再現可能な「コンストラクタ呼び出しそっくり」の形になります。__str__ が無いときは、print も __repr__ で代用されます。",
+      "code": "print([bk])",
+      "bubble": "[Book('吾輩は猫である', '夏目漱石')]"
+    },
+    {
+      "hl": [],
+      "focus": "== は __eq__",
+      "note": "bk1 == bk2 は __eq__ を呼びます。「何が等しければ同じものか」はクラスが決めます。!= は __eq__ の反転で自動で動きます。",
+      "code": "bk1 == bk2"
+    },
+    {
+      "hl": [],
+      "focus": "len は __len__",
+      "note": "len(lib) は __len__ を呼びます。__bool__ が無ければ、__len__ の結果（0 かどうか）が真偽判定も決めます。",
+      "code": "len(lib)"
+    }
+  ],
+  "quiz": [
+    {
+      "answer": 1,
+      "why": "リスト表示は __repr__ の担当です。未定義なら既定表示のままになります。"
+    },
+    {
+      "answer": 1,
+      "why": "__eq__ を定義すると __hash__ が None にされ、ハッシュ不可になる決まりだからです。対処は __hash__ の定義か、キーにしない設計です。"
+    },
+    {
+      "answer": 2,
+      "why": "相手が自分の型でないときは NotImplemented を返すのが公式の慣習です。Python は相手側にも判定を聞きに行き、最終的に False になります。"
+    },
+    {
+      "answer": 0,
+      "why": "まずダンダーの綴りを疑います。綴り違いはエラーにならず、ただ呼ばれないだけです。次に、クラスの中に書いたか、戻り値が文字列か、担当の違いを確認します。"
+    }
+  ],
+  "answerCode": "class Shelf:\n    def __init__(self, books):\n        self.books = books\n\n    def __len__(self):\n        return len(self.books)\n\ns = Shelf([\"本A\", \"本B\", \"本C\"])\nprint(len(s))\nprint(len(Shelf([])))",
+  "speechText": "特殊メソッドは、表示や比較の意味を、クラス側で決める仕組みです。名前の前後に、アンダースコアが、ふたつずつ付きます。人に見せる表示を決めるものと、開発者向けの、再現できる表示を決めるものは、役割が違います。前者は、単体の表示の担当で、後者は、リスト表示の担当でもあります。等しいかどうかを決めるメソッドを定義すると、等しさの意味は、クラスが決めることになります。相手が違う型のときは、判定できない、という合図を返すのが慣習です。ただし、等しさを定義した瞬間に、ハッシュの仕組みが無効になる、という、遅れて表面化する事故があります。集合や辞書のキーに入れるなら、対処をセットで考えてください。長さを決めるメソッドは、真偽の判定にも連動します。左のステージで、表面の書き方の裏で、どのメソッドが呼ばれるかを見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

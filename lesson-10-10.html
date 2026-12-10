@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10-10 クラスとオブジェクト指向 — 設計図と実物 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第10章 クラス ／ 10-10 クラスとオブジェクト指向 — 設計図と実物</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第10章の復習です。合言葉は「<strong>クラス＝設計図、インスタンス（オブジェクト）＝実物</strong>」。クラスは、データ（属性）と処理（メソッド）をひとまとめにする設計図で、そこから実物をいくつでも作れます。</p>
+      <p><code>__init__</code> は、実物を作った瞬間に呼ばれる初期化処理です。<code>self</code> は「その実物自身」を指す決まり文句で、第1引数に必ず書きます。呼び出すときに自動で渡されるので、呼ぶ側が用意する必要はありません（10-1）。</p>
+      <p>なぜクラスが必要かというと、データと処理がバラバラだと、規模が大きくなった途端に管理できなくなるためです。「そのデータに触る処理は、そのデータを持つクラスの中に置く」と決めると、大きなプログラムでも追いやすくなります。この章の先では、dataclass（10-7）やプロパティ（10-8）のような、クラスを短く・安全に書く道具も学びました。</p>
+      <p>左のステージで、設計図から実物ができて、メソッドが動く流れをもう一度見てから、練習で手を動かしてください。</p>
+    </div>
+  </section>
+
+<section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄の <code>Dog</code> クラスを実行して、「ポチ：ワン！」と出ることを確認しましょう。</p>
+      <p><strong>② 自力：</strong>同じ型で <code>Cat</code> クラスを作り、鳴き声を返す <code>meow</code> メソッドを付けて、「タマ：ニャー！」と表示してみましょう。解答例は ② まで含めた版です。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">class Dog:
+    def __init__(self, name):
+        self.name = name  # 属性：データ
+
+    def bark(self):  # メソッド：処理
+        return f&quot;{self.name}：ワン！&quot;
+
+pochi = Dog(&quot;ポチ&quot;)  # 設計図から実物を作る
+print(pochi.bark())</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+<section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. クラスとインスタンスの関係は？</p>
+        <div class="opts">
+          <button data-opt="0">設計図と実物</button><button data-opt="1">まったく同じもの</button><button data-opt="2">関数と引数</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>__init__</code> が呼ばれるのはいつ？</p>
+        <div class="opts">
+          <button data-opt="0">メソッドを呼んだとき</button><button data-opt="1">実物を作った瞬間</button><button data-opt="2">プログラムが終わるとき</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>self</code> は何を指す？</p>
+        <div class="opts">
+          <button data-opt="0">クラス全体</button><button data-opt="1">その実物自身</button><button data-opt="2">最初に作った実物</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 属性とメソッドの違いは？</p>
+        <div class="opts">
+          <button data-opt="0">属性はデータ、メソッドは処理</button><button data-opt="1">属性は処理、メソッドはデータ</button><button data-opt="2">違いはない</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+<section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>次の一歩。</strong>クラスが分かったら、公式チュートリアルの続き（仮想環境・パッケージ管理）へ進み、小さな自動化スクリプト（ファイル整理、CSV集計）を作ってみるのが王道です。興味に応じて、Web（Flask/FastAPI）やデータ分析（pandas）へ広げていけます。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/classes.html" target="_blank" rel="noopener">9. クラス（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/venv.html" target="_blank" rel="noopener">仮想環境と pip（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+  </div>
+
+  <section class="digest">
+    <h2>10-10 クラスとオブジェクト指向 — 設計図と実物（読むだけ版）</h2>
+    <p>クラスの復習です。クラスは「設計図」、オブジェクト（インスタンス）は設計図から作った「実物」です。データと処理を、ひとまとめにできます。</p>
+    <p>実物を作った瞬間に呼ばれる初期化処理と、「その実物自身」を指す決まり文句が、クラスの入口です。データと処理がバラバラだと、規模が大きくなった途端に管理できなくなるため、このまとめ方が必要になります。</p>
+    <p>パソコンでは、犬のクラスを動かしたり、自分で別のクラスを作る練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  "code": "print(pochi.bark())",
+  "tokens": [
+    "print",
+    "(",
+    "pochi",
+    ".",
+    "bark",
+    "(",
+    ")",
+    ")"
+  ],
+  "steps": [
+    {
+      "hl": [
+        2,
+        3,
+        4
+      ],
+      "focus": "設計図を用意する",
+      "note": "class Dog: が設計図です。中には初期化の __init__ と、鳴く処理のメソッドが入っています。",
+      "code": "class Dog:"
+    },
+    {
+      "hl": [
+        2
+      ],
+      "focus": "実物を作る",
+      "note": "Dog(\"ポチ\") で実物を作ります。この瞬間に __init__ が呼ばれ、名前が属性として実物に貼られます。",
+      "code": "pochi = Dog(\"ポチ\")"
+    },
+    {
+      "hl": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "focus": "メソッドを呼ぶ",
+      "note": "pochi.bark() でメソッドを呼ぶと、実物自身（self）の名前を使って「ポチ：ワン！」が返ります。",
+      "code": "print(pochi.bark())",
+      "bubble": "ポチ：ワン！"
+    }
+  ],
+  "quiz": [
+    {
+      "answer": 0,
+      "why": "クラスは設計図、インスタンス（オブジェクト）は設計図から作った実物です。実物はいくつでも作れます。"
+    },
+    {
+      "answer": 1,
+      "why": "__init__ は初期化処理で、クラスから実物を作った瞬間に自動で呼ばれます。"
+    },
+    {
+      "answer": 1,
+      "why": "self は「その実物自身」を指します。メソッドの第1引数に書き、呼び出すときに自動で渡されます。"
+    },
+    {
+      "answer": 0,
+      "why": "属性は実物が持つデータ、メソッドは実物ができる処理です。クラスはこの2つをひとまとめにします。"
+    }
+  ],
+  "answerCode": "class Dog:\n    def __init__(self, name):\n        self.name = name\n\n    def bark(self):\n        return f\"{self.name}：ワン！\"\n\nclass Cat:\n    def __init__(self, name):\n        self.name = name\n\n    def meow(self):\n        return f\"{self.name}：ニャー！\"\n\npochi = Dog(\"ポチ\")\nprint(pochi.bark())\ntama = Cat(\"タマ\")\nprint(tama.meow())",
+  "speechText": "クラスの復習です。クラスは、設計図です。オブジェクト、つまりインスタンスは、設計図から作った、実物です。データと処理を、ひとまとめにできます。実物を作った瞬間に呼ばれる初期化処理と、その実物自身を指す決まり文句が、クラスの入口です。なぜクラスが必要かというと、データと処理がバラバラだと、規模が大きくなった途端に、管理できなくなるためです。左のステージで、設計図から実物ができて、処理が動く流れを見てから、練習で手を動かしてください。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

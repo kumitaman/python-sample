@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10-4 継承とオーバーライド — 引き継いで、変える | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第10章 クラス ／ 10-4 継承とオーバーライド — 引き継いで、変える</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>すでにあるクラスを土台にして新しいクラスを作るのが<strong>継承（inheritance）</strong>です。合言葉は「<strong>引き継いで、変える</strong>」：親クラスの機能はそのまま受け継ぎ（継承）、違う部分だけを子クラスで書き換える（<strong>オーバーライド</strong>）。書式は <code>class 子クラス(親クラス):</code> ——括弧の中に親クラス名を書くだけです。親クラスはスーパークラス、子クラスはサブクラスとも呼びます。</p>
+      <p>読み解きのポイントは3つです。第1に、<code>Dog</code> には <code>__init__</code> が書かれていないのに <code>Dog("ポチ")</code> で <code>name</code> がセットされます——親 <code>Animal</code> の <code>__init__</code> を引き継いでいるからです。第2に、<code>d.speak()</code> は親の <code>"……"</code> ではなく子の <code>"ワン！"</code> になります——同じ名前のメソッドは<strong>子の方が勝ちます</strong>。第3に、子クラスのインスタンスは「親クラスの一種（is-a）」として扱え、<code>isinstance(d, Animal)</code> は <code>True</code> になります。標準ライブラリでも同じ関係があり、<code>bool</code> は <code>int</code> のサブクラスです。</p>
+      <p>オーバーライドには2型あります。親のメソッドをまるごと<strong>置き換える</strong>型と、<code>super()</code> で親の結果を受け取って付け足す<strong>拡張</strong>型です。子の <code>__init__</code> で親の初期化を呼ぶときは <code>super().__init__(name)</code> と書き、<strong><code>self</code> は書きません</strong>——<code>super()</code> が自動でつないでくれます。書くと引数が1つずれて <code>TypeError</code> になります。</p>
+      <p>⚠ 中心の警告：<code>super().__init__()</code> の呼び忘れは、静かに遅れて爆発します。子の <code>__init__</code> を書いたのに親の初期化を呼び忘れても、定義時にも生成時にもエラーは出ません。親がセットするはずだった属性が無いまま作れてしまい、その属性に触れた瞬間に初めて <code>AttributeError</code> になります。対処は習慣1つだけ：「子の <code>__init__</code> を書いたら、まず最初の行に <code>super().__init__(...)</code> を書く」。書き順で防ぎます。</p>
+      <p>⚠ 先回り：親メソッドの直接呼び出し <code>Animal.introduce(self)</code> は旧式の書き方です。存在は知っておいてよいですが、新規に書くコードでは常に <code>super()</code> を使ってください。また、括弧を忘れて <code>class Dog:</code> と書くと、ただの独立したクラスになり、何も引き継ぎません。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div>
+<div class="arrow">↓</div>
+        <div class="node">d.speak() を呼ぶ</div>
+<div class="arrow">↓</div>
+        <div class="node">Dog に speak はある？</div>
+<div class="arrow">↓</div>
+        <div class="node">あれば Dog.speak を実行</div>
+<div class="arrow">↓</div>
+        <div class="node">無ければ Animal を探す</div>
+<div class="arrow">↓</div>
+        <div class="node">あれば Animal.speak を実行</div>
+<div class="arrow">↓</div>
+        <div class="node">無ければ object まで探し、無ければ AttributeError</div>
+<div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">メソッド解決の探索フローです。この探索順序の並びを MRO（メソッド解決順序）と呼び、Dog.__mro__ で確認できます。必須範囲では「子 → 親の順に探す」まで言えれば十分です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄をそのまま実行して、<code>Dog</code> には <code>speak</code> しか書いていないのに、<code>name</code> と <code>introduce()</code> が使えることを確認しましょう（ワン！／ポチ／私はポチです。／True／True の順に出ます）。なお <code>__mro__</code> の表示は環境で表記が揺れることがあるため、練習には入れていません。自分のPCの実環境で <code>print([c.__name__ for c in Dog.__mro__])</code> を試すと、['Dog', 'Animal', 'object'] になることが確かめられます。</p>
+      <p><strong>② 穴埋め：</strong>Cat の <code>super().__init__(___)</code> と <code>self.color = ___</code> の <code>___</code> を埋めましょう。「親に渡すもの」と「自分で持つもの」の区別がポイントで、<code>self</code> は書きません。ミケ／三毛／ニャー の順に出れば成功です。</p>
+      <p><strong>③ 自力：</strong><code>Animal</code> を継承する <code>Rabbit</code> を書いてください。<code>__init__</code> は親に任せ、<code>speak()</code> だけをオーバーライドして "ピョン！" を返します。ピョン！／私はユキです。 の順に出れば成功です。「解答例を表示」はこの③の答えです。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">class Animal:
+    def __init__(self, name):
+        self.name = name
+
+    def speak(self):
+        return "……"
+
+    def introduce(self):
+        return f"私は{self.name}です。"
+
+class Dog(Animal):
+    def speak(self):
+        return "ワン！"
+
+d = Dog("ポチ")
+print(d.speak())
+print(d.name)
+print(d.introduce())
+print(isinstance(d, Animal))
+print(issubclass(bool, int))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>d.speak()</code> でメソッドを探す順番は？</p>
+        <div class="opts">
+          <button data-opt="0"><code>object</code> → <code>Animal</code> → <code>Dog</code>（祖先から先に探す）</button><button data-opt="1"><code>Dog</code> → <code>Animal</code> → <code>object</code>（インスタンスのクラスから親へ遡る）</button><button data-opt="2">定義した順番は関係なく、名前のアルファベット順</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 子の <code>__init__</code> で <code>super().__init__()</code> を呼び忘れるとどうなりますか？</p>
+        <div class="opts">
+          <button data-opt="0">インスタンスを作った時点で <code>TypeError</code> になる</button><button data-opt="1"><code>SyntaxError</code> になる</button><button data-opt="2">作れてしまうが、親がセットするはずの属性に触れた瞬間に <code>AttributeError</code> になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>super().__init__(name)</code> の書き方で正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0"><code>self</code> は書かない。<code>super()</code> が自動でつないでくれる</button><button data-opt="1"><code>super().__init__(self, name)</code> と、<code>self</code> も明示する</button><button data-opt="2"><code>Animal.__init__(name)</code> と、クラス名で直接呼ぶのが標準</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>isinstance(Car(...), Engine)</code>（Car は Engine を「持つ」だけ）は？</p>
+        <div class="opts">
+          <button data-opt="0"><code>True</code>（持っているものも一種とみなす）</button><button data-opt="1"><code>False</code>。「持つ（has-a）」は継承ではなく合成の関係だから</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>多重継承：</strong>親クラスは複数書けます（<code>class D(B, C):</code>）。この場合の探索順 MRO は、単純な「左から」ではなく、親同士の順序も保つように決まります。検証済みの例：<code>A</code> を親に持つ <code>B</code> と <code>C</code> から <code>class D(B, C)</code> を作ると、<code>D.__mro__</code> は <code>['D', 'B', 'C', 'A', 'object']</code> になり、<code>B</code> と <code>C</code> の両方に <code>greet</code> があれば <code>D().greet()</code> は先に来る <code>'Bのgreet'</code> を返します。</p>
+      <p><strong><code>super()</code> は「親」ではなく「MRO の次」を指す：</strong>各クラスが <code>super().greet()</code> で次へつなぐ協調的な書き方をすると、鎖のようにつながって実行されます。<code>B2</code> の中の <code>super()</code> が指すのは「親」ではなく「MRO で次に来るクラス」——これが証拠です。必須範囲ではここまで踏み込みません。多重継承は「あることだけ知る」で十分です。</p>
+      <p><strong>合成の予告：</strong>設計の判断基準は1つです。「〜である（is-a）」なら継承、「〜を持つ（has-a）」なら<strong>合成</strong>（属性として相手のインスタンスを持つ）。<code>Car</code> は <code>Engine</code> ではありません。だから <code>Car</code> は <code>Engine</code> を継承せず、<code>self.engine = Engine()</code> と「持つ」のが正解です。章末プロジェクトの図書管理クラスも、本のクラスを継承するのではなく「持つ」設計で作ります。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/classes.html#inheritance" target="_blank" rel="noopener">9.5 継承（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/classes.html#multiple-inheritance" target="_blank" rel="noopener">9.5.1 多重継承（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/classes.html#private-variables" target="_blank" rel="noopener">9.6 プライベート変数（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>10-4 継承とオーバーライド — 引き継いで、変える（読むだけ版）</h2>
+    <p>継承は、すでにあるクラスを土台にして新しいクラスを作る仕組みです。合言葉は「引き継いで、変える」。親の機能はそのまま受け継ぎ、違う部分だけを子で書き換えます（オーバーライド）。</p>
+    <p>メソッドを探す順番は、子のクラスから親へ、最後の祖先へという順です。親の初期化を呼ぶときは <code>super()</code> を使い、<code>self</code> は書きません。</p>
+    <p>親の初期化の呼び忘れは、エラーが出ないまま実物が作れてしまい、あとで初めて表面化します。パソコンでは、探索が親へ遡る様子を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  "code": "print(d.speak())",
+  "tokens": [
+    "print",
+    "(",
+    "d",
+    ".",
+    "speak",
+    "(",
+    ")",
+    ")"
+  ],
+  "steps": [
+    {
+      "hl": [
+        2
+      ],
+      "focus": "呼び出し",
+      "note": "d は Dog のインスタンスです。d.speak() を呼びます。",
+      "code": "d = Dog(\"ポチ\")"
+    },
+    {
+      "hl": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "focus": "まず Dog を探す",
+      "note": "メソッドの探索は、インスタンスのクラス Dog から始まります。",
+      "code": "print(d.speak())"
+    },
+    {
+      "hl": [
+        4
+      ],
+      "focus": "Dog の speak を実行",
+      "note": "Dog に speak が見つかりました。親の \"……\" ではなく、子の \"ワン！\" が実行されます（オーバーライド）。",
+      "code": "print(d.speak())",
+      "bubble": "ワン！"
+    },
+    {
+      "hl": [],
+      "focus": "無ければ親へ",
+      "note": "introduce は Dog に書かれていないので、親 Animal のものがそのまま使われます（継承）。",
+      "code": "print(d.introduce())",
+      "bubble": "私はポチです。"
+    },
+    {
+      "hl": [],
+      "focus": "探索順 ＝ MRO",
+      "note": "探索の順番は「インスタンスのクラス → 親クラス → … → object」。この並びが Dog.__mro__ です。最後まで無ければ AttributeError になります。",
+      "code": "Dog.__mro__",
+      "bubble": "['Dog', 'Animal', 'object']"
+    }
+  ],
+  "quiz": [
+    {
+      "answer": 1,
+      "why": "探索はインスタンスのクラス Dog から始まり、親 Animal、最後の祖先 object へと遡ります。この順番が MRO です。"
+    },
+    {
+      "answer": 2,
+      "why": "呼び忘れても作れてしまいます。親がセットするはずの属性に触れた瞬間に、初めて AttributeError になります。"
+    },
+    {
+      "answer": 0,
+      "why": "super() が自動でつないでくれるので、self は書きません。書くと引数が1つずれて TypeError になります。"
+    },
+    {
+      "answer": 1,
+      "why": "「持つ（has-a）」は継承ではなく合成の関係です。is-a でないので False になります。"
+    }
+  ],
+  "answerCode": "class Animal:\n    def __init__(self, name):\n        self.name = name\n\n    def speak(self):\n        return \"……\"\n\n    def introduce(self):\n        return f\"私は{self.name}です。\"\n\nclass Rabbit(Animal):\n    def speak(self):\n        return \"ピョン！\"\n\nr = Rabbit(\"ユキ\")\nprint(r.speak())\nprint(r.introduce())",
+  "speechText": "継承は、すでにあるクラスを土台にして、新しいクラスを作る仕組みです。合言葉は、引き継いで、変える、です。親の機能は、そのまま受け継ぎ、違う部分だけを、子で書き換えます。メソッドを探す順番は、子のクラスから、親へ、最後の祖先へ、という順です。同じ名前のメソッドは、子の方が勝ちます。親の初期化を呼ぶときは、スーパーという仕組みを使い、セルフは書きません。いちばん怖いのは、親の初期化の呼び忘れです。エラーは出ないまま実物が作れてしまい、親が用意するはずの属性に触れた瞬間に、初めてエラーになります。子の初期化を書いたら、まず最初に、親の初期化を呼ぶ。この習慣で防ぎましょう。左のステージで、メソッドの探索が親へ遡る様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

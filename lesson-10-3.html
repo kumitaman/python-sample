@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10-3 クラス変数とインスタンス変数の共有事故 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第10章 クラス ／ 10-3 クラス変数とインスタンス変数の共有事故</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>クラス変数は全インスタンスで共有されます。だから、リストのような<strong>変更できる（mutable）オブジェクト</strong>をクラス変数にすると、1つのインスタンスの変更が<strong>全員に漏れます</strong>。これが有名な「共有事故」です。公式チュートリアルの事故例そのままに再現します。</p>
+      <p>事故版では <code>tricks = []</code> をクラス直下に置きます。この <code>[]</code> はクラス定義のときに<strong>1回だけ</strong>作られ、クラスの表に置かれます。<code>d</code> に教えたはずの芸は <code>'roll over'</code> だけなのに、<code>d.tricks</code> には <code>e</code> の <code>'play dead'</code> まで入ります。<code>add_trick</code> の中の <code>self.tricks.append(...)</code> は<strong>読み取り</strong>なので影は作られず（10-2）、たどり着く先はクラスの表にある<strong>たった1つのリスト</strong>。全員が同じ実体を書き換えるから、変更が全員に漏れるのです。<code>d.tricks is e.tricks</code> も <code>d.tricks is Dog.tricks</code> も <code>True</code> になります。</p>
+      <p>修正は置き場所を変えるだけです。<code>__init__</code> の中で <code>self.tricks = []</code> と<strong>代入</strong>すれば、インスタンス生成のたびに新しいリストが作られ、実体は別々になります。</p>
+      <p><strong>使い分け基準（このレッスンの結論）：</strong>クラス変数にしてよいのは、全員で同じ値で、変えないもの（<code>kind = 'canine'</code> のような種別や定数的なもの）。インスタンスごとに違うもの、特にリスト・辞書・集合のような mutable なものは、必ずインスタンス変数にします。迷ったら <code>__init__</code> の中に <code>self.</code> で書くのが安全側の既定値です。</p>
+      <p>⚠ 先回り1：この事故は、5-4「可変デフォルト引数の罠」と骨格が完全に同じです。定義時に作られた1つの mutable な実体を全員が共有し、書き換えが漏れる——どちらもエラーは出ません。「定義の横に置かれた mutable は共有される」と一文で覚えてください。</p>
+      <p>⚠ 先回り2：影を作るのは「代入」だけです。<code>d.kind = 'feline'</code> と書いてもクラス変数は書き換わりません。<code>d</code> の表に影ができるだけで、<code>Dog.kind</code> も他のインスタンスも <code>'canine'</code> のままです。「<code>=</code> があるか」で見分けるのが型です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div>
+<div class="arrow">↓</div>
+        <div class="node">d.add_trick(...) を呼ぶ</div>
+<div class="arrow">↓</div>
+        <div class="node">self.tricks を読む（自分の表には無い）</div>
+<div class="arrow">↓</div>
+        <div class="node">クラスの表の共有リストにたどり着く</div>
+<div class="arrow">↓</div>
+        <div class="node">append で、その実体を書き換える</div>
+<div class="arrow">↓</div>
+        <div class="node">変更は全インスタンスから見える</div>
+<div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">事故の発生の流れです。読み取りでは影ができないため、たどり着く先は共有の実体そのものになります。修正版では、__init__ の代入で実体がインスタンスごとに分かれるため、この流れ自体が起きません。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄の事故版をそのまま実行して、事故を自分の目で確かめましょう。<code>d.tricks</code> が ['roll over', 'play dead'] になり、<code>is</code> が2つとも <code>True</code> になれば、事故の再現成功です。</p>
+      <p><strong>② 穴埋め・修正：</strong>事故版からクラス変数 <code>tricks = []</code> を取り除き、<code>__init__</code> の中の <code>___</code> 2か所に <code>self</code> と <code>tricks</code> を入れて、インスタンスごとに新しいリストを持たせましょう。['roll over']／['play dead']／False が出れば修正成功です。</p>
+      <p><strong>③ 自力：</strong>使い分け基準通りに Dog を設計してください。全員で同じ <code>kind = 'canine'</code> はクラス変数に、犬ごとに違う <code>name</code> と <code>tricks</code> はインスタンス変数にします。canine canine／['roll over'] ['play dead']／False が出れば成功です。「解答例を表示」はこの③の答えです。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">class Dog:
+    tricks = []
+
+    def __init__(self, name):
+        self.name = name
+
+    def add_trick(self, trick):
+        self.tricks.append(trick)
+
+d = Dog('Fido')
+e = Dog('Buddy')
+d.add_trick('roll over')
+e.add_trick('play dead')
+
+print(d.tricks)
+print(e.tricks)
+print(d.tricks is e.tricks)
+print(d.tricks is Dog.tricks)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 事故版で <code>d.add_trick('roll over')</code> と <code>e.add_trick('play dead')</code> の後、<code>d.tricks</code> は？</p>
+        <div class="opts">
+          <button data-opt="0"><code>['roll over']</code>（d に教えた分だけ）</button><button data-opt="1"><code>['roll over', 'play dead']</code>（共有リストなので e の分も入っている）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 事故版で <code>d.tricks is e.tricks</code> が <code>True</code> になる理由は？</p>
+        <div class="opts">
+          <button data-opt="0">中身がたまたま同じだから</button><button data-opt="1"><code>is</code> はリストの中身を比べる演算子だから</button><button data-opt="2">どちらもクラス変数の<strong>同じ1つの実体</strong>を指しているから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>d.kind = 'feline'</code> と書いたとき、クラス変数 <code>kind</code> はどうなりますか？</p>
+        <div class="opts">
+          <button data-opt="0">変わらない。<code>d</code> に影ができるだけで、<code>Dog.kind</code> も他のインスタンスも <code>'canine'</code> のまま</button><button data-opt="1">全インスタンスの <code>kind</code> が <code>'feline'</code> になる</button><button data-opt="2"><code>Dog.kind</code> だけが <code>'feline'</code> になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. クラス変数にしてよいものの例は？</p>
+        <div class="opts">
+          <button data-opt="0">犬ごとに覚える芸のリスト <code>tricks</code></button><button data-opt="1">全員で同じで変えない値（<code>kind = 'canine'</code> のような定数的なもの）</button><button data-opt="2">迷ったら mutable なものほどクラス変数にする</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>公式チュートリアルの言葉：</strong>9.3.5「クラス変数とインスタンス変数」には、事故版の Dog の例について「共有データはリストや辞書のような mutable オブジェクトで予期せぬ作用を生じることがあります」と書かれています。そして結論として「このクラスの正しい設計ではインスタンス変数を代わりに使用するべきです」と明言しています。このレッスンの使い分け基準は、この公式の判断をそのまま型にしたものです。</p>
+      <p><strong><code>is</code> で「同じ実体か」を確かめる習慣：</strong>共有が疑われるときは、値の比較（<code>==</code>）ではなく実体の同一性（<code>is</code>）を見ます。事故版では <code>d.tricks is e.tricks</code> も <code>d.tricks is Dog.tricks</code> も <code>True</code>——「全員がクラスの一覧表そのものを触っている」ことが一目で証明できます。修正版では <code>False</code> になります。バグの切り分けでは、まず <code>is</code> で実体の数を数えるのが確実です。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/classes.html#class-and-instance-variables" target="_blank" rel="noopener">9.3.5 クラス変数とインスタンス変数（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>10-3 クラス変数とインスタンス変数の共有事故（読むだけ版）</h2>
+    <p>クラス変数は、すべてのインスタンスで共有されます。リストのような変更できるものをクラス変数にすると、1つのインスタンスの変更が全員に漏れる「共有事故」が起きます。</p>
+    <p>直し方は、初期化の中で <code>self.</code> を付けて代入し、インスタンスごとに新しい実体を作ることです。影を作るのは代入だけで、読み取りでは影はできません。</p>
+    <p>全員で同じで変えない値だけが、クラス変数の置き場所です。パソコンでは、事故の再現と修正を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  "code": "d.add_trick('roll over')",
+  "tokens": [
+    "d",
+    ".",
+    "add_trick",
+    "(",
+    "'roll over'",
+    ")"
+  ],
+  "steps": [
+    {
+      "hl": [],
+      "focus": "クラス変数は1つだけ",
+      "note": "クラス直下の tricks = [] は、クラス定義の実行時に1回だけ作られ、クラスの表に置かれます。インスタンスをいくつ作っても、この実体は増えません。",
+      "code": "tricks = []"
+    },
+    {
+      "hl": [],
+      "focus": "実物を2つ作る",
+      "note": "d と e を作っても、リストの実体はクラスの表にある1つのままです。",
+      "code": "d = Dog('Fido')"
+    },
+    {
+      "hl": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "focus": "append は読み取り",
+      "note": "add_trick の中の self.tricks.append(...) は読み取りです。自分の表に無いのでクラスの表まで探しに行き、共有リストにたどり着きます。影は作られません。",
+      "code": "d.add_trick('roll over')",
+      "bubble": "['roll over']"
+    },
+    {
+      "hl": [],
+      "focus": "変更が全員に漏れる",
+      "note": "e.add_trick でも同じ実体に append されます。d.tricks にも、e に教えた芸まで入ってしまいます。",
+      "code": "e.add_trick('play dead')",
+      "bubble": "['roll over', 'play dead']"
+    },
+    {
+      "hl": [],
+      "focus": "修正：__init__ の中で作る",
+      "note": "修正版は __init__ の中で self.tricks = [] と代入します。生成のたびに新しいリストが作られ、実体はインスタンスごとに別々になります。",
+      "code": "self.tricks = []",
+      "bubble": "d.tricks is e.tricks → False"
+    }
+  ],
+  "quiz": [
+    {
+      "answer": 1,
+      "why": "tricks はクラス変数の共有リストなので、e の分まで d.tricks に入っています。"
+    },
+    {
+      "answer": 2,
+      "why": "is は実体の同一性を見ます。どちらもクラス変数の同じ1つの実体を指しているので True になります。"
+    },
+    {
+      "answer": 0,
+      "why": "インスタンスへの代入は影を作るだけです。クラス変数 Dog.kind も他のインスタンスも 'canine' のままです。"
+    },
+    {
+      "answer": 1,
+      "why": "クラス変数にしてよいのは、全員で同じで変えない値です。mutable なものはインスタンス変数にします。"
+    }
+  ],
+  "answerCode": "class Dog:\n    kind = \"canine\"\n\n    def __init__(self, name):\n        self.name = name\n        self.tricks = []\n\n    def add_trick(self, trick):\n        self.tricks.append(trick)\n\nd = Dog(\"Fido\")\ne = Dog(\"Buddy\")\nd.add_trick(\"roll over\")\ne.add_trick(\"play dead\")\nprint(d.kind, e.kind)\nprint(d.tricks, e.tricks)\nprint(d.tricks is e.tricks)",
+  "speechText": "クラス変数は、すべてのインスタンスで、共有されます。ここに、リストのような、変更できるものを置くと、事故が起きます。リストの実体は、クラスに、ひとつだけです。あるインスタンスが、そのリストに追加すると、変更は、全員に見えてしまいます。代入のときだけ、インスタンスに影ができます。読み取って中身を書き換える操作では、影はできず、共有の実体そのものが、変わります。直し方は、初期化の中で、セルフに代入して、インスタンスごとに新しいリストを作ることです。全員で同じで、変えない値は、クラス変数で構いません。迷ったら、初期化の中に書くのが、安全側です。左のステージで、ひとつのリストを全員が指す様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10-8 プロパティ入門 — 属性の顔をしたメソッド | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第10章 クラス ／ 10-8 プロパティ入門 — 属性の顔をしたメソッド</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>10-2 では属性とメソッドを分けて書きました。プロパティはその橋渡しです。<code>@property</code> を付けたメソッドは、呼ぶ側からは<strong>属性のように</strong>読めます。括弧は要りません。</p>
+      <p>中心は3点です。① <strong>派生属性</strong>：摂氏から華氏を計算して返すように、値を持たずに毎回計算する属性が作れます。片方を変えれば、もう片方も必ず追いつくので、「片方だけ古いまま」という事故が起きません。② <strong>setter で検証を挟む</strong>：<code>@x.setter</code> を付けると、代入のときにも処理を挟めます。絶対零度より低い温度や、範囲外の点数のような不正な値が入る入口を塞げます。③ <strong>裏の名前 <code>_x</code></strong>：実データは <code>self._celsius</code> のような裏の名前（先頭の <code>_</code> は「内部用」という慣習の印）に置き、表の <code>celsius</code> はプロパティが担当する、という住み分けにします。</p>
+      <p>setter のないプロパティは「読めるが書けない」読み取り専用になります。代入すると <code>AttributeError: property 'fahrenheit' ... has no setter</code> になります。派生属性の標準形はこの読み取り専用です。</p>
+      <p>⚠ 先回り：いちばんの罠は、setter の中で <code>self.celsius = value</code> と<strong>自分自身に代入</strong>してしまうことです。setter が自分を呼び続けて <code>RecursionError</code> になります。実データは必ず裏の名前 <code>self._celsius</code> に入れてください。もう1つ、setter のメソッド名は元のプロパティと<strong>同名</strong>にします。別名で定義してもエラーにはならず、ただのメソッドが増えるだけでプロパティにはなりません。左のステージで、属性アクセスの裏側を見てから練習に進んでください。</p>
+    </div>
+  </section>
+
+<section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">t.celsius と書く（読むとき）</div><div class="arrow">↓</div>
+        <div class="node">プロパティのメソッドが呼ばれる</div><div class="arrow">↓</div>
+        <div class="node">裏の _celsius を返す</div><div class="arrow">↓</div>
+        <div class="node">t.celsius = 25 と書く（書くとき）</div><div class="arrow">↓</div>
+        <div class="node">setter が値を検証する</div><div class="arrow">↓</div>
+        <div class="node">裏の _celsius に入れる</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">呼ぶ側の書き方は属性そのものです。裏側でメソッドが動いているのがプロパティです。</p>
+    </div>
+  </section>
+
+<section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードを実行して、<code>77.0</code> と出ることを確認しましょう。<code>t.fahrenheit</code> と括弧なしで読むと、裏ではメソッドが計算して返しています。</p>
+      <p><strong>② 穴埋め：</strong><code>Score</code> クラスの setter を補いましょう。<code>@___.setter</code> の <code>___</code> には元のプロパティ名 <code>value</code> が入り、実データを入れる先は <code>self._value</code> です（<code>self.value</code> に入れると無限再帰になります）。<code>Score(85)</code> で <code>85</code> と出れば成功です。</p>
+      <p><strong>③ 自力：</strong><code>Circle</code> クラスに半径 <code>radius</code> を持たせ、面積 <code>area</code> を読み取り専用プロパティ（<code>3.14 * radius ** 2</code>）にしてください。半径10で <code>314.0</code> が出れば成功です。解答例は ② と ③ を合わせた完成版です。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">class Thermometer:
+    def __init__(self, celsius):
+        self._celsius = celsius
+
+    @property
+    def fahrenheit(self):
+        return self._celsius * 9 / 5 + 32
+
+t = Thermometer(25)
+print(t.fahrenheit)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+<section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. プロパティを読むときの書き方は？</p>
+        <div class="opts">
+          <button data-opt="0">t.fahrenheit （括弧なし。属性のように読める）</button><button data-opt="1">t.fahrenheit()</button><button data-opt="2">t.get_fahrenheit と自動で変換される</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. setter の中で実データを入れる先は？</p>
+        <div class="opts">
+          <button data-opt="0">self.celsius</button><button data-opt="1">self._celsius （裏の名前）</button><button data-opt="2">グローバル変数</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. setter のないプロパティに代入すると？</p>
+        <div class="opts">
+          <button data-opt="0">AttributeError （読み取り専用）</button><button data-opt="1">静かに無視される</button><button data-opt="2">自動で setter が作られる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 派生属性（計算して返す）の利点は？</p>
+        <div class="opts">
+          <button data-opt="0">値を持たないので「片方だけ古い」事故が起きない</button><button data-opt="1">計算が速くなる</button><button data-opt="2">メモリを必ず節約できる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+<section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>cached_property と deleter。</strong><code>functools.cached_property</code> は「最初に読んだときだけ計算して、以後は値を覚えておく」プロパティです。重いが変わらない派生値に向きます。<code>@x.deleter</code> で <code>del obj.x</code> の処理も定義できます。使う場面は限られますが、「読む・書く・消す」の3点セットがプロパティの全体像です。</p>
+      <p><strong>プロパティにしすぎない。</strong>検証や計算が要るときだけプロパティにします。単なる入れ物なら素の属性で十分です。全部をプロパティにすると読みにくくなるだけですし、必要になってから変えても、呼ぶ側の書き方は変わりません。また、プロパティは属性の顔をしているので、呼ぶ側は「軽い読み取り」のつもりで何度も読みます。中でファイル読み込みや大きな計算をするのは避け、重い処理は普通のメソッド（括弧付き）にして「処理だ」と分かる形にしてください。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#property" target="_blank" rel="noopener">組み込み関数 property()（Python公式ドキュメント）</a></p>
+      <p>公式 HOWTO: <a href="https://docs.python.org/ja/3/howto/descriptor.html" target="_blank" rel="noopener">ディスクリプタ HOWTO（Python公式ドキュメント）</a> — プロパティの裏側の仕組みです。</p>
+    </div>
+  </section>
+  </div>
+
+  <section class="digest">
+    <h2>10-8 プロパティ入門 — 属性の顔をしたメソッド（読むだけ版）</h2>
+    <p>プロパティは「属性の顔をしたメソッド」です。付けておくと、呼ぶ側は普通の属性のように、括弧なしで読めます。</p>
+    <p>使いどころは2つです。1つは、摂氏から華氏のように、元の値から計算して返す「派生属性」。値を持たず毎回計算するので、片方だけ古いままになる事故が起きません。もう1つは、代入のときにチェックを挟むことです。不正な値が入る入口を塞げます。</p>
+    <p>実データは、先頭に印の付いた裏の名前の場所に置くのが約束です。パソコンでは、温度計の例を動かして、読み書きの裏側を確かめる練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  "code": "print(t.fahrenheit)",
+  "tokens": [
+    "print",
+    "(",
+    "t",
+    ".",
+    "fahrenheit",
+    ")"
+  ],
+  "steps": [
+    {
+      "hl": [
+        2
+      ],
+      "focus": "温度計を作る",
+      "note": "Thermometer(25) で実物を作ります。__init__ の self.celsius = celsius という代入は、そのまま setter 経由で検証されてから裏の名前に入ります。",
+      "code": "t = Thermometer(25)"
+    },
+    {
+      "hl": [
+        2
+      ],
+      "focus": "setter が検証して裏にしまう",
+      "note": "setter は「絶対零度（-273.15）より低くないか」を確かめてから、実データを裏の名前 self._celsius に入れます。",
+      "code": "        self._celsius = value"
+    },
+    {
+      "hl": [
+        2,
+        3
+      ],
+      "focus": "属性のように読める",
+      "note": "t.celsius と書くだけで、プロパティのメソッドが裏の _celsius を返します。括弧は要りません。",
+      "code": "print(t.celsius)",
+      "bubble": "25"
+    },
+    {
+      "hl": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "focus": "派生属性は毎回計算する",
+      "note": "fahrenheit は値を持たず、読むたびに _celsius から計算します。celsius を変えれば必ず追いつくので、「片方だけ古い」事故が起きません。",
+      "code": "print(t.fahrenheit)",
+      "bubble": "77.0"
+    },
+    {
+      "hl": [
+        2,
+        3,
+        4
+      ],
+      "focus": "読み取り専用への代入",
+      "note": "fahrenheit には setter がないので、代入しようとすると AttributeError になります。読めるが書けない、それが派生属性の標準形です。",
+      "code": "t.fahrenheit = 100",
+      "bubble": "AttributeError"
+    }
+  ],
+  "quiz": [
+    {
+      "answer": 0,
+      "why": "@property を付けたメソッドは、呼ぶ側からは属性のように、括弧なしで読めます。"
+    },
+    {
+      "answer": 1,
+      "why": "実データは裏の名前 self._celsius に入れます。self.celsius に入れると setter が自分を呼び続けて RecursionError になります。"
+    },
+    {
+      "answer": 0,
+      "why": "setter のないプロパティは読み取り専用で、代入すると AttributeError になります。派生属性の標準形です。"
+    },
+    {
+      "answer": 0,
+      "why": "派生属性は値を持たず毎回計算するので、元データを変えれば必ず追いつきます。「片方だけ古いまま」という事故が起きないのが価値です。"
+    }
+  ],
+  "answerCode": "class Score:\n    def __init__(self, value):\n        self.value = value\n\n    @property\n    def value(self):\n        return self._value\n\n    @value.setter\n    def value(self, v):\n        if v < 0 or v > 100:\n            raise ValueError(\"点数は0〜100です\")\n        self._value = v\n\nclass Circle:\n    def __init__(self, radius):\n        self.radius = radius\n\n    @property\n    def area(self):\n        return 3.14 * self.radius ** 2\n\ns = Score(85)\nprint(s.value)\nc = Circle(10)\nprint(c.area)",
+  "speechText": "プロパティは、属性の顔をしたメソッドです。印を付けたメソッドは、呼ぶ側からは、属性のように読めます。かっこは、要りません。使いどころは、ふたつです。ひとつは、摂氏から華氏を計算して返すような、派生属性です。値を持たずに毎回計算するので、片方だけ古いまま、という事故が起きません。もうひとつは、代入のときに、チェックを挟むことです。不正な値が入る入口を、塞げます。実データは、裏の名前の場所に置くのが約束です。代入の処理の中で、自分自身に代入してしまうと、処理が自分を呼び続けて、エラーになります。ここは、いちばんの注意点です。左のステージで、属性アクセスの裏側を見てから、練習に進んでください。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

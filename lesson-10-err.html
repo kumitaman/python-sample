@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>よくあるエラー集 — 第10章の逆引き表 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第10章 クラス ／ よくあるエラー集</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第10章で出会うエラーと「エラーにならない罠」を1つの表に集約しました。クラスまわりのエラーは、メッセージの中の<strong>クラス名・属性名</strong>が手がかりです。エラーが出たら、まずメッセージの<strong>最終行</strong>をこの表で引いてください。</p>
+      <table style="border-collapse:collapse;width:100%;font-size:14px">
+        <tr>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">症状・エラーメッセージ</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">意味（何が起きたか）</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">直し方</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">該当レッスン</th>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>ValueError: mutable default ... for field x is not allowed: use default_factory</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">dataclass のフィールドに <code>[]</code> などの可変値を直接デフォルトにした</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>field(default_factory=list)</code> を使う</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">10-7 dataclass 入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>TypeError: non-default argument 'b' follows default argument</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">デフォルトなしフィールドをデフォルトありの後ろに書いた</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">デフォルトなしを先に並べる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">10-7 dataclass 入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>dataclasses.FrozenInstanceError</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>frozen=True</code> のインスタンスに代入した</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>replace()</code> で新しいものを作る</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">10-7 dataclass 入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>TypeError: unhashable type</code>（dataclass をキーにしたとき）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">既定の dataclass（<code>eq=True</code>・非 frozen）は <code>__hash__</code> が None</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">辞書のキーや集合に入れるなら <code>frozen=True</code> にする</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">10-7 dataclass 入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>RecursionError: maximum recursion depth exceeded</code>（プロパティで）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">setter の中で <code>self.x = value</code> と自分自身に代入した</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">裏の名前 <code>self._x = value</code> に入れる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">10-8 プロパティ入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>AttributeError: property 'celsius' of 'Thermometer' object has no setter</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">setter のないプロパティに代入した</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>@celsius.setter</code> を付けるか、読み取り専用として使う</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">10-8 プロパティ入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">（罠）<code>@x.setter</code> を付けたのに代入で検証が動かない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">setter メソッドの名前がプロパティと別名で、ただのメソッドになっている</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">setter メソッドの名前はプロパティと同じ <code>x</code> にする</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">10-8 プロパティ入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">（罠）<code>__init__</code> に引数が出てこない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">フィールドに型アノテーションを書き忘れた（<code>x = 0</code> だけ書いた）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>x: int = 0</code> とアノテーションを付ける</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">10-7 dataclass 入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>TypeError: __init__() missing 1 required positional argument</code>（派生フィールドで）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>__post_init__</code> で使う派生フィールドを <code>field(init=False)</code> にし忘れた</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">派生フィールドは <code>field(init=False)</code> にする</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">10-7 dataclass 入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>ValueError</code>（<code>@dataclass(order=True, eq=False)</code> で）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>order=True</code> には <code>eq=True</code> が必要</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>eq</code> は既定の True のままにする</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">10-7 dataclass 入門</td>
+        </tr>
+      </table>
+      <p>表にないエラーに出会ったら、基本手順（最終行 → 行番号 → 該当行を読む）で読み解くのが基本です。</p>
+      <p>⚠ 先回り：第10章のエラーの多くは「代入の向き」の事故です。setter の中で自分自身に代入する、共有される場所にリストを置く、凍結したものに代入する——どれも「どこに書いたか」が原因です。左のステージでは、代表的な <code>RecursionError</code> の出方と直し方を見せます。</p>
+    </div>
+  </section>
+
+<section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① エラーを体験：</strong>下の欄のコードをそのまま実行して、どんなエラーが出るか確認しましょう。最終行に <code>RecursionError</code> と出るはずです。</p>
+      <p><strong>② 直してみる：</strong>原因は、setter の中で <code>self.celsius = value</code> と自分自身に代入していることです。実データを裏の名前 <code>self._celsius = value</code> に入れるよう直しましょう。<code>25</code> と表示されれば成功です。</p>
+      <p><strong>③ 自力：</strong>華氏を返す読み取り専用プロパティ <code>fahrenheit</code> を足して、<code>77.0</code> も表示してみましょう。解答例は ③ まで含めた完成版です。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">class Thermometer:
+    def __init__(self, celsius):
+        self.celsius = celsius
+
+    @property
+    def celsius(self):
+        return self._celsius
+
+    @celsius.setter
+    def celsius(self, value):
+        if value &lt; -273.15:
+            raise ValueError(&quot;絶対零度より低くはできません&quot;)
+        self.celsius = value  # ← ここが事故のもと
+
+t = Thermometer(25)
+print(t.celsius)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+<section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. プロパティの setter で <code>RecursionError: maximum recursion depth exceeded</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">setter の中で <code>self.x = value</code> と自分自身に代入したから</button><button data-opt="1">温度が絶対零度より低かったから</button><button data-opt="2">プロパティの名前が長すぎたから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. dataclass で <code>ValueError: mutable default ... is not allowed: use default_factory</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">フィールド名の綴りを間違えたから</button><button data-opt="1">辞書のキーに使ったから</button><button data-opt="2">リストなどの可変値を、フィールドのデフォルトに直接書いたから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>dataclasses.FrozenInstanceError</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0"><code>frozen=True</code> のインスタンスに代入したから</button><button data-opt="1">頁数が 0 以下だったから</button><button data-opt="2">フィールドの並び順が逆だったから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>AttributeError: property 'celsius' ... has no setter</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">裏の名前を間違えたから</button><button data-opt="1">setter のないプロパティに代入したから</button><button data-opt="2">絶対零度より低い値を入れたから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+<section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>トレースバックの読み方。</strong>エラーが出ると、Pythonは「トレースバック」という記録を表示します。読む順番は、まず<strong>最終行</strong>です。そこにエラーの名前と理由が書かれています。次に、その少し上にある<strong>行番号</strong>を確認し、自分のコードのその行を読むと、原因の箇所が分かります。クラスまわりのエラーでは、メッセージの中のクラス名・属性名が強い手がかりになります。</p>
+      <p>たとえば左のステージの例では、最終行が <code>RecursionError: maximum recursion depth exceeded</code> です。「再帰の深さの上限を超えた」という意味で、プロパティの setter が自分自身を呼び続けたことが原因だと分かります。直し方は、実データを裏の名前 <code>self._x</code> に入れることです。なお、dataclass の <code>ValueError: mutable default ... use default_factory</code> のように、エラーメッセージ自体が直し方まで教えてくれることもあります。最終行は最後まで読む価値があります。</p>
+      <p>公式ドキュメント: <a href="https://docs.python.org/ja/3/library/exceptions.html" target="_blank" rel="noopener">組み込み例外（Python公式ドキュメント）</a> — エラーの名前ごとの意味を引けます。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/errors.html" target="_blank" rel="noopener">エラーと例外（Python公式ドキュメント）</a> — トレースバックの読み方の公式解説です。</p>
+    </div>
+  </section>
+  </div>
+
+  <section class="digest">
+    <h2>よくあるエラー集 — 第10章の逆引き表（読むだけ版）</h2>
+    <p>第10章で出会うエラーを集めた逆引き表です。エラーが出たら、まずメッセージの最後の行を見て、エラーの名前を表で引いてください。クラスまわりのエラーは、メッセージの中のクラス名や属性名が手がかりです。</p>
+    <p>リストを初期値に直接書くと値のエラー、凍結した入れ物に代入すると専用のエラー、読むだけの属性に代入すると属性のエラーになります。代入の処理の中で自分自身に代入すると、処理が自分を呼び続けて、再帰のエラーになります。</p>
+    <p>直し方の代表例は、作り方を指定する書き方にすること、新しいものを作り直すこと、実データを裏の名前の場所に入れることです。パソコンでは、エラーが出る様子をステージで見たり、わざとエラーになるコードを直す練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  "code": "self.celsius = value",
+  "tokens": [
+    "self",
+    ".",
+    "celsius",
+    " = ",
+    "value"
+  ],
+  "steps": [
+    {
+      "hl": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "focus": "代入すると setter が呼ばれる",
+      "note": "t.celsius = 25 のような代入をすると、裏で celsius の setter が呼ばれます。ここまでは正常です。",
+      "code": "t.celsius = 25"
+    },
+    {
+      "hl": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "focus": "setter の中身",
+      "note": "setter の中で self.celsius = value と書いてあると、それは「また celsius への代入」なので、setter がもう一度呼ばれます。",
+      "code": "        self.celsius = value"
+    },
+    {
+      "hl": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "focus": "エラー発生",
+      "note": "setter が自分を呼び続け、再帰の深さの上限を超えて RecursionError になります。プログラムはここで止まります。",
+      "code": "        self.celsius = value",
+      "bubble": "RecursionError"
+    },
+    {
+      "hl": [
+        0,
+        1
+      ],
+      "focus": "最終行から読む",
+      "note": "最終行には「再帰の深さの上限を超えた」と書かれています。直し方は、実データを裏の名前 self._celsius に入れることです。",
+      "code": "        self._celsius = value",
+      "bubble": "25"
+    }
+  ],
+  "quiz": [
+    {
+      "answer": 0,
+      "why": "setter の中で self.x に代入すると、setter が自分自身を呼び続けます。実データは裏の名前 self._x に入れます。"
+    },
+    {
+      "answer": 2,
+      "why": "可変デフォルトは直接書けません。field(default_factory=list) と書けば、インスタンスごとに新しいリストが作られます。エラーメッセージ自体が直し方を教えてくれています。"
+    },
+    {
+      "answer": 0,
+      "why": "frozen=True は「作ったら変えない」宣言です。代入はエラーになります。変えたいときは replace() で新しいものを作ります。"
+    },
+    {
+      "answer": 1,
+      "why": "setter のないプロパティは読み取り専用です。代入したいなら @celsius.setter を付けるか、読み取り専用として使います。"
+    }
+  ],
+  "answerCode": "class Thermometer:\n    def __init__(self, celsius):\n        self.celsius = celsius\n\n    @property\n    def celsius(self):\n        return self._celsius\n\n    @celsius.setter\n    def celsius(self, value):\n        if value < -273.15:\n            raise ValueError(\"絶対零度より低くはできません\")\n        self._celsius = value\n\n    @property\n    def fahrenheit(self):\n        return self._celsius * 9 / 5 + 32\n\nt = Thermometer(25)\nprint(t.celsius)\nprint(t.fahrenheit)",
+  "speechText": "このページは、だいじゅっ章で出会うエラーを集めた、逆引き表です。エラーが出たら、まず、メッセージの、最後の行を見てください。そこに、エラーの名前と、理由が書かれています。クラスまわりのエラーは、メッセージの中の、クラス名や属性名が手がかりです。リストのような、変わりうるものを、初期値に直接書くと、値のエラーになります。作り方を指定する書き方にするのが、直し方です。変更を禁止した入れ物に代入すると、専用のエラーになります。新しいものを作り直してください。代入の処理の中で、自分自身に代入してしまうと、処理が自分を呼び続けて、再帰のエラーになります。実データは、裏の名前の場所に入れるのが約束です。エラーは、失敗ではなく、パイソンからの返事です。左のステージで、エラーが出る様子と直し方を確認してから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

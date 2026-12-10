@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10-7 dataclass 入門 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第10章 クラス ／ 10-7 dataclass 入門</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>10-1 〜 10-6 ではクラスを手で書いてきました。データを入れるだけのクラスでは、<code>__init__</code> と <code>__repr__</code> と <code>__eq__</code> が毎回同じ形になります。その定型を自動生成するのが <code>@dataclass</code> です。</p>
+      <p>書き方は、クラスの上に <code>@dataclass</code> と書き、中に <code>title: str</code> のように<strong>型アノテーション付きのフィールド宣言</strong>を並べるだけです。宣言の並びがそのまま <code>__init__</code> の引数の順序になり、<code>print</code> すれば <code>Book(title='羅生門', ...)</code> の形で表示され（<code>__repr__</code>）、<code>==</code> は中身で比べられます（<code>__eq__</code>）。アノテーションを書き忘れた変数はフィールドとして扱われず、<code>__init__</code> にも出てきません。</p>
+      <p>注意点は3つです。① デフォルトありのフィールドは後ろに置きます（前に置くと <code>TypeError: non-default argument follows default argument</code>。関数の仮引数と同じ規則です）。② リストなどの可変デフォルトを <code>books: list = []</code> と直接書くことはできず、<code>ValueError</code> になります。<code>field(default_factory=list)</code> と書けば、インスタンスごとに新しいリストが作られ、10-3 の共有事故を型で防げます。③ 既定の dataclass は <code>__eq__</code> を持つため <code>__hash__</code> が消え、辞書のキーや集合の要素にできません。キーにしたい入れ物は <code>@dataclass(frozen=True)</code> にします。作った後の代入は禁止になりますが、ハッシュ可能になります（変えたいときは <code>replace()</code> で新しいものを作ります）。</p>
+      <p>生成直後の検証は <code>__post_init__</code> に書きます。自動生成された <code>__init__</code> の最後に呼ばれるので、「頁数は1以上」のような約束をここで守らせます。</p>
+      <p>⚠ 先回り：<code>dataclasses</code> は、このサイト内の実行環境には含まれていない見込みです。このレッスンの練習は、自分のPCのPython（実環境）で試してください。各コードには検証済みの期待出力を付けています。左のステージで、宣言からメソッドが生まれる様子を見てから進みましょう。</p>
+    </div>
+  </section>
+
+<section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">@dataclass をクラスに付ける</div><div class="arrow">↓</div>
+        <div class="node">フィールド宣言（title: str など）を読む</div><div class="arrow">↓</div>
+        <div class="node">__init__ ・ __repr__ ・ __eq__ を自動生成する</div><div class="arrow">↓</div>
+        <div class="node">生成時に __post_init__ で検証する</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">手書きなら15行ほどになる定型が、宣言だけになります。フィールドの並びが、そのまま __init__ の引数の順序です。</p>
+    </div>
+  </section>
+
+<section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄の <code>Book</code> を、自分のPCのPythonに打ち込んで動かしましょう。表示が <code>Book(title=...)</code> の形になれば、<code>__repr__</code> が自動生成された証拠です。<code>pages=0</code> で作ると <code>ValueError</code> になることも確かめてください（<code>__post_init__</code> の検証です）。</p>
+      <p><strong>② 穴埋め：</strong><code>Library</code> クラスに <code>books: list = field(default_factory=list)</code> と書いて、2つの図書館を作り、片方に本を入れても、もう片方の <code>books</code> が空のままであることを確認しましょう。<code>field(___)</code> の <code>___</code> に入るのは <code>default_factory=list</code> です。渡すのはリストそのものではなく「作る関数」である点がポイントです。</p>
+      <p><strong>③ 自力：</strong><code>@dataclass(frozen=True)</code> で <code>Card(title: str, pages: int)</code> を作り、同じ値の2枚が <code>==</code> で <code>True</code> になり、集合に入れると重複が1枚になることを確認してください。代入しようとすると <code>FrozenInstanceError</code> になることも確かめてください。解答例は ①〜③ をまとめた完成版です。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">from dataclasses import dataclass
+
+@dataclass
+class Book:
+    title: str
+    author: str
+    pages: int
+    price: int = 0
+
+    def __post_init__(self):
+        if self.pages &lt;= 0:
+            raise ValueError(&quot;pages は 1 以上にしてください&quot;)
+
+print(Book(&quot;走れメロス&quot;, &quot;太宰治&quot;, 90, 400))
+print(Book(&quot;走れメロス&quot;, &quot;太宰治&quot;, 90, 400) == Book(&quot;走れメロス&quot;, &quot;太宰治&quot;, 90, 400))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+<section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>@dataclass</code> が自動生成するのは？</p>
+        <div class="opts">
+          <button data-opt="0">__init__ ・ __repr__ ・ __eq__</button><button data-opt="1">ファイルの読み書き</button><button data-opt="2">__iter__ と __next__</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. リストのフィールドの正しいデフォルトは？</p>
+        <div class="opts">
+          <button data-opt="0"><code>books: list = []</code></button><button data-opt="1"><code>field(default_factory=list)</code></button><button data-opt="2"><code>books: list = list</code></button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 非 frozen の dataclass が辞書のキーにできない理由は？</p>
+        <div class="opts">
+          <button data-opt="0">__eq__ が生まれると __hash__ が消えるため</button><button data-opt="1">名前が長いため</button><button data-opt="2">dataclass は辞書と併用できないため</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 生成直後の検証を書く場所は？</p>
+        <div class="opts">
+          <button data-opt="0">__str__</button><button data-opt="1">__post_init__</button><button data-opt="2">__del__</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+<section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>ClassVar と InitVar。</strong>フィールドにしたくないクラス変数は <code>ClassVar</code> で注釈を付けます（10-3 のクラス変数との住み分けです）。<code>__post_init__</code> にだけ渡したい初期化専用の引数は <code>InitVar</code> で宣言します。フィールドとしては残りません。</p>
+      <p><strong>order=True。</strong><code>@dataclass(order=True)</code> と書くと、<code>&lt;</code> などの大小比較も自動生成されます。ただし <code>eq</code> は既定の <code>True</code> のままにしてください。<code>order=True, eq=False</code> と書くと <code>ValueError</code> になります。</p>
+      <p><strong>使いどころの線引き。</strong>dataclass は「データの入れ物」専用の道具です。振る舞い中心のクラスにまで使うのではなく、入れ物らしいクラスに絞ると効果がはっきりします。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/dataclasses.html" target="_blank" rel="noopener">dataclasses（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+  </div>
+
+  <section class="digest">
+    <h2>10-7 dataclass 入門（読むだけ版）</h2>
+    <p>データを入れるだけのクラスでは、初期化・表示・等しさの判定が毎回同じ形になります。dataclass は、その定型を自動で用意してくれる仕組みです。型の印を付けた項目を並べるだけで、初期化や表示がそろいます。</p>
+    <p>リストのような「変わりうるもの」を初期値にするときは、作り方を指定する書き方にして、実物ごとに新しいリストが作られるようにします。作った後に変更を禁止する指定もでき、その場合は辞書のキーや集合にも入れられます。</p>
+    <p>作った直後のチェックは、専用の場所に書きます。パソコンでは、自分の環境のPythonで実際に動かして確かめる練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  "code": "b = Book(\"羅生門\", \"芥川龍之介\", 120, 500)",
+  "tokens": [
+    "b",
+    " = ",
+    "Book",
+    "(",
+    "\"",
+    "羅生門",
+    "\"",
+    ", ",
+    "\"",
+    "芥川龍之介",
+    "\"",
+    ", ",
+    "120",
+    ", ",
+    "500",
+    ")"
+  ],
+  "steps": [
+    {
+      "hl": [
+        0
+      ],
+      "focus": "デコレータを付ける",
+      "note": "@dataclass は「クラスを受け取って、メソッドを付け足して返す」デコレータです（11-3 で正式に学びます）。",
+      "code": "@dataclass"
+    },
+    {
+      "hl": [
+        5
+      ],
+      "focus": "フィールド宣言",
+      "note": "title: str のような、アノテーション付きの宣言がフィールドになります。この並びが __init__ の引数の順序になります。",
+      "code": "    title: str"
+    },
+    {
+      "hl": [
+        14
+      ],
+      "focus": "デフォルトは後ろに",
+      "note": "デフォルトありのフィールドは、デフォルトなしの後ろに置きます。関数の仮引数と同じ規則で、逆にすると TypeError になります。",
+      "code": "    price: int = 0"
+    },
+    {
+      "hl": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "focus": "実物を作る",
+      "note": "自動生成された __init__ が働き、宣言した順に値が入ります。最後に __post_init__ の検証も走ります。",
+      "code": "b = Book(\"羅生門\", \"芥川龍之介\", 120, 500)"
+    },
+    {
+      "hl": [
+        0,
+        2
+      ],
+      "focus": "__repr__ が自動生成された証拠",
+      "note": "print すると Book(title=...) の形で表示されます。手書きでは毎回書いていた __repr__ が、宣言から生まれています。",
+      "code": "print(b)",
+      "bubble": "Book(title='羅生門', author='芥川龍之介', pages=120, price=500)"
+    },
+    {
+      "hl": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "focus": "__eq__ は中身で比べる",
+      "note": "別の実物でも、中身が同じなら == は True です。これも自動生成された __eq__ の働きです。",
+      "code": "print(b == Book(\"羅生門\", \"芥川龍之介\", 120, 500))",
+      "bubble": "True"
+    }
+  ],
+  "quiz": [
+    {
+      "answer": 0,
+      "why": "@dataclass は、フィールド宣言から __init__・__repr__・__eq__ を自動生成します。データの入れ物の定型を肩代わりする道具です。"
+    },
+    {
+      "answer": 1,
+      "why": "可変デフォルトを直接書くと ValueError になります。field(default_factory=list) なら、インスタンスごとに新しいリストが作られます。"
+    },
+    {
+      "answer": 0,
+      "why": "既定の dataclass は __eq__ を持つため __hash__ が None になり、キーや集合の要素にすると TypeError になります。キーにしたいときは frozen=True にします（10-5 の回収）。"
+    },
+    {
+      "answer": 1,
+      "why": "__post_init__ は自動生成された __init__ の最後に呼ばれます。検証や派生計算の置き場所です。"
+    }
+  ],
+  "answerCode": "from dataclasses import dataclass, field\n\n@dataclass\nclass Book:\n    title: str\n    author: str\n    pages: int\n    price: int = 0\n\n    def __post_init__(self):\n        if self.pages <= 0:\n            raise ValueError(\"pages は 1 以上にしてください\")\n\n@dataclass\nclass Library:\n    name: str\n    books: list = field(default_factory=list)\n\n@dataclass(frozen=True)\nclass Card:\n    title: str\n    pages: int\n\nprint(Book(\"走れメロス\", \"太宰治\", 90, 400))\nprint(Book(\"走れメロス\", \"太宰治\", 90, 400) == Book(\"走れメロス\", \"太宰治\", 90, 400))\n\nlib1 = Library(\"本館\")\nlib2 = Library(\"別館\")\nlib1.books.append(\"羅生門\")\nprint(lib2.books)\n\ncard1 = Card(\"羅生門\", 120)\ncard2 = Card(\"羅生門\", 120)\nprint(card1 == card2)\nprint(len({card1, card2}))",
+  "speechText": "データを入れるだけのクラスでは、初期化や表示や、等しさの判定が、毎回同じ形になります。その定型を自動で用意するのが、データクラスです。クラスの上に印を付けて、型の印を付けた項目を並べるだけで、初期化と表示と、等しさの判定がそろいます。項目の並びが、そのまま、初期化の引数の順序になります。注意点は、みっつです。初期値のある項目は、後ろに置くこと。リストのような、変わりうるものを初期値にするときは、作り方を指定して、実物ごとに新しいリストが作られるようにすること。辞書のキーや集合に入れたい入れ物は、作った後の変更を禁止する指定にすることです。作った直後のチェックは、専用の場所に書きます。このレッスンの練習は、自分のパソコンのパイソンで試してください。左のステージで、宣言からメソッドが生まれる様子を見てから進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

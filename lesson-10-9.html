@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10-9 図書館の蔵書カード — dataclassとプロパティで書き直す | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第10章 クラス ／ 10-9 図書館の蔵書カード — 10-6 を dataclass とプロパティで書き直す</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第10章の総仕上げです。10-6 の図書管理クラス（Book6＋Library）を、10-7 の dataclass と 10-8 のプロパティで書き直します。「同じものが短く・安全になる」ことを体感するのが目的です。新しい文法は出てきません。</p>
+      <p><strong>仕様は2つのクラスです。</strong>① <code>Book</code>（dataclass）：<code>title</code>・<code>author</code>・<code>pages</code>・<code>price = 0</code> を持ち、<code>__post_init__</code> で頁数を検証します。「厚い本かどうか」の <code>is_thick</code> は、値を持たず頁数から判定するプロパティです。② <code>Library</code>（dataclass）：<code>books</code> は <code>field(default_factory=list)</code> で用意し、<code>add</code> / <code>find</code> と、合計の派生プロパティ <code>total_pages</code> ・ <code>total_price</code> を持ちます。</p>
+      <p><strong>確認するポイントは3つです。</strong>合計が830頁・1,700円になること（合計はプロパティが毎回計算するので、<code>add</code> のたびに自動で追いつきます）。<code>find</code> で検索でき、<code>is_thick</code> が判定できること。そして、別の図書館を作っても本が共有されないこと（<code>default_factory</code> により、10-3 の共有事故が起きません）。</p>
+      <p><code>find("ない本")</code> は <code>None</code> を返します。「失敗の扱いは設計で決める」（10-6）の型どおり、無いときの扱いを先に決めてあるからです。</p>
+      <p>⚠ 先回り：dataclass を使うため、このプロジェクトは自分のPCのPython（実環境）で試してください。下の数値はすべて実環境のPythonで検証済みの値です。左のステージで流れを見てから、練習に進んでください。</p>
+    </div>
+  </section>
+
+<section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">Book を作る（__post_init__ で頁数を検証）</div><div class="arrow">↓</div>
+        <div class="node">lib.add(book) で蔵書に加える</div><div class="arrow">↓</div>
+        <div class="node">lib.total_pages を読む</div><div class="arrow">↓</div>
+        <div class="node">プロパティが蔵書を毎回合計する</div><div class="arrow">↓</div>
+        <div class="node">最新の合計が返る</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">合計は保存せず、読むたびに計算します。本を加えるたびに、合計は自動で追いつきます。</p>
+    </div>
+  </section>
+
+<section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄の完成形を、自分のPCのPythonで実行しましょう。蔵書数3、合計ページ数830、合計金額1700円、「ない本: None」の順に出れば成功です。</p>
+      <p><strong>② 確認：</strong><code>Library("別館")</code> をもう1つ作り、その <code>books</code> が空で、本館と別物であることを確かめましょう（<code>lib.books is not lib2.books</code> が <code>True</code> になること）。<code>default_factory</code> が共有事故を防いでいる証拠です。</p>
+      <p><strong>③ 発展：</strong>著者で検索する <code>find_by_author(author)</code> を足し、該当する本のリストを返してください。「集めて返す」型です。解答例は ③ まで含めた版です。他の発展課題（frozen の蔵書カード、貸出状態を守るプロパティ）は深掘りに置きました。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">from dataclasses import dataclass, field
+
+@dataclass
+class Book:
+    title: str
+    author: str
+    pages: int
+    price: int = 0
+
+    def __post_init__(self):
+        if self.pages &lt;= 0:
+            raise ValueError(&quot;pages は 1 以上にしてください&quot;)
+
+    @property
+    def is_thick(self):
+        return self.pages &gt;= 300
+
+@dataclass
+class Library:
+    name: str
+    books: list = field(default_factory=list)
+
+    def add(self, book):
+        self.books.append(book)
+
+    def find(self, title):
+        for book in self.books:
+            if book.title == title:
+                return book
+        return None
+
+    @property
+    def total_pages(self):
+        return sum(book.pages for book in self.books)
+
+    @property
+    def total_price(self):
+        return sum(book.price for book in self.books)
+
+lib = Library(&quot;本館&quot;)
+lib.add(Book(&quot;羅生門&quot;, &quot;芥川龍之介&quot;, 120, 500))
+lib.add(Book(&quot;吾輩は猫である&quot;, &quot;夏目漱石&quot;, 620, 800))
+lib.add(Book(&quot;走れメロス&quot;, &quot;太宰治&quot;, 90, 400))
+print(&quot;蔵書数:&quot;, len(lib.books))
+print(&quot;合計ページ数:&quot;, lib.total_pages)
+print(&quot;合計金額:&quot;, lib.total_price, &quot;円&quot;)
+print(&quot;羅生門の著者:&quot;, lib.find(&quot;羅生門&quot;).author)
+print(&quot;吾輩は猫である は厚い:&quot;, lib.find(&quot;吾輩は猫である&quot;).is_thick)
+print(&quot;羅生門 は厚い:&quot;, lib.find(&quot;羅生門&quot;).is_thick)
+print(&quot;ない本:&quot;, lib.find(&quot;ない本&quot;))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+<section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>Book</code> を dataclass にしたことで、自動で用意されるのは？</p>
+        <div class="opts">
+          <button data-opt="0">__init__ ・ __repr__ ・ __eq__</button><button data-opt="1">貸出と返却の管理</button><button data-opt="2">著者での検索機能</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>books</code> のデフォルトに <code>field(default_factory=list)</code> を使う理由は？</p>
+        <div class="opts">
+          <button data-opt="0">合計の計算が速くなるため</button><button data-opt="1">図書館ごとに新しいリストを作り、共有事故を防ぐため</button><button data-opt="2">リストを空っぽに保つため</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>total_pages</code> をプロパティにしておく利点は？</p>
+        <div class="opts">
+          <button data-opt="0">合計を保存しておける</button><button data-opt="1">本を加えるたびに、自動で最新の合計になる（毎回計算するため）</button><button data-opt="2">括弧を付けて呼べるようになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>lib.find("ない本")</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">エラーになる</button><button data-opt="1">空のリストが返る</button><button data-opt="2">None が返る</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+<section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>発展課題の進め方。</strong>① <strong>frozen の蔵書カード</strong>：<code>@dataclass(frozen=True)</code> の <code>Card(title, pages)</code> を作り、同じ値なら <code>==</code> が <code>True</code> でハッシュも等しく、集合で重複が消えることを確かめてください。② <strong>貸出状態をプロパティで守る</strong>：<code>is_lent</code> の setter で「貸出中の本は二重に貸せない」検証を入れてください。裏の名前との住み分け（10-8）がそのまま使えます。③ <strong>著者で検索</strong>：練習 ③ の <code>find_by_author</code> です。</p>
+      <p><strong>書き直して分かったこと。</strong>10-6 の手書き版と比べると、<code>Book</code> からは <code>__init__</code>・<code>__repr__</code>・<code>__eq__</code> の定型が消え、宣言だけが残りました。合計のような「数え直せば分かる値」はプロパティに寄せると、保存用の属性と二重管理にならずに済みます。「定型は道具に任せ、判断が要る部分だけを自分で書く」のが、この書き直しの収穫です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/dataclasses.html" target="_blank" rel="noopener">dataclasses（Python公式ドキュメント）</a> ／ <a href="https://docs.python.org/ja/3/library/functions.html#property" target="_blank" rel="noopener">組み込み関数 property()（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+  </div>
+
+  <section class="digest">
+    <h2>10-9 図書館の蔵書カード — dataclassとプロパティで書き直す（読むだけ版）</h2>
+    <p>第10章の総仕上げとして、図書管理のクラスを、dataclass とプロパティで書き直します。本のクラスは宣言だけで初期化や表示がそろい、頁数のチェックも作る直後に入ります。</p>
+    <p>図書館の蔵書リストは、図書館ごとに新しいものが用意される書き方にします。合計のページ数や金額は、保存せず、読むたびに計算するプロパティにしました。本を加えるたびに、合計は自動で追いつきます。</p>
+    <p>無い本を探したときは、空を表す値を返す設計です。パソコンでは、自分の環境のPythonで完成形を動かし、合計や検索を確かめる練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  "code": "print(lib.total_pages)",
+  "tokens": [
+    "print",
+    "(",
+    "lib",
+    ".",
+    "total_pages",
+    ")"
+  ],
+  "steps": [
+    {
+      "hl": [
+        2
+      ],
+      "focus": "入れ物は dataclass",
+      "note": "@dataclass の Book は、宣言だけで __init__・__repr__・__eq__ がそろいます。__post_init__ で頁数の検証も入っています。",
+      "code": "@dataclass"
+    },
+    {
+      "hl": [
+        2,
+        3
+      ],
+      "focus": "共有事故を型で防ぐ",
+      "note": "books は field(default_factory=list) で用意します。図書館ごとに新しいリストが作られるので、10-3 の共有事故が起きません。",
+      "code": "    books: list = field(default_factory=list)"
+    },
+    {
+      "hl": [
+        2
+      ],
+      "focus": "本を加える",
+      "note": "Book の実物を作って add で蔵書に加えます。これを3冊分繰り返します。",
+      "code": "lib.add(Book(\"羅生門\", \"芥川龍之介\", 120, 500))"
+    },
+    {
+      "hl": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "focus": "合計はプロパティが計算する",
+      "note": "total_pages は値を持たず、読むたびに蔵書の頁数を合計します。120＋620＋90 で 830 です。",
+      "code": "print(lib.total_pages)",
+      "bubble": "830"
+    },
+    {
+      "hl": [
+        2,
+        3
+      ],
+      "focus": "検索する",
+      "note": "find は題名で探して本そのものを返します。著者は、その本の属性として読めます。",
+      "code": "print(lib.find(\"羅生門\").author)",
+      "bubble": "芥川龍之介"
+    },
+    {
+      "hl": [
+        2,
+        3
+      ],
+      "focus": "無いときは None（設計）",
+      "note": "見つからないときは None を返します。「失敗の扱いは設計で決める」（10-6）の型どおりです。",
+      "code": "print(lib.find(\"ない本\"))",
+      "bubble": "None"
+    }
+  ],
+  "quiz": [
+    {
+      "answer": 0,
+      "why": "dataclass が自動生成するのは __init__・__repr__・__eq__ などの定型です。貸出管理や検索は、自分でメソッドとして書きます。"
+    },
+    {
+      "answer": 1,
+      "why": "default_factory なら、インスタンスごとに新しいリストが作られます。クラスで共有すると、別の図書館の本まで混ざる 10-3 の事故になります。"
+    },
+    {
+      "answer": 1,
+      "why": "プロパティは読むたびに計算するので、add のたびに合計が自動で追いつきます。「片方だけ古い」事故が起きません。"
+    },
+    {
+      "answer": 2,
+      "why": "find は、見つからなければ None を返すと設計されています。「無いときの扱いを先に決める」（10-6）の型です。"
+    }
+  ],
+  "answerCode": "from dataclasses import dataclass, field\n\n@dataclass\nclass Book:\n    title: str\n    author: str\n    pages: int\n    price: int = 0\n\n    def __post_init__(self):\n        if self.pages <= 0:\n            raise ValueError(\"pages は 1 以上にしてください\")\n\n    @property\n    def is_thick(self):\n        return self.pages >= 300\n\n@dataclass\nclass Library:\n    name: str\n    books: list = field(default_factory=list)\n\n    def add(self, book):\n        self.books.append(book)\n\n    def find(self, title):\n        for book in self.books:\n            if book.title == title:\n                return book\n        return None\n\n    @property\n    def total_pages(self):\n        return sum(book.pages for book in self.books)\n\n    @property\n    def total_price(self):\n        return sum(book.price for book in self.books)\n\nlib = Library(\"本館\")\nlib.add(Book(\"羅生門\", \"芥川龍之介\", 120, 500))\nlib.add(Book(\"吾輩は猫である\", \"夏目漱石\", 620, 800))\nlib.add(Book(\"走れメロス\", \"太宰治\", 90, 400))\nprint(\"蔵書数:\", len(lib.books))\nprint(\"合計ページ数:\", lib.total_pages)\nprint(\"合計金額:\", lib.total_price, \"円\")\nprint(\"羅生門の著者:\", lib.find(\"羅生門\").author)\nprint(\"吾輩は猫である は厚い:\", lib.find(\"吾輩は猫である\").is_thick)\nprint(\"羅生門 は厚い:\", lib.find(\"羅生門\").is_thick)\nprint(\"ない本:\", lib.find(\"ない本\"))\n\n# 発展: 著者で検索する\n@dataclass\nclass Library2(Library):\n    def find_by_author(self, author):\n        result = []\n        for book in self.books:\n            if book.author == author:\n                result.append(book)\n        return result\n\nlib2 = Library2(\"別館\")\nprint(\"別館の蔵書数:\", len(lib2.books))\nprint(\"本館と別館でリストは別物:\", lib.books is not lib2.books)\nlib2.add(Book(\"羅生門\", \"芥川龍之介\", 120, 500))\nlib2.add(Book(\"蜘蛛の糸\", \"芥川龍之介\", 60, 300))\nfor b in lib2.find_by_author(\"芥川龍之介\"):\n    print(b.title)",
+  "speechText": "このプロジェクトは、だいじゅっ章の総仕上げです。図書管理のクラスを、データクラスとプロパティで書き直します。同じものが、短く、安全になることを体感するのが目的です。本のクラスは、宣言だけで、初期化や表示がそろいます。頁数のチェックも、作る直後に入ります。図書館の蔵書リストは、図書館ごとに、新しいものが用意される書き方にします。別の図書館を作っても、本が共有される事故は起きません。合計のページ数や金額は、保存せず、読むたびに計算するプロパティにしました。本を加えるたびに、合計は、自動で追いつきます。無い本を探したときは、空を表す値を返します。このプロジェクトは、自分のパソコンのパイソンで試してください。左のステージで流れを見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

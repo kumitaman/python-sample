@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10-1 クラスとインスタンス — 設計図と実物、selfの正体 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第10章 クラス ／ 10-1 クラスとインスタンス — 設計図と実物、selfの正体</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>これまで、データ（リストや辞書）と処理（関数）は別々に置いてきました。<strong>クラス</strong>は、その2つをひとまとめにする仕組みです。合言葉は「<strong>クラス＝設計図、インスタンス＝実物</strong>」。<code>class Dog:</code> が設計図で、<code>Dog("レックス")</code> で作られるのが実物（インスタンス）です。</p>
+      <p>インスタンスが生まれる瞬間には、特別なメソッド <code>__init__</code> が自動で呼ばれ、最初の属性（データ）をセットします。<code>Dog("レックス")</code> の引数は、<code>__init__</code> の仮引数 <code>name</code> に渡されます。</p>
+      <p>最大の謎である <code>self</code> の正体は、「<strong>自動で渡される第1引数</strong>」です。<code>rex.bark()</code> は、実体としては <code>Dog.bark(rex)</code> ——クラス側の関数に、インスタンスを第1引数として渡す呼び出しと等価です。だから <code>self</code> には「そのインスタンス自身」が入ります。そして <code>self</code> はキーワードではなく、<strong>ただの慣習名</strong>です。別名でも動きますが、世界共通の約束として必ず <code>self</code> と書きます。</p>
+      <p>メソッドの中で <code>self.name = name</code> と書くと、「このインスタンスの <code>name</code> 属性」に引数の値をしまいます。左辺の <code>self.</code> が「インスタンスに貼る名前札」、右辺は引数そのもので、同名でも別物です。<code>self.</code> を省いて <code>name = name</code> と書くと、ただのローカル変数への代入になり、属性は作られません。</p>
+      <p>⚠ 先回り1：<code>__init__</code> の綴りは前後にアンダースコア2つずつです。<code>__int__</code> と書いてもその場ではエラーにならず、初期化されないまま作れてしまい、属性を読むときに <code>AttributeError</code> になります。「定義のときは静か、使うときに爆発する」ミスなので、綴りは目で確認する習慣を。</p>
+      <p>⚠ 先回り2：<code>Dog()</code> と引数を忘れると <code>TypeError: Dog.__init__() missing 1 required positional argument: 'name'</code> になります。メッセージがそのまま答えです。また、引数なしで呼ぶメソッドでも第1引数 <code>self</code> は必ず書きます。クラス側から <code>Dog.bark()</code> と呼ぶと、受け取り手がいないため <code>TypeError</code> になります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div>
+<div class="arrow">↓</div>
+        <div class="node">Dog("レックス") で実物を作る</div>
+<div class="arrow">↓</div>
+        <div class="node">__init__ が自動で呼ばれる</div>
+<div class="arrow">↓</div>
+        <div class="node">self にインスタンス自身、name に「レックス」が渡る</div>
+<div class="arrow">↓</div>
+        <div class="node">self.name = name で名前をしまう</div>
+<div class="arrow">↓</div>
+        <div class="node">rex.bark() は Dog.bark(rex) として実行される</div>
+<div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">インスタンス生成からメソッド呼び出しまでの流れです。ポイントは、生成の瞬間に __init__ が自動で走ることと、メソッド呼び出しでは self が自動で補われることです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄の Dog クラスをそのまま実行して、<code>rex.bark()</code> と <code>Dog.bark(rex)</code> が同じ結果になり、最後の比較が <code>True</code> になることを確認しましょう。</p>
+      <p><strong>② 穴埋め：</strong>Cat クラスに挑戦します。<code>class Cat:</code> の下に、<code>def ___</code> には <code>__init__</code> の綴り、代入の左辺には <code>self.</code>、最後の呼び出しにはメソッド名 <code>meow</code> を入れて、<code>Cat("タマ").meow()</code> が「タマ：ニャー」になるようにしましょう。</p>
+      <p><strong>③ 自力：</strong>名前 <code>name</code> と年齢 <code>age</code> を受け取る Person クラスを書き、自己紹介を返すメソッド <code>introduce()</code> を付けてください。<code>Person("クミ", 20)</code> の自己紹介が「クミです。20歳です。」になれば成功です。「解答例を表示」はこの③の答えです。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">class Dog:
+    def __init__(self, name):
+        self.name = name
+
+    def bark(self):
+        return f"{self.name}：ワン！"
+
+rex = Dog("レックス")
+print(rex.bark())
+print(Dog.bark(rex))
+print(Dog.bark(rex) == rex.bark())</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>rex.bark()</code> と等価な呼び出しは？</p>
+        <div class="opts">
+          <button data-opt="0"><code>Dog.bark()</code>（引数なしでよい）</button><button data-opt="1"><code>Dog.bark(rex)</code>（インスタンスが第1引数 <code>self</code> に自動で渡される）</button><button data-opt="2"><code>bark(rex)</code>（クラス名は不要）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>self</code> についての正しい説明は？</p>
+        <div class="opts">
+          <button data-opt="0">Python のキーワードで、他の名前は使えない</button><button data-opt="1">クラスそのものを指す特別な値</button><button data-opt="2">キーワードではなく慣習名。第1引数にはインスタンス自身が自動で渡る</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>Dog("レックス")</code> と書いたとき、引数 <code>"レックス"</code> はどこへ渡されますか？</p>
+        <div class="opts">
+          <button data-opt="0"><code>__init__</code> の仮引数 <code>name</code>（<code>self</code> の次の引数）</button><button data-opt="1"><code>bark</code> メソッドの引数</button><button data-opt="2">クラス変数として全インスタンスに共有される</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>__init__</code> を <code>__int__</code> と書き間違えるとどうなりますか？</p>
+        <div class="opts">
+          <button data-opt="0">定義した時点で <code>SyntaxError</code> になる</button><button data-opt="1">定義は通ってしまうが、初期化されず、属性を読むときに <code>AttributeError</code> になる</button><button data-opt="2"><code>__int__</code> も初期化メソッドとして扱われる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong><code>__init__</code> は値を返してはいけない：</strong><code>__init__</code> の中で <code>return "x"</code> のように値を返すと、インスタンス生成のときに <code>TypeError: __init__() should return None, not 'str'</code> になります。<code>__init__</code> の仕事は「生まれたインスタンスを初期化すること」だけで、戻り値は常に <code>None</code> でなければならないと決まっています。</p>
+      <p><strong><code>type(rex.bark)</code> は <code>method</code>、<code>type(Dog.bark)</code> は <code>function</code>：</strong>クラスの中に定義された実体は関数（function）です。それがインスタンス経由で取り出されると、「第1引数にこのインスタンスを自動で渡す」束縛（バインド）が付いた<strong>メソッド（method）</strong>という姿に変わります。<code>rex.bark</code> と書くだけ（<code>()</code> なし）でメソッドオブジェクトが得られ、変数にしまって後から呼ぶこともできます。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/classes.html" target="_blank" rel="noopener">9. クラス（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/classes.html#a-first-look-at-classes" target="_blank" rel="noopener">9.3 クラス初見（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/classes.html#method-objects" target="_blank" rel="noopener">9.3.4 メソッドオブジェクト（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>10-1 クラスとインスタンス — 設計図と実物、selfの正体（読むだけ版）</h2>
+    <p>クラスは設計図、インスタンスはその設計図から作った実物です。データと処理をひとまとめにできます。</p>
+    <p>インスタンスが生まれる瞬間、<code>__init__</code> が自動で呼ばれて最初のデータがセットされます。その第1引数 <code>self</code> には、インスタンス自身が自動で渡ります。<code>rex.bark()</code> は <code>Dog.bark(rex)</code> と同じ意味です。</p>
+    <p><code>self</code> はキーワードではなく慣習の名前です。パソコンでは、実物が生まれて <code>self</code> に値が渡る流れを、ステップで見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  "code": "rex = Dog(\"レックス\")",
+  "tokens": [
+    "rex",
+    " = ",
+    "Dog",
+    "(",
+    "\"",
+    "レックス",
+    "\"",
+    ")"
+  ],
+  "steps": [
+    {
+      "hl": [
+        2
+      ],
+      "focus": "設計図（クラス）",
+      "note": "Dog はクラス、つまり設計図です。class Dog: と書くことで設計図が作られます。まだ実物はありません。",
+      "code": "class Dog:"
+    },
+    {
+      "hl": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "focus": "実物を作る",
+      "note": "Dog(\"レックス\") と書くと、設計図から実物（インスタンス）が1つ生まれます。",
+      "code": "rex = Dog(\"レックス\")"
+    },
+    {
+      "hl": [
+        0
+      ],
+      "focus": "名前札 rex",
+      "note": "生まれたインスタンスに、名前札 rex が付きます。",
+      "code": "rex = Dog(\"レックス\")"
+    },
+    {
+      "hl": [],
+      "focus": "__init__ と self への代入",
+      "note": "生成の瞬間、__init__ が自動で呼ばれます。self には生まれたばかりのインスタンス自身が入り、self.name = name で名前がそのインスタンスにしまわれます。",
+      "code": "self.name = name"
+    },
+    {
+      "hl": [
+        2,
+        3,
+        7
+      ],
+      "focus": "メソッド呼び出しの正体",
+      "note": "rex.bark() は Dog.bark(rex) と等価です。self には rex が自動で渡ります。",
+      "code": "print(rex.bark())",
+      "bubble": "レックス：ワン！"
+    }
+  ],
+  "quiz": [
+    {
+      "answer": 1,
+      "why": "rex.bark() は Dog.bark(rex) と等価で、インスタンスが第1引数 self に自動で渡されます。"
+    },
+    {
+      "answer": 2,
+      "why": "self はキーワードではなく慣習名です。第1引数にはインスタンス自身が自動で渡ります。"
+    },
+    {
+      "answer": 0,
+      "why": "Dog(\"レックス\") の引数は __init__ の仮引数 name に渡されます（self の次の引数です）。"
+    },
+    {
+      "answer": 1,
+      "why": "定義は通ってしまいますが初期化されず、属性を読むときに AttributeError になります。"
+    }
+  ],
+  "answerCode": "class Person:\n    def __init__(self, name, age):\n        self.name = name\n        self.age = age\n\n    def introduce(self):\n        return f\"{self.name}です。{self.age}歳です。\"\n\np = Person(\"クミ\", 20)\nprint(p.introduce())",
+  "speechText": "クラスは、設計図です。インスタンスは、その設計図から作られた実物です。これまで、データと処理は、別々に置いてきました。クラスを使うと、そのふたつを、ひとまとめにできます。実物が生まれる瞬間には、初期化のメソッドが、自動で呼ばれて、最初のデータが、しまわれます。いちばんの謎は、セルフの正体です。セルフは、キーワードではなく、ただの慣習の名前です。最初の引数には、そのインスタンス自身が、自動で渡ります。だから、実物からメソッドを呼ぶ書き方と、クラス側の関数に実物を渡す書き方は、まったく同じ意味になります。綴りの間違いは、その場ではエラーにならず、あとで属性を読むときに、初めて表面化することがあります。左のステージで、実物が生まれて、セルフに値が渡る流れを見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>
