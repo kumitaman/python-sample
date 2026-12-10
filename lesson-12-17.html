@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-17 幅優先探索と深さ優先探索 — 迷路を解く | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-17 幅優先探索と深さ優先探索 — 迷路を解く</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>迷路を解く方法を2つ比べます。<strong>幅優先探索（BFS）</strong>は、スタートから近い場所をまんべんなく広げていく探し方で、<strong>最短の道</strong>が必ず見つかります。<strong>深さ優先探索（DFS）</strong>は、1本の道を奥まで進み、行き止まりで戻る探し方です。使う器は、12-14「スタックとキュー」で学んだキューとスタックそのものです。</p>
+      <p>中心は4点です。① 迷路は文字の表で表す、② 行った場所は <code>seen</code> に覚える、③ BFS はキュー、DFS はスタック、④ BFS の道は最短になる。</p>
+      <p><strong>迷路の表し方：</strong>このレッスンでは <code>S</code> がスタート、<code>G</code> がゴール、<code>#</code> が壁、<code>.</code> が通路です。場所は <code>(行, 列)</code> のタプルで表し、上下左右の4マスが「隣」です。隣を調べるときは、迷路の端からはみ出さないか（範囲チェック）を、壁かどうかより<strong>先に</strong>確かめます。</p>
+      <p><strong>BFS の動き：</strong>スタートをキューに入れ、「先に入った場所から先に取り出す（<code>popleft()</code>）」を繰り返します。すると探索は、池に石を落としたときの波紋のように、1手先・2手先・3手先…と同心円状に広がります。近い場所から順に調べるので、ゴールに最初に着いた道が最短です。この迷路では<strong>10手</strong>が最短です。</p>
+      <p><strong>DFS の動き：</strong>器をスタックに変え、「最後に入れた場所から取り出す（<code>pop()</code>）」にすると、探索は1本道を奥へ奥へと進む形になります。ゴールには着けますが、遠回りになることがあります。同じ迷路で DFS は<strong>16手</strong>でした。BFS と DFS の違いは、実は <code>popleft()</code> と <code>pop()</code> の違いだけです。</p>
+      <p><strong>seen の役割：</strong><code>seen</code> は「もう予定に入れた場所」の集合です。新しい場所を見つけたら、キュー（スタック）に入れる<strong>そのときに</strong> <code>seen</code> にも入れます。これで同じ場所が何度も予定に入らず、探索が必ず終わります。</p>
+      <p>⚠ 先回り1（中心）：<strong>seen を忘れると無限ループになります。</strong>行った場所を覚えないと、来た道を戻ってまた進み、同じ場所をぐるぐる回り続けます。繰り返しの更新忘れと同じ種類の事故です。「見つけたら、その場で seen に入れる」を型にしてください。</p>
+      <p>⚠ 先回り2：<strong>範囲チェックは壁チェックより先に。</strong><code>0 &lt;= nr &lt; len(maze)</code> の確認を後回しにして先に <code>maze[nr][nc]</code> を読むと、端の外側を読もうとして <code>IndexError: list index out of range</code> になります。<code>and</code> は左から順に判定されるので、範囲を左に書くのが安全です。</p>
+      <p>⚠ 先回り3：<strong>「ゴールに着いた」＝「最短」とは限りません。</strong>最短が保証されるのは BFS だけです。DFS は「とにかく1本見つける」探し方で、道の短さは運次第です。最短路が要る場面では BFS を選びます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">スタートを器に入れ、seen に記録</div><div class="arrow">↓</div>
+        <div class="node">器から1つ取り出す（BFS: popleft / DFS: pop）</div><div class="arrow">↓</div>
+        <div class="node">ゴール？</div><div class="arrow">↓ いいえ</div>
+        <div class="node">隣のうち、未記録の場所を器と seen に入れる</div><div class="arrow">↓（器が空になるまで繰り返す）</div>
+        <div class="node">おわり（ゴールなら、その道が答え）</div>
+      </div>
+      <p style="margin-top:12px">BFS と DFS は、フローチャートはまったく同じです。違うのは「器からどう取り出すか」だけ。キュー（先入れ先出し）なら波紋状に広がる BFS、スタック（後入れ先出し）なら奥へ進む DFS になります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行して、迷路の最短が「最短: 10 手」と出ること、経路が左端の列を下って最下段を右へ進む道になることを確認しましょう。</p>
+      <p><strong>② 穴埋め：</strong>BFS の心臓部を補います。新しい場所 <code>nb</code> を見つけた行で、<code>seen.___(nb)</code> の <code>___</code> に集合へ追加するメソッド名を入れ、取り出しの行は <code>q.___()</code> の <code>___</code> に「先に入ったものから出す」メソッド名を入れて、同じ結果になることを確かめましょう。</p>
+      <p><strong>③ 自力：</strong>DFS 版に書き換えましょう。キューを普通のリスト（スタック）に変え、取り出しを <code>pop()</code> に変えるだけです。「最短」ではなく「到達: 16 手」と表示し、BFS より遠回りになることを確かめてください（表示文は変えて構いませんが、手数は16になるはずです）。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">from collections import deque
+
+maze = [
+    "S..#..",
+    "#....#",
+    "......",
+    "....##",
+    "......",
+    ".....G",
+]
+
+def neighbors(maze, pos):
+    r, c = pos
+    for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+        nr, nc = r + dr, c + dc
+        if 0 <= nr < len(maze) and 0 <= nc < len(maze[0]) and maze[nr][nc] != "#":
+            yield (nr, nc)
+
+def bfs(maze):
+    start, goal = (0, 0), (5, 5)
+    q = deque([(start, [start])])
+    seen = {start}
+    while q:
+        pos, path = q.popleft()
+        if pos == goal:
+            return path
+        for nb in neighbors(maze, pos):
+            if nb not in seen:
+                seen.add(nb)
+                q.append((nb, path + [nb]))
+
+path = bfs(maze)
+print("最短:", len(path) - 1, "手")
+print(path)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. BFS で見つけた道が最短になる理由は？</p>
+        <div class="opts">
+          <button data-opt="0">スタートから近い場所の順に調べるので、最初にゴールへ着いた道が一番短いから</button><button data-opt="1">すべての道を最後まで調べ尽くしてから一番短いのを選ぶから</button><button data-opt="2">壁にぶつからない道だけを選んでいるから</button><button data-opt="3">キューが自動で道を短くしてくれるから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. このレッスンの迷路で、DFS の手数は？</p>
+        <div class="opts">
+          <button data-opt="0">10手（BFS と同じ）</button><button data-opt="1">8手（BFS より短い）</button><button data-opt="2">ゴールには着けない</button><button data-opt="3">16手（BFS より遠回り）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>seen</code>（行った場所の記録）を忘れるとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">少し遅くなるだけで、結果は同じ</button><button data-opt="1">同じ場所を何度も回って、無限ループになることがある</button><button data-opt="2">最短ではない道が返る</button><button data-opt="3">エラーになって止まる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. BFS と DFS の違いは、コード上では何の違い？</p>
+        <div class="opts">
+          <button data-opt="0">迷路の表し方の違い</button><button data-opt="1">seen を使うかどうかの違い</button><button data-opt="2">取り出し方の違い（BFS は popleft()、DFS は pop()）</button><button data-opt="3">繰り返しの回数の違い</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>グラフ版の探索：</strong>迷路の代わりに「つながり」を辞書で表したものを隣接リストと呼びます。たとえば <code>{"A": ["B", "C"], "B": ["D"], "C": ["D"], "D": []}</code> は「A は B と C につながる」という意味で、BFS で A から回ると <code>["A", "B", "C", "D"]</code> の順に訪れます。駅の乗り換え案内や、知り合いの知り合い探しは、この形の問題です。</p>
+      <p><strong>seen に入れるタイミング：</strong>「キューから出すとき」ではなく「キューに入れるとき」に入れるのが正解です。出すときに入れる方式だと、同じ場所がキューに何度も入り、無駄が増えます（小さい迷路では動いて見えるので、気づきにくい違いです）。</p>
+      <p><strong>ダイクストラ法（名前だけ）：</strong>道ごとに「距離」や「時間」の重みがある最短路問題では、BFS を発展させたダイクストラ法を使います。このレッスンの「1手＝同じ重さ」という前提が崩れたときの道具で、実装は発展課題です。</p>
+      <p>まとめ：探索の型は「器＋seen」です。器をキューにすれば最短が分かる BFS、スタックにすれば奥へ進む DFS になります。対象バージョンは Python 3.15 です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/collections.html#collections.deque" target="_blank" rel="noopener">collections.deque（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-17 幅優先探索と深さ優先探索 — 迷路を解く（読むだけ版）</h2>
+    <p>迷路の探し方は2つあります。幅優先探索（BFS）はスタートから近い場所を波紋のように広げて調べるので、最短の道が必ず見つかります。深さ優先探索（DFS）は1本の道を奥まで進むので、ゴールには着けても遠回りになることがあります。</p>
+    <p>使う道具はキューとスタックで、行った場所を覚える記録（seen）が探索を終わらせる鍵です。BFS と DFS の違いは、取り出し方（popleft と pop）の違いだけです。</p>
+    <p>このレッスンの迷路では、BFS が10手、DFS が16手でした。パソコンでは、探索が広がっていく様子をステージで見ながら、実際に迷路を解く練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'pos, path = q.popleft()',
+  tokens: ["pos", ", ", "path", " = ", "q", ".", "popleft", "(", ")"],
+  steps: [
+    { hl: [4, 5, 6, 7, 8], focus: "迷路は文字の表、場所は（行, 列）", note: "迷路は S（スタート）、G（ゴール）、#（壁）、.（通路）の文字の表です。場所は (行, 列) のタプルで表します。", code: "maze[0] = \"S..#..\"" },
+    { hl: [4, 5, 6], focus: "BFS：キューに入れて波紋状に広げる", note: "BFS はスタートをキューに入れ、先に入った場所から取り出します。探索は1手先・2手先と波紋のように広がります。", code: "q.append((nb, path + [nb]))", bubble: "1手先→2手先→3手先…" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8], focus: "近い順に調べるから最短", note: "近い場所から順に調べるので、ゴールに最初に着いた道が最短です。この迷路では10手でした。", code: "pos, path = q.popleft()", bubble: "BFS：10手でゴール" },
+    { hl: [4, 5, 6], focus: "DFS：スタックで1本道を奥へ", note: "器をスタックに変えて pop() で取り出すと、探索は1本の道を奥まで進み、行き止まりで戻ります。", code: "pos, path = stack.pop()", bubble: "DFS：16手でゴール" },
+    { hl: [6], focus: "違いは取り出し方だけ", note: "BFS 10手・DFS 16手。最短がほしいならキュー（BFS）、とにかく1本見つけたいならスタック（DFS）です。", code: "popleft() か pop() か", bubble: "BFS 10手 / DFS 16手" }
+  ],
+  quiz: [
+    { answer: 0, why: "BFS は近い場所から順に調べるため、最初にゴールへ着いた道が最短です。全部の道を比べているわけではありません。" },
+    { answer: 3, why: "DFS は1本道を奥へ進むため、この迷路では16手かかりました。BFS の10手より遠回りです。" },
+    { answer: 1, why: "seen がないと同じ場所を何度も予定に入れてしまい、来た道を戻っては進む無限ループになることがあります。" },
+    { answer: 2, why: "器からの取り出し方がすべてです。キュー（popleft）なら BFS、スタック（pop）なら DFS になります（12-14 の回収）。" }
+  ],
+  answerCode: 'from collections import deque\n\nmaze = [\n    "S..#..",\n    "#....#",\n    "......",\n    "....##",\n    "......",\n    ".....G",\n]\n\ndef neighbors(maze, pos):\n    r, c = pos\n    for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        nr, nc = r + dr, c + dc\n        if 0 <= nr < len(maze) and 0 <= nc < len(maze[0]) and maze[nr][nc] != "#":\n            yield (nr, nc)\n\ndef dfs(maze):\n    start, goal = (0, 0), (5, 5)\n    stack = [(start, [start])]\n    seen = {start}\n    while stack:\n        pos, path = stack.pop()\n        if pos == goal:\n            return path\n        for nb in neighbors(maze, pos):\n            if nb not in seen:\n                seen.add(nb)\n                stack.append((nb, path + [nb]))\n\npath = dfs(maze)\nprint("到達:", len(path) - 1, "手")\nprint(path)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "迷路の解き方を、ふたつ比べます。幅優先探索は、スタートから近い場所を、まんべんなく広げて調べる方法です。池の波紋のように、少しずつ広がっていくので、ゴールに最初に着いた道が、いちばん短い道になります。この迷路では、じゅってが最短でした。深さ優先探索は、ひとつの道を、奥まで進む方法です。ゴールには着けますが、遠回りになることがあって、この迷路では、じゅうろくてかかりました。使う道具は、順番待ちの列と、積み重ねる台です。どちらを使うかで、探し方が変わります。大切なのは、行った場所を、覚えておくことです。覚えないと、同じ場所を、ぐるぐる回り続けてしまいます。左のステージで、探索が広がっていく様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

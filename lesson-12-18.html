@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-18 動的計画法の入口 — 階段の上り方とおつりの最小枚数 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-18 動的計画法の入口 — 階段の上り方とおつりの最小枚数</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>12-16「再帰の応用」では、答えを覚えておく<strong>メモ化</strong>で、同じ計算の繰り返しを避けました。<strong>動的計画法（DP）</strong>は、その考え方を「下から積み上げる」形にしたものです。小さい問題の答えを表に書き込み、表を見ながら少し大きい問題を解く、を繰り返します。</p>
+      <p>中心は3点です。① 小さい問題の答えを表（リスト）に覚える、② 表を見ながら大きい問題を解く、③ おつりの最小枚数のように、「その場の判断」では解けない問題にも使える。</p>
+      <p><strong>題材1：階段の上り方。</strong>1段か2段ずつ上れる階段が <code>n</code> 段あるとき、上り方は何通りか。<code>n</code> 段目に着く直前は、<code>n-1</code> 段目から1段上るか、<code>n-2</code> 段目から2段上るかのどちらかです。だから <code>dp[i] = dp[i - 1] + dp[i - 2]</code> という表が作れます。<code>dp[0] = dp[1] = 1</code> から始めると、表は 1, 1, 2, 3, 5, 8… と埋まり、10段では<strong>89通り</strong>になります。フィボナッチ数列と同じ形です。</p>
+      <p><strong>題材2：おつりの最小枚数。</strong>硬貨が1円・3円・4円の3種類のとき、6円をちょうど払う最小の枚数は？ 表 <code>dp</code> に「その金額までの最小枚数」を0円から順に埋めます。各金額で「使える硬貨を1枚足す」候補を比べ、最小を残します。結果は <code>dp[6] = 2</code>（3円玉2枚）。次のレッスンの貪欲法では3枚になってしまう問題で、DP が必要になる代表例です。</p>
+      <p><strong>メモ化との違い：</strong>メモ化は「上から」です。大きい問題から解き始め、必要になった小さい問題だけを計算して覚えます。DP は「下から」です。小さい問題から順に、表を全部埋めていきます。覚えて使い回す、という芯は同じです。</p>
+      <p>⚠ 先回り1（中心）：<strong>表の初期値が起点です。</strong>おつりでは <code>dp[0] = 0</code>（0円は0枚）がすべての土台で、残りは「まだ分からない」という意味の大きな数 <code>float("inf")</code>（無限大）で埋めておきます。ここを0のままにすると「どの金額も0枚で払える」という間違った答えになります。</p>
+      <p>⚠ 先回り2：<strong>表は小さい方から埋めます。</strong><code>dp[i]</code> を計算するには <code>dp[i - 1]</code> と <code>dp[i - 2]</code> が先に埋まっている必要があります。大きい方から埋めると、まだ空のマスを参照してしまいます。順番は「小さい順」が型です。</p>
+      <p>⚠ 先回り3：<strong>計算の回数を比べましょう。</strong>階段（フィボナッチ）では、素朴な再帰は同じ計算を何度もして呼び出しが爆発しますが、メモ化では59回程度、DP の表埋めでは <code>n</code> 回の足し算で終わります。「覚える」ことが効くのは、同じ部分問題が何度も現れる問題です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">一番小さい問題の答えを表に入れる（起点）</div><div class="arrow">↓</div>
+        <div class="node">次のマスを、埋まっているマスから計算して埋める</div><div class="arrow">↓（小さい順に繰り返す）</div>
+        <div class="node">目的のマスが埋まった</div><div class="arrow">↓</div>
+        <div class="node">おわり（そのマスが答え）</div>
+      </div>
+      <p style="margin-top:12px">DP の要点は「埋める順番」です。小さいマスがすべて埋まってから大きいマスに進むので、計算のときに必要な答えは必ず表の中にあります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行して、階段の上り方が「1段: 1」「5段: 8」「10段: 89」と出ることを確認しましょう。表が左から埋まっていく版です。</p>
+      <p><strong>② 穴埋め：</strong>表を使わない2変数版を補います。<code>a, b = b, ___</code> の <code>___</code> に、「今の a と b から次の値を作る式」を入れて、<code>stairs(10)</code> が同じく89になることを確かめましょう。</p>
+      <p><strong>③ 自力：</strong>おつりの最小枚数を DP で書きましょう。硬貨は <code>[1, 3, 4]</code>、金額は6円と11円で確かめてください。答えは6円で2枚、11円で3枚です。<code>dp</code> を <code>float("inf")</code> で埋めるところから始めるのがコツです。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def stairs(n):
+    dp = [0] * (n + 1)
+    dp[0] = 1
+    if n >= 1:
+        dp[1] = 1
+    for i in range(2, n + 1):
+        dp[i] = dp[i - 1] + dp[i - 2]
+    return dp[n]
+
+print("1段:", stairs(1))
+print("5段:", stairs(5))
+print("10段:", stairs(10))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 1段か2段ずつ上る階段、5段の上り方は何通り？</p>
+        <div class="opts">
+          <button data-opt="0">5通り</button><button data-opt="1">8通り</button><button data-opt="2">10通り</button><button data-opt="3">13通り</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. DP で表を埋める順番は？</p>
+        <div class="opts">
+          <button data-opt="0">大きい方から小さい方へ</button><button data-opt="1">順番は関係ない</button><button data-opt="2">真ん中から両端へ</button><button data-opt="3">小さい方から大きい方へ（使うマスが先に埋まっている必要がある）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. おつりの DP で <code>dp[0] = 0</code> とする意味は？</p>
+        <div class="opts">
+          <button data-opt="0">0円は0枚で払える、という起点の答え</button><button data-opt="1">とりあえずの仮の値で、意味はない</button><button data-opt="2">エラーを避けるための埋め草</button><button data-opt="3">0円のときだけ硬貨が使えないという意味</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. メモ化（12-16）と DP の違いは？</p>
+        <div class="opts">
+          <button data-opt="0">メモ化は速く、DP は遅い</button><button data-opt="1">メモ化は「上から必要な分だけ」、DP は「下から表を全部埋める」</button><button data-opt="2">メモ化は辞書、DP はリストでなければならない</button><button data-opt="3">まったく別の考え方で、関係はない</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>3つの解き方の対比：</strong>階段（フィボナッチ）問題では、素朴な再帰は同じ計算を繰り返して呼び出し回数が爆発します。メモ化（12-16）では必要な分だけ計算して覚え、DP では表を小さい順に全部埋めます。答えはどれも同じで、違うのは「無駄な再計算をどう避けるか」です。</p>
+      <p><strong>表を2行に減らす工夫：</strong>階段の表は、直前の2マスしか使いません。だから表全体を持たず、変数2つ（<code>a, b = b, a + b</code>）に減らせます。大きな問題でメモリを節約する実務的な工夫ですが、「表を埋める」という見え方は失われるので、まず表版で理解するのが順序です。</p>
+      <p><strong>ナップサック問題（名前だけ）：</strong>「重さの上限の中で価値の合計を最大にする」問題は、DP の代表的な応用です。ただし表を埋める方向の決め方が階段とは逆になる場面があり、「順番を間違えると同じ品物を何度も使う」事故が起きます。名前と存在だけ覚えておけば十分です。</p>
+      <p>まとめ：DP は「小さい答えを表に覚えて、下から積み上げる」方法です。メモ化と芯は同じで、貪欲法では解けないおつり問題も解けます。対象バージョンは Python 3.15 です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functools.html#functools.lru_cache" target="_blank" rel="noopener">functools.lru_cache（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-18 動的計画法の入口 — 階段の上り方とおつりの最小枚数（読むだけ版）</h2>
+    <p>動的計画法（DP）は、小さい問題の答えを表に書き込み、その表を見ながら大きい問題を解いていく方法です。答えを覚えて使い回す点は、メモ化と同じ考え方です。</p>
+    <p>階段の上り方では、表が 1, 1, 2, 3, 5, 8… と埋まり、10段で89通りになります。おつりの最小枚数では、硬貨が1円・3円・4円のとき6円は2枚が最小で、その場しのぎの選び方では出せない答えが得られます。</p>
+    <p>パソコンでは、表が1マスずつ埋まっていく様子をステージで見ながら、表を埋める練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'dp[i] = dp[i - 1] + dp[i - 2]',
+  tokens: ["dp[i]", " = ", "dp[i - 1]", " + ", "dp[i - 2]"],
+  steps: [
+    { hl: [0], focus: "起点：0段・1段は1通り", note: "表の最初の2マスが起点です。0段は「上りきった状態」で1通り、1段は1段上るだけの1通りです。", code: "dp[0] = dp[1] = 1", bubble: "dp = [1, 1, ?, ?, …]" },
+    { hl: [0, 1, 2, 3, 4], focus: "各マスは前の2マスの合計", note: "i 段目に着く直前は、i-1 段目から1段上るか、i-2 段目から2段上るか。だから答えは前の2つの合計です。", code: "dp[i] = dp[i - 1] + dp[i - 2]", bubble: "dp[2] = 2, dp[3] = 3" },
+    { hl: [0, 1, 2, 3, 4], focus: "表が左から埋まっていく", note: "小さい順に埋めるので、計算に使うマスは必ず埋まっています。5段で8通りまで来ました。", code: "for i in range(2, n + 1):", bubble: "dp[5] = 8" },
+    { hl: [0], focus: "10段で89通り", note: "表を最後まで埋めると、10段の上り方は89通りです。素朴な再帰のような再計算はありません。", code: "return dp[n]", bubble: "dp[10] = 89" },
+    { hl: [2, 3, 4], focus: "おつり：金額ごとの最小枚数を埋める", note: "同じ表の考え方で、0円から順に「最小の枚数」を埋めると、6円は3円玉2枚の2枚が最小だと分かります。", code: "dp[i] = min(dp[i], dp[i - c] + 1)", bubble: "dp[6] = 2枚" }
+  ],
+  quiz: [
+    { answer: 1, why: "表は 1, 1, 2, 3, 5, 8 と埋まります。5段目は 3＋5 で 8通りです。" },
+    { answer: 3, why: "dp[i] の計算には dp[i-1] と dp[i-2] が必要なので、小さい方から順に埋めます。" },
+    { answer: 0, why: "0円は硬貨0枚で払える、という確かな答えが起点です。ここから「硬貨を1枚足す」を積み上げます。" },
+    { answer: 1, why: "メモ化は大きい問題から解き始めて必要な分だけ覚え、DP は小さい問題から表を全部埋めます。芯はどちらも「答えを覚えて使い回す」ことです。" }
+  ],
+  answerCode: 'def min_coins(amount, coins):\n    INF = float("inf")\n    dp = [0] + [INF] * amount\n    for i in range(1, amount + 1):\n        for c in coins:\n            if c <= i:\n                dp[i] = min(dp[i], dp[i - c] + 1)\n    return dp[amount]\n\nprint(min_coins(6, [1, 3, 4]))\nprint(min_coins(11, [1, 3, 4]))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "動的計画法は、小さい問題の答えを、表に覚えていく方法です。階段の上り方で考えます。いちばん上への着き方は、その手前から、どう来たかで決まります。表のマスは、前のふたつのマスの合計で埋まっていきます。小さい順に埋めるので、計算に使う答えは、必ず表の中にあります。じゅうだんの階段では、はちじゅうきゅう通りになりました。同じ考え方は、おつりの最小枚数にも使えます。金額ごとに、いちばん少ない枚数を埋めていくと、その場の思いつきでは出せない、正しい答えが出ます。答えを覚えて使い回す点は、メモ化と、同じ考え方です。左のステージで、表が埋まっていく様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

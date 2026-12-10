@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-20 実務ミニプロジェクト：本棚ツール | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-20 実務ミニプロジェクト：本棚ツール</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>応用編の総仕上げです。第12章で学んだ「探索」「並べ替え」「辞書」の3つの道具だけを組み合わせて、小さな実用品「本棚ツール」を作ります。題材は、本のデータ（タイトル・著者・出版年・ページ数）の集まりです。</p>
+      <p>本のデータは、辞書のリストで表します。<code>{"title": "雪国", "author": "クミ", "year": 1937, "pages": 176}</code> のような辞書が1冊分で、それをリストに並べたものが本棚全体です。この形は、第3章の「辞書のネスト」と同じ発想です。</p>
+      <p><strong>年代順に並べ替える：</strong><code>sorted(books, key=lambda b: b["year"])</code> で、出版年の小さい順に並んだ新しいリストが得られます。<code>key</code> に渡す <code>lambda</code> は「各要素から、比べる値を取り出す関数」です。<code>sorted</code> は元のリストを書き換えず、新しいリストを返すので、本棚そのものの順番は壊れません。</p>
+      <p><strong>二分探索で探す：</strong>並べ替えたあと、出版年のリスト <code>years</code> を別に用意し、<code>bisect_left(years, 1948)</code> で「1948年が入る位置」を一気に求めます。その位置の本が1948年の本です。<code>bisect</code> は標準ライブラリの二分探索で、第12章の二分探索を自分で書かずに済む形です。ただし大前提は「リストが並んでいること」です。</p>
+      <p><strong>辞書で探す：</strong><code>{b["title"]: b for b in books}</code> と辞書内包表記で「タイトル → 本」の辞書を作れば、<code>index["雪国"]["pages"]</code> のように、端から順に探さず一発で引けます。これがハッシュ表の応用です。</p>
+      <p><strong>集計する：</strong>合計ページ数は <code>sum(b["pages"] for b in books)</code>、平均はそれを冊数 <code>len(books)</code> で割ります。ページ数の多い順に並べ替えるには <code>reverse=True</code> を付けます。</p>
+      <p>⚠ 先回り1：<strong>二分探索は「並んでいること」が前提です。</strong>並べ替えていないリストに <code>bisect</code> を使うと、エラーにはならず、ただ間違った位置が返ってきます。探す前に必ず <code>sorted</code> で並べ替え、その並べ替えた順と対応するリストを使うこと。</p>
+      <p>⚠ 先回り2：<strong><code>sort()</code> と <code>sorted()</code> の違い。</strong><code>list.sort()</code> は元のリストをその場で書き換えて <code>None</code> を返します。<code>a = a.sort()</code> と書くと <code>a</code> が <code>None</code> になってしまいます。新しいリストが欲しいときは <code>sorted()</code> です。</p>
+      <p>⚠ 先回り3：<strong>平均は割り算なので小数になります。</strong>合計1520ページを6冊で割ると 253.333... です。「だいたい253ページ」と丸めるかどうかは、ツールの用途に合わせて決めます。ここではそのまま表示します。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">本のデータ（辞書のリスト）を用意する</div><div class="arrow">↓</div>
+        <div class="node">sorted + key で年代順に並べ替える</div><div class="arrow">↓</div>
+        <div class="node">bisect_left で出版年から探す</div><div class="arrow">↓</div>
+        <div class="node">タイトルの辞書で探す</div><div class="arrow">↓</div>
+        <div class="node">合計と平均を集計する</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">新しい道具は1つも増やしていません。「並べ替える → 探す → 集計する」という流れは、データが本でなくても、商品でも予定でも同じ形で使い回せます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコード（本棚ツールの完成形）をそのまま実行して、「1948年の本: 人間失格」「雪国のページ数: 176」「合計ページ: 1520 平均: 253.333...」「一番厚い本: 吾輩は猫である」の4行が出ることを確認しましょう。</p>
+      <p><strong>② 穴埋め：</strong>年代順の並べ替えと二分探索だけを取り出した形に直します。<code>by_year = sorted(books, key=lambda b: b["___"])</code> の <code>___</code> には出版年のキーを、<code>i = bisect_left(years, ___)</code> の <code>___</code> には探したい年を入れて、「人間失格」と表示してみましょう。</p>
+      <p><strong>③ 自力：</strong>300ページ以上の本だけを集めて、ページ数が多い順に「タイトル ページ数」の形で表示しましょう。正解は「吾輩は猫である 420」「金閣寺 320」の2行です。絞り込みにはリスト内包表記、並べ替えには <code>sorted(..., key=..., reverse=True)</code> を使います。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">from bisect import bisect_left
+
+books = [
+    {"title": "吾輩は猫である", "author": "クミ", "year": 1905, "pages": 420},
+    {"title": "羅生門", "author": "アク", "year": 1915, "pages": 96},
+    {"title": "雪国", "author": "クミ", "year": 1937, "pages": 176},
+    {"title": "人間失格", "author": "アク", "year": 1948, "pages": 212},
+    {"title": "金閣寺", "author": "クミ", "year": 1956, "pages": 320},
+    {"title": "ノルウェイの森", "author": "アク", "year": 1987, "pages": 296},
+]
+
+# 年代順に並べ替える（sorted + key）
+by_year = sorted(books, key=lambda b: b["year"])
+years = [b["year"] for b in by_year]
+
+# 1948年の本を二分探索で探す（bisect_left）
+i = bisect_left(years, 1948)
+print("1948年の本:", by_year[i]["title"])
+
+# タイトルから辞書で探す（ハッシュ表の応用）
+index = {b["title"]: b for b in books}
+print("雪国のページ数:", index["雪国"]["pages"])
+
+# 合計ページ数と平均
+total = sum(b["pages"] for b in books)
+print("合計ページ:", total, "平均:", total / len(books))
+
+# ページが多い順に並べ替える
+by_pages = sorted(books, key=lambda b: b["pages"], reverse=True)
+print("一番厚い本:", by_pages[0]["title"])</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 本を年代順（出版年の小さい順）に並べ替える <code>key</code> の指定は？</p>
+        <div class="opts">
+          <button data-opt="0">key=lambda b: b["year"]</button><button data-opt="1">key="year"</button><button data-opt="2">key=year</button><button data-opt="3">key=lambda b: b.year</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>bisect_left</code> で正しく探せるのは、どんなリスト？</p>
+        <div class="opts">
+          <button data-opt="0">どんな順番のリストでもよい</button><button data-opt="1">要素が重複していないリスト</button><button data-opt="2">あらかじめ並べ替えてある（ソート済みの）リスト</button><button data-opt="3">要素が10個以下のリスト</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. タイトルから本を辞書で引く方法の利点は？</p>
+        <div class="opts">
+          <button data-opt="0">メモリを使わないこと</button><button data-opt="1">一覧を端から順に探さず、一発で引けること</button><button data-opt="2">並べ替えが不要になること</button><button data-opt="3">ページ数が自動で合計されること</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 全冊の平均ページ数の出し方は？</p>
+        <div class="opts">
+          <button data-opt="0">合計ページ数 × 冊数</button><button data-opt="1">一番厚い本と一番薄い本の平均</button><button data-opt="2">合計ページ数 ÷ 冊数（sum(...) / len(books)）</button><button data-opt="3">ページ数を年代順に並べて真ん中を取る</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>10-6「図書管理クラス」との違い：</strong>第10章の図書管理は、クラスで本を管理する形でした。こちらはクラスを使わず、「探索・並べ替え・辞書」というアルゴリズム側の道具だけで組み立てています。データをどう持つか（クラス）と、データをどう探す・並べるか（アルゴリズム）は、別の関心事です。両方できるようになると、道具の選び方が増えます。</p>
+      <p><strong>発展課題：</strong>① 著者ごとに本を集める辞書を作ってみる、② 出版年で二分探索する処理を関数にまとめてみる、③ <code>collections</code> の <code>Counter</code>（12-6）で著者別に冊数やページ数を集計してみる、④ 貸し出しの順番待ちをキュー（12-14）で表してみる。どれも、このページのデータのまま取り組めます。</p>
+      <p>まとめ：本棚ツールは「並べ替える → 探す → 集計する」の組み合わせです。対象バージョンは Python 3.15 です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/bisect.html" target="_blank" rel="noopener">bisect（Python公式ドキュメント）</a> ／ <a href="https://docs.python.org/ja/3/library/functions.html#sorted" target="_blank" rel="noopener">sorted()（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-20 実務ミニプロジェクト：本棚ツール（読むだけ版）</h2>
+    <p>応用編の総仕上げとして、本のデータを扱う小さなツールを作ります。使う道具は「並べ替え」「二分探索」「辞書」の3つだけです。</p>
+    <p>本のデータは辞書のリストで表します。出版年をキーに並べ替えれば年代順になり、並べ替えた年リストに二分探索を使えば、目的の年の本が一気に見つかります。タイトルをキーにした辞書を作れば、本を端から探さず一発で引けます。合計ページ数と平均も、道具の組み合わせで出せます。</p>
+    <p>注意点は2つです。二分探索は、リストが並んでいることが前提です。そして、元のリストを書き換える並べ替えと、新しいリストを返す並べ替えは別物なので、使い分けてください。パソコンでは、完成形のコードを実行したり、並べ替えや探索の様子をステージで見たりできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'bisect_left(years, 1948)',
+  tokens: ["bisect_left", "(", "years", ", ", "1948", ")"],
+  steps: [
+    { hl: [2], focus: "まず並べ替える", note: "本棚を出版年の小さい順に並べ替え、その年だけを取り出したリストが years です。二分探索は、並んでいることが前提でした。", code: "years = [1905, 1915, 1937, 1948, 1956, 1987]" },
+    { hl: [0, 1, 5], focus: "二分探索で位置を出す", note: "bisect_left は「1948 が入る位置」を、真ん中と比べながら一気に出します。端から1つずつ見る必要はありません。", code: "bisect_left(years, 1948)", bubble: "3" },
+    { hl: [4], focus: "位置は0から数えて3番目", note: "返ってきた位置は 3 です。リストの番号は0から始まるので、1905年・1915年・1937年の次、つまり4冊目の位置です。", code: "by_year[3]" },
+    { hl: [0, 1, 2, 3, 4, 5], focus: "その位置の本が答え", note: "年代順のリストで位置3にある本が、1948年の本「人間失格」です。探す・並べる・引くの組み合わせで、道具が揃いました。", code: "by_year[3][\"title\"]", bubble: "人間失格" }
+  ],
+  quiz: [
+    { answer: 0, why: "key には「各要素から比べる値を取り出す関数」を渡します。本は辞書なので、b[\"year\"] で出版年を取り出します。" },
+    { answer: 2, why: "二分探索は「真ん中と比べて半分に絞る」方法なので、リストが並んでいることが前提です。並んでいないと、エラーにならず間違った位置が返ります。" },
+    { answer: 1, why: "タイトルをキーにした辞書はハッシュ表の応用で、冊数が増えても一発で引けます。線形探索のように端から比べる必要がありません。" },
+    { answer: 2, why: "平均は合計 ÷ 件数です。sum(b[\"pages\"] for b in books) で合計1520ページ、それを len(books) の6で割ると 253.333... になります。" }
+  ],
+  answerCode: 'books = [\n    {"title": "吾輩は猫である", "author": "クミ", "year": 1905, "pages": 420},\n    {"title": "羅生門", "author": "アク", "year": 1915, "pages": 96},\n    {"title": "雪国", "author": "クミ", "year": 1937, "pages": 176},\n    {"title": "人間失格", "author": "アク", "year": 1948, "pages": 212},\n    {"title": "金閣寺", "author": "クミ", "year": 1956, "pages": 320},\n    {"title": "ノルウェイの森", "author": "アク", "year": 1987, "pages": 296},\n]\nthick = [b for b in books if b["pages"] >= 300]\nthick = sorted(thick, key=lambda b: b["pages"], reverse=True)\nfor b in thick:\n    print(b["title"], b["pages"])',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "応用編の、総仕上げです。ここまで学んだ、探索と、並べ替えと、辞書の、三つの道具だけを組み合わせて、本棚ツールを作ります。本のデータは、辞書のリストで表します。まず、出版年を手がかりに、並べ替えます。元の本棚は書き換えず、新しいリストを受け取る形を使います。並べ替えたあとは、二分探索で、目的の年の本を、一気に探せます。ただし、二分探索は、リストが並んでいることが前提です。並んでいないと、エラーにもならず、間違った位置が返ってくるので、注意してください。タイトルを手がかりにした辞書を作れば、本を、端から探さず、一発で引けます。合計ページ数と、平均も、道具の組み合わせで出せます。左のステージで、二分探索が位置を出す様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

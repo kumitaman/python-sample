@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-19 貪欲法 — おつりと会議室の割り当て | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-19 貪欲法 — おつりと会議室の割り当て</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>応用編の締めは<strong>貪欲法</strong>です。各ステップで「今いちばん良いもの」を選び、それを繰り返す考え方です。シンプルで速いのですが、このレッスンの主役はむしろ<strong>「いつも正しいわけではない」</strong>という点です。前のレッスン（12-18）の動的計画法と、同じおつり問題で対比します。</p>
+      <p>中心は4点です。① 大きい硬貨から順に使う、② 会議室は「終わるのが早い順」に選ぶ、③ 貪欲法が失敗する例がある、④ 使えるかどうかは問題による。</p>
+      <p><strong>題材1：おつり。</strong>487円のおつりを、日本の硬貨（500・100・50・10・5・1）で最小枚数にします。大きい硬貨から順に、入るだけ入れます。500円玉は入らないので次へ、100円玉が4枚で残り87円、50円玉1枚で残り37円、10円玉3枚・5円玉1枚・1円玉2枚で、合計<strong>11枚</strong>です。「何枚入るか」と「残り」を一度に出す <code>divmod()</code> が便利で、<code>n, rest = divmod(rest, c)</code> と書きます。</p>
+      <p><strong>題材2：会議室の割り当て。</strong>1つの会議室に、できるだけ多くの会議を入れたい。コツは「終わるのが早い順」に並べて、前の会議と重ならないものを順に拾うことです。終わるのが早い会議は、後ろの時間をたくさん空けてくれます。この例では「朝会・面談・レビュー・昼食会」の<strong>4件</strong>が入り、9時から12時の「企画」は入りません。</p>
+      <p><strong>失敗する例：</strong>硬貨が1円・3円・4円の3種類だと、貪欲法は壊れます。6円では「大きいものから」で4円玉を先に取ってしまい、残り2円を1円玉2枚で埋めて<strong>3枚</strong>。でも正解は3円玉2枚の<strong>2枚</strong>です（12-18 の DP で出た答え）。日本の硬貨でうまくいくのは、硬貨の額面の組み合わせが良いからで、貪欲法そのものが常に正しいわけではありません。</p>
+      <p>⚠ 先回り1（中心）：<strong>貪欲法の答えは「正しいとは限らない」。</strong>速くて簡単な代わりに、最適でない答えを出すことがあります。「小さい例で全探索や DP と比べて確かめる」「硬貨や条件が変わっても成り立つか考える」が、使う前の型です。</p>
+      <p>⚠ 先回り2：<strong>会議室は「始まるのが早い順」では失敗します。</strong>開始順に拾うと、9時開始で12時までかかる「企画」を先に取ってしまい、入るのは2件だけになります。並べ替えのキーは「終了時刻」です。<code>sorted(meetings, key=lambda m: m[1])</code> の <code>m[1]</code> が終了時刻を指します。</p>
+      <p>⚠ 先回り3：<strong>divmod の戻り値は（商, 余り）のタプルです。</strong><code>divmod(487, 100)</code> は <code>(4, 87)</code> を返します。<code>n, rest = divmod(...)</code> のアンパック（3-5 タプルの回収）で受けます。順番を取り違えると、枚数と残額が入れ替わって答えが壊れます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">候補を「良い順」に並べる（大きい硬貨順／終わるのが早い順）</div><div class="arrow">↓</div>
+        <div class="node">先頭から1つ選ぶ（選べる場合だけ）</div><div class="arrow">↓（候補が尽きるまで繰り返す）</div>
+        <div class="node">選んだものの集まりが答え</div><div class="arrow">↓</div>
+        <div class="node">おわり（ただし最適とは限らない）</div>
+      </div>
+      <p style="margin-top:12px">貪欲法には「選び直し」がありません。一度選んだら確定です。だから速いのですが、先のことを考えない分、失敗する問題もあります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行して、487円のおつりが <code>({100: 4, 50: 1, 10: 3, 5: 1, 1: 2}, 0)</code>（合計11枚）と出ること、650円では3枚になることを確認しましょう。</p>
+      <p><strong>② 穴埋め：</strong>おつりの心臓部を補います。<code>n, rest = ___(rest, c)</code> の <code>___</code> に、商と余りを一度に返す組み込み関数の名前を入れて、同じ結果になることを確かめましょう。</p>
+      <p><strong>③ 自力：</strong>会議室の割り当てを書きましょう。会議は <code>[(9, 10, "朝会"), (9, 12, "企画"), (10, 11, "面談"), (11, 12, "レビュー"), (12, 13, "昼食会")]</code>（開始, 終了, 名前）です。「終わるのが早い順」に並べ替えてから、重ならないものを拾ってください。答えは <code>['朝会', '面談', 'レビュー', '昼食会']</code> の4件です。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def greedy_coins(amount, coins):
+    out = {}
+    rest = amount
+    for c in coins:
+        n, rest = divmod(rest, c)
+        if n:
+            out[c] = n
+    return out, rest
+
+print(greedy_coins(487, [500, 100, 50, 10, 5, 1]))
+print(greedy_coins(650, [500, 100, 50, 10, 5, 1]))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 487円のおつり（日本の硬貨）を貪欲法で作ると、合計何枚？</p>
+        <div class="opts">
+          <button data-opt="0">9枚</button><button data-opt="1">13枚</button><button data-opt="2">11枚</button><button data-opt="3">487枚</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 貪欲法が失敗する例はどれ？</p>
+        <div class="opts">
+          <button data-opt="0">硬貨が1円・3円・4円のとき、6円が3枚になる（正解は2枚）</button><button data-opt="1">日本の硬貨で487円を作るとき</button><button data-opt="2">おつりが0円のとき</button><button data-opt="3">硬貨が1種類しかないとき</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 会議室の割り当てで「終わるのが早い順」に並べる理由は？</p>
+        <div class="opts">
+          <button data-opt="0">短い会議ほど大事だから</button><button data-opt="1">名前順より公平だから</button><button data-opt="2">計算が速くなるから</button><button data-opt="3">早く終わる会議は、後ろの時間を多く空けてくれるから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>divmod(487, 100)</code> の戻り値は？</p>
+        <div class="opts">
+          <button data-opt="0">4.87</button><button data-opt="1">(4, 87)（商と余りのタプル）</button><button data-opt="2">(87, 4)（余りと商のタプル）</button><button data-opt="3">[4, 87]（リスト）</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>貪欲法で解ける問題の見分け方（チェックリスト）：</strong>①「今の最良の選択」が後の選択肢を狭めないか、② 小さい例で全探索や DP と答えが一致するか、③ 条件（硬貨の種類など）が変わっても理屈が保てるか。この3つを確かめてから使うのが安全です。日本の硬貨は、額面が「大きい硬貨が小さい硬貨の合計で置き換えにくい」組み合わせになっているため、貪欲法が正しくなります。</p>
+      <p><strong>証明の考え方（名前だけ）：</strong>貪欲法が正しいことを示す代表的な方法に「交換論法」があります。最適な答えの一部を貪欲な選択に交換しても悪くならない、を示す方法です。会議室の割り当ての正しさは、この考え方で説明できます。</p>
+      <p><strong>ダイクストラ法・クラスカル法（名前だけ）：</strong>最短路のダイクストラ法（12-17 の深掘り）や、最小のつなぎ方を求めるクラスカル法は、「今いちばん良いものを選ぶ」貪欲法の仲間です。貪欲法が「正しい」問題の代表例として名前だけ覚えておくと、発展学習の地図になります。</p>
+      <p>まとめ：貪欲法は「今の最良を繰り返す」速い方法ですが、正しさは問題次第です。迷ったら、小さい例で DP（12-18）と比べて確かめましょう。対象バージョンは Python 3.15 です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/howto/sorting.html" target="_blank" rel="noopener">ソートのテクニック（Python公式ドキュメント）</a>／<a href="https://docs.python.org/ja/3/library/functions.html#divmod" target="_blank" rel="noopener">divmod（組み込み関数）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-19 貪欲法 — おつりと会議室の割り当て（読むだけ版）</h2>
+    <p>貪欲法は、各ステップで「今いちばん良いもの」を選ぶ方法です。おつりなら大きい硬貨から、会議室の割り当てなら終わるのが早い会議から選びます。487円のおつりは11枚、会議室には4件の会議が入ります。</p>
+    <p>ただし、貪欲法はいつも正しいわけではありません。硬貨が1円・3円・4円のとき、6円のおつりは貪欲法では3枚になりますが、正解は3円玉2枚の2枚です。正しさは問題による、がこの方法の大切な性質です。</p>
+    <p>パソコンでは、残額が減っていく様子や、貪欲法が失敗する瞬間をステージで見ながら練習できます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'n, rest = divmod(rest, c)',
+  tokens: ["n", ", ", "rest", " = ", "divmod", "(", "rest", ", ", "c", ")"],
+  steps: [
+    { hl: [4, 5, 9], focus: "大きい硬貨から順に試す", note: "487円のおつりです。まず500円玉は入りません。次に大きい100円玉を試します。", code: "for c in coins:", bubble: "残り 487円" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], focus: "divmod で「何枚」と「残り」を一度に", note: "divmod(487, 100) は (4, 87)。100円玉が4枚入って、残りは87円になります。", code: "n, rest = divmod(rest, c)", bubble: "100円玉×4、残り 87円" },
+    { hl: [0, 1, 2], focus: "残額が減っていく", note: "50円玉1枚で残り37円、10円玉3枚・5円玉1枚・1円玉2枚で残り0円。合計11枚です。", code: "n, rest = divmod(rest, c)", bubble: "合計 11枚" },
+    { hl: [4], focus: "失敗例：4円玉を先に取ると3枚になる", note: "硬貨が1円・3円・4円だと、6円で4円玉を先に取る貪欲法は3枚。正解は3円玉2枚の2枚（12-18 の DP）です。", code: "greedy_coins(6, [4, 3, 1])", bubble: "貪欲 3枚 / 正解 2枚" },
+    { hl: [4, 5, 6], focus: "会議室は「終わるのが早い順」", note: "終わるのが早い会議から拾うと、朝会・面談・レビュー・昼食会の4件が入ります。長い「企画」は入りません。", code: "sorted(meetings, key=lambda m: m[1])", bubble: "4件 入った" }
+  ],
+  quiz: [
+    { answer: 2, why: "100円玉4枚・50円玉1枚・10円玉3枚・5円玉1枚・1円玉2枚で、合計11枚です。" },
+    { answer: 0, why: "1円・3円・4円の硬貨では、貪欲法は4円玉を先に取って3枚になります。正解は3円玉2枚の2枚です（12-18 の DP の答え）。" },
+    { answer: 3, why: "早く終わる会議を選ぶと、その後の時間に別の会議が入りやすくなります。開始が早い順では、長い会議を先に取って失敗します。" },
+    { answer: 1, why: "divmod は（商, 余り）のタプルを返します。487 ÷ 100 の商が4、余りが87です。" }
+  ],
+  answerCode: 'def activity(meetings):\n    meetings = sorted(meetings, key=lambda m: m[1])\n    picked, last_end = [], -1\n    for start, end, name in meetings:\n        if start >= last_end:\n            picked.append(name)\n            last_end = end\n    return picked\n\nprint(activity([(9, 10, "朝会"), (9, 12, "企画"), (10, 11, "面談"),\n                (11, 12, "レビュー"), (12, 13, "昼食会")]))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "貪欲法は、その場で、いちばん良いものを選び続ける方法です。おつりなら、大きい硬貨から順に入れていきます。日本の硬貨では、これで、いちばん少ない枚数になります。会議室の割り当てでは、終わるのが早い会議から選ぶのがコツです。早く終われば、後ろの時間が、空くからです。ただし、貪欲法は、いつも正しいわけではありません。硬貨の種類が変わると、その場の最良が、全体の最良にならないことがあります。前のレッスンの、表を埋める方法と比べて、答えが違う例も見ました。速くて簡単な方法ですが、使えるかどうかは、問題によります。左のステージで、残額が減っていく様子と、失敗する例を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

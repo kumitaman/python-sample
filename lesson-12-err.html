@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>よくあるエラー集 — 第12章（応用編）の逆引き表 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ よくあるエラー集</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第12章（応用編）で出会うエラーを1つの表に集約しました。ライブラリ編とアルゴリズム編の両方から集めています。エラーが出たら、まずメッセージの<strong>最終行</strong>をこの表で引き、「意味」と「直し方」を確認してください。</p>
+      <table style="border-collapse:collapse;width:100%;font-size:14px">
+        <tr>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">エラーメッセージ</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">意味（何が起きたか）</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">直し方</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">該当レッスン</th>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>ValueError: Sample larger than population or is negative</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>random.sample()</code> の個数 k が、元の要素の数より大きい</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">k を要素の数以下にする</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">12-4 random</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>StatisticsError: mean requires at least one data point</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>statistics.mean([])</code> のように、空のリストの平均を出そうとした</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">データが1件以上あるか確かめてから計算する</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">12-5 math と statistics</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>ValueError: day is out of range for month</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">2027年2月29日のような、存在しない日付を作ろうとした</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">その年がうるう年か確かめる。日付の入力は範囲をチェックする</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">12-1 datetime</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>re.error: unterminated character set at position 0</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">正規表現の <code>[</code> を閉じ忘れた</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>[abc]</code> のように <code>]</code> で閉じる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">12-7 re（正規表現）</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>json.decoder.JSONDecodeError: Expecting property name enclosed in double quotes</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">JSON の中にシングルクォート <code>'</code> を使った</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">JSON の文字列はダブルクォート <code>"</code> のみ。Python の辞書の見た目と混同しない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">12-8 pathlib＋csv＋json</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>ValueError: x and y must have same first dimension, but have shapes (3,) and (2,)</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>plt.plot()</code> に渡した x と y の要素の数が違う</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">月などの数と、金額などの数を揃える</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">12-10 matplotlib</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">（症状）<code>a = a.sort()</code> のあと <code>a</code> が <code>None</code> になった</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>list.sort()</code> はその場で並べ替えて <code>None</code> を返す。その <code>None</code> を代入してしまった</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">新しいリストが要るときは <code>sorted(a)</code> を使う。その場でよいときは <code>a.sort()</code> だけ書く</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">12-3 ソートと計算量</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>IndexError: list index out of range</code>（二分探索で）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">探索範囲の上限 <code>hi</code> の初期値を <code>len(a)</code> にした。リストの最後の番号は <code>len(a) - 1</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>hi = len(a) - 1</code> にする</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">12-2 探索</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">（症状）二分探索で、あるはずの値が見つからない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><strong>エラーにならない間違い。</strong>リストが並んでいないのに二分探索した</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">先に <code>sorted()</code> で並べ替えてから二分探索する</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">12-2 探索</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>IndexError: pop from empty list</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">空のスタック（履歴など）で <code>pop()</code> した</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>if history:</code> のように、中身があるか確かめてから取り出す</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">12-14 スタックとキュー</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>TypeError: unhashable type: 'list'</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">リストを辞書のキーにしようとした</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">キーにできるのは文字列・数値・タプルなど「変わらないもの」だけ。リストをキーにしたいときはタプルに変える</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">12-15 ハッシュと辞書の仕組み</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>RecursionError: maximum recursion depth exceeded</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">再帰の終了条件を忘れたか、再帰が深すぎる（既定の上限は1000）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">終了条件があるか、呼び出すたびに問題が小さくなっているか確かめる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">12-16 再帰の応用</td>
+        </tr>
+      </table>
+      <p>表の最後から2番目の「二分探索で見つからない」は、エラーが出ないぶん、いちばん気づきにくい間違いです。「エラーが出ない＝正しい」ではないことは、応用編を通じて何度も出てきます。</p>
+      <p>⚠ 先回り：ライブラリのエラーは、名前が長くても読み方は同じです。まず最終行のエラーの名前（<code>ValueError</code> など）を見て、この表で引いてください。左のステージでは、代表的なエラーの出方と、メッセージの読み方を見せます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① エラーを体験：</strong>下の欄のコードをそのまま実行して、どんなエラーが出るか確認しましょう。最終行に何と書かれているかを読むのがポイントです。</p>
+      <p><strong>② 直してみる：</strong>エラーの原因は、<code>scores.sort()</code> の返り値（<code>None</code>）を <code>scores</code> に代入してしまっていることです。<code>scores = sorted(scores)</code> に直して、「最高点: 90」と表示できるようにしましょう。</p>
+      <p><strong>③ 自力：</strong>今度は、その場で並べ替える <code>scores.sort()</code> だけを書く形（代入しない形）に書き換えて、同じ表示にしてみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">scores = [70, 85, 90]
+scores = scores.sort()
+print("最高点:", scores[-1])</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>a = a.sort()</code> のあと <code>a</code> が <code>None</code> になりました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">list.sort() はその場で並べ替えて None を返すから</button><button data-opt="1">リストが空だったから</button><button data-opt="2">並べ替えに失敗したから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 自分で書いた二分探索で <code>IndexError: list index out of range</code> が出ました。ありがちな原因は？</p>
+        <div class="opts">
+          <button data-opt="0">リストが並んでいなかったから</button><button data-opt="1">探索範囲の上限 hi の初期値を len(a) にしたから</button><button data-opt="2">探す値がリストになかったから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>JSONDecodeError</code> が出ました。ありがちな原因は？</p>
+        <div class="opts">
+          <button data-opt="0">ファイルが存在しないから</button><button data-opt="1">ネットワークが切れたから</button><button data-opt="2">JSON にシングルクォートを使ったから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>RecursionError: maximum recursion depth exceeded</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">再帰の終了条件を忘れた（または再帰が深すぎる）から</button><button data-opt="1">リストを辞書のキーにしたから</button><button data-opt="2">空のスタックで pop() したから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>トレースバックの読み方。</strong>読む順番は、まず<strong>最終行</strong>です。そこにエラーの名前と理由が書かれています。次に、その少し上にある<strong>行番号</strong>を確認し、自分のコードのその行を読みます。ライブラリを使っていると途中の行が多くなりますが、自分のコードの行はファイル名で見分けられます。</p>
+      <p>たとえば左のステージの例では、最終行が <code>StatisticsError: mean requires at least one data point</code> です。「平均には、少なくとも1件のデータが必要です」という意味で、空のリストを渡したことが原因だと分かります。ライブラリのエラーの多くは、「渡したデータの前提が崩れている」ことを教えてくれています。直し方は、計算の前にデータの件数や中身を確かめることです。</p>
+      <p>もう1つ、この表でいちばん怖いのは「エラーにならない間違い」（並んでいないリストの二分探索）です。エラーは出ないのに結果が間違っているので、気づく手がかりは「前提を確かめる習慣」しかありません。並べ替えが前提の道具を使うときは、使う前に並んでいるか確認しましょう。</p>
+      <p>公式ドキュメント: <a href="https://docs.python.org/ja/3/library/exceptions.html" target="_blank" rel="noopener">組み込み例外（Python公式ドキュメント）</a> — エラーの名前ごとの意味を引けます。</p>
+      <p>公式ドキュメント: <a href="https://docs.python.org/ja/3/library/statistics.html" target="_blank" rel="noopener">statistics（Python公式ドキュメント）</a> — <code>StatisticsError</code> のような、ライブラリ専用のエラーの説明があります。</p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>よくあるエラー集 — 第12章（応用編）の逆引き表（読むだけ版）</h2>
+    <p>第12章（応用編）で出会うエラーを集めた逆引き表です。エラーが出たら、まずメッセージの最終行を見て、エラーの名前を表で引いてください。</p>
+    <p>ライブラリ側では、空のデータで平均を出そうとしたり、存在しない日付を作ろうとしたり、ジェイソンの書き方が違う、といった「渡したデータの前提が崩れている」エラーが中心です。アルゴリズム側では、並べ替えの返り値を代入してしまう、二分探索の範囲を間違える、空のスタックから取り出す、といったエラーが中心です。</p>
+    <p>いちばん気づきにくいのは、並んでいないリストを二分探索するような「エラーにならない間違い」です。エラーが出ないことは、正しいことの証明にはなりません。パソコンでは、エラーが出る様子をステージで見たり、わざとエラーになるコードを直す練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'statistics.mean([])',
+  tokens: ["statistics", ".", "mean", "(", "[", "]", ")"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "プログラム全体", note: "プログラムはこの1行だけです。statistics の mean で、リストの平均を出そうとしています。", code: "statistics.mean([])" },
+    { hl: [4, 5], focus: "渡したデータ", note: "渡したのは空のリスト [ ] です。データが1件もありません。平均は「合計 ÷ 件数」なので、件数が0では計算できません。", code: "statistics.mean([])" },
+    { hl: [0, 1, 2], focus: "エラー発生", note: "計算しようとした瞬間に StatisticsError が発生し、プログラムはここで止まります。画面にはエラーメッセージ（トレースバック）が出ます。", code: "statistics.mean([])", bubble: "StatisticsError" },
+    { hl: [2], focus: "最終行から読む", note: "エラーメッセージは最終行から読みます。「平均には、少なくとも1件のデータが必要です」と書かれています。直し方は、計算の前にデータが1件以上あるか確かめることです。", code: "statistics.mean([70, 85])", bubble: "77.5" }
+  ],
+  quiz: [
+    { answer: 0, why: "list.sort() は元のリストをその場で書き換え、返り値は None です。その None を代入してしまいました。新しいリストが要るときは sorted(a) を使います。" },
+    { answer: 1, why: "リストの番号は 0 から len(a) - 1 までです。hi = len(a) にすると、範囲の外の要素を読もうとして IndexError になります。" },
+    { answer: 2, why: "JSON の文字列はダブルクォートのみです。Python の辞書のつもりでシングルクォートを書くと JSONDecodeError になります。" },
+    { answer: 0, why: "終了条件がない再帰は、自分を呼び続けて上限（既定では1000）に達し、RecursionError になります。終了条件と「問題が小さくなっているか」を確かめます。" }
+  ],
+  answerCode: 'scores = [70, 85, 90]\nscores = sorted(scores)\nprint("最高点:", scores[-1])',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このページは、だいじゅうに章で出会うエラーを集めた、逆引き表です。エラーが出たら、まず、メッセージの、最後の行を見てください。そこに、エラーの名前と、理由が書かれています。ライブラリ側のエラーは、渡したデータの前提が、崩れていることが中心です。空のデータで平均を出そうとしたり、存在しない日付を作ろうとしたりすると、エラーになります。アルゴリズム側では、並べ替えの返り値を、代入してしまう間違いや、二分探索の範囲の間違いが中心です。いちばん気づきにくいのは、エラーにならない間違いです。並んでいないリストを、二分探索すると、エラーは出ないのに、結果が間違っています。前提を確かめる習慣が、身を守ります。左のステージで、エラーが出る様子と、メッセージの読み方を確認してから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>
