@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4-4 ループの落とし穴 — 回している最中にリストを変えない | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第4章 繰り返し ／ 4-4 ループの落とし穴 — 回している最中にリストを変えない</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>このレッスンの事故は、エラーが出ません。<strong>静かに間違った結果</strong>になります。リストを <code>for</code> で回しながら、そのリスト自身から要素を削除すると、要素が1つ飛んでしまうのです。</p>
+      <p>仕組みは「位置」のモデルで理解します。<code>for</code> が見ているのは値そのものではなく「位置（インデックス）」で、ポインタが位置 0, 1, 2, ... と進み、その位置の要素を <code>n</code> に渡します。回している最中に <code>nums.remove(n)</code> で要素を消すと、後ろの要素がすべて1つ前に詰まります。ポインタはすでに次の位置を指す準備をしているため、詰まってきた要素が飛ばされてしまうのです。<code>[2, 4, 6, 8]</code> の偶数を全部消すつもりが、結果は <code>[4, 8]</code>——4 と 8 が飛ばされて残ります。</p>
+      <p>正しい書き方は2つです。① <strong>コピーを回す</strong>：<code>for n in nums[:]:</code> とコピーを回せば、削除は元の <code>nums</code> に対して行うので、ポインタの進む列は変わりません。② <strong>新しいリストを作る</strong>：残したい要素だけを別のリストへ <code>append</code> していく方針で、元のリストは一切変えません。公式チュートリアルの方針そのままに、「コレクションを反復処理しながらそのコレクションを変更するコードを正しく書くのは難しい。通常は、コレクションのコピーを反復するか、新しいコレクションを作成する方が簡単」なのです。「消す」発想を「残すものを集める」と反転させるのがコツです。</p>
+      <p>⚠ 先回り：① 一番怖いのは「エラーが出ない」こと。対策は「結果を必ず目で確かめる」ことと、この2つの書き方を既定の型にすることです。② 辞書との非対称性：辞書では反復中にサイズを変えると即座に <code>RuntimeError</code> になりますが、リストではエラーにならず静かに間違います。「辞書は止まってくれる、リストは止まってくれない」と覚えてください。③ 「たまたま正しく見える例」で安心しないこと。<code>[1, 2, 3, 4, 5]</code> の偶数削除は偶然 <code>[1, 3, 5]</code> になりますが、正しく動いている証拠にはなりません。隣り合う削除対象が続く <code>[2, 4, 6, 8]</code> のような「壊れやすい並び」で確かめる習慣を付けてください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄の事故例をそのまま実行して、結果が <code>[4, 8]</code> になることを自分の目で確かめましょう。これがこのレッスンの出発点です。</p>
+      <p><strong>② 穴埋め：</strong>課題A：<code>for n in nums[___]:</code> の <code>___</code> にコピーを作るスライスを入れて、正しく全部消える形に直しましょう。課題B：点数リスト <code>[45, 80, 62, 30, 90]</code> から、60点以上だけを新しいリスト <code>filtered</code> へ集めましょう（<code>filtered.___(s)</code> の <code>___</code> を埋めます）。</p>
+      <p><strong>③ 自力：</strong>点数リスト <code>[72, 45, 88, 59, 100, 33]</code> から、60点未満を除いた<strong>新しい</strong>リストを作るプログラムを書きましょう。元のリストは変えないこと。最後に元のリストも表示して、変わっていないことを確認してください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">nums = [2, 4, 6, 8]
+for n in nums:
+    if n % 2 == 0:
+        nums.remove(n)
+print(nums)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+      <p>「解答例を表示」は ② 穴埋めの解答です。Aで <code>[]</code>、Bで <code>[80, 62, 90]</code> と出れば成功です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>[2, 4, 6, 8]</code> を回しながら偶数を <code>remove</code> すると結果は？</p>
+        <div class="opts">
+          <button data-opt="0">[] （全部消える）</button><button data-opt="1">[4, 8] が残る（4 と 8 が飛ばされる）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 要素が飛ぶ理由として正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0">remove が2つ同時に消すから</button><button data-opt="1">for は「位置」を見ていて、削除で後ろが前に詰まると位置と要素の対応が崩れるから</button><button data-opt="2">リストの順番がランダムになるから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 「コピーを回す」正しい書き方は？</p>
+        <div class="opts">
+          <button data-opt="0">for n in nums: のまま remove する</button><button data-opt="1">for n in nums[:]: とコピーを回し、削除は元の nums に行う</button><button data-opt="2">for n in reversed(nums): と逆順に回す</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 辞書を回しながらサイズを変えるとどうなる？（リストとの違い）</p>
+        <div class="opts">
+          <button data-opt="0">リストと同じく静かに間違う</button><button data-opt="1">RuntimeError: dictionary changed size during iteration になる</button><button data-opt="2">自動でコピーが作られて安全に終わる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>辞書の RuntimeError：</strong>辞書は「反復中にサイズが変わった」ことを検出して止まります。だから辞書では <code>users.copy().items()</code> を回すか、新しい辞書を作るのが公式の定石です。リストに同じ検出がないことが、静かな事故の理由です。</p>
+      <p><strong>remove() は「最初に見つかった1つだけ」を消します：</strong>同じ値が複数あっても、消えるのは先頭側の1つだけです。回転中削除の事故と組み合わさると、結果の予測はさらに難しくなります。</p>
+      <p><strong>内包表記への布石：</strong>「新しいリストを作る」書き方は、後の章で内包表記という短い形に書き換えられます。考え方（残すものを集める）はまったく同じです。正式な扱いは第5章以降で行います。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#for-statements" target="_blank" rel="noopener">4.2 for 文（コピー／新コレクションの方針）（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/datastructures.html#looping-techniques" target="_blank" rel="noopener">5.6 ループのテクニック（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>4-4 ループの落とし穴 — 回している最中にリストを変えない（読むだけ版）</h2>
+    <p>リストを <code>for</code> で回しながら、そのリスト自身から要素を削除すると、要素が1つ飛んでしまいます。しかもエラーは出ず、静かに間違った結果になります。</p>
+    <p><code>for</code> が見ているのは「位置」です。要素を消すと後ろが前に詰まり、位置と要素の対応が崩れるため、詰まってきた要素が飛ばされるのです。</p>
+    <p>正しい書き方は、コピーを回すか、残したい要素だけを新しいリストへ集めるかのどちらかです。パソコンでは、削除で位置がずれる様子をスローで見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'for n in nums:',
+  tokens: ["for", "n", "in", "nums", ":"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4], focus: "位置0：2", note: "for は「位置」を見て進みます。位置0の 2 は偶数なので、remove で消えます。", code: "nums = [2, 4, 6, 8]", bubble: "2 を削除" },
+    { hl: [1], focus: "列が前に詰まる", note: "2 が消え、後ろが前に詰まって [4, 6, 8] になりました。ポインタは位置1へ進みます。", bubble: "[4, 6, 8]" },
+    { hl: [1], focus: "位置1：6", note: "位置1にあるのは 6。4 は飛ばされました。6 を消すと [4, 8] になります。", bubble: "4 は飛ばされた" },
+    { hl: [1], focus: "位置2はもう無い", note: "列の長さが2になったので、位置2はもうありません。ループはここで終わります。", bubble: "[4, 8]" },
+    { hl: [0], focus: "結果は [4, 8]", note: "エラーは出ないのに、4 と 8 が残ってしまいました。正しい書き方は、コピーを回すか、新しいリストを作ることです。", code: "print(nums) → [4, 8]" }
+  ],
+  quiz: [
+    { answer: 1, why: "[4, 8] が残ります。削除で後ろが前に詰まり、4 と 8 がポインタに飛ばされるためです。エラーにはなりません。" },
+    { answer: 1, why: "for は「位置」を見ています。削除で後ろが前に詰まると、位置と要素の対応が崩れて1つ飛びます。" },
+    { answer: 1, why: "for n in nums[:]: とコピーを回し、削除は元の nums に行うのが「コピーを回す」書き方です。" },
+    { answer: 1, why: "辞書は RuntimeError で止まってくれます。リストは止まらず静かに間違う、という非対称性がポイントです。" }
+  ],
+  answerCode: 'nums = [2, 4, 6, 8]\nfor n in nums[:]:\n    if n % 2 == 0:\n        nums.remove(n)\nprint(nums)\n\nscores = [45, 80, 62, 30, 90]\nfiltered = []\nfor s in scores:\n    if s >= 60:\n        filtered.append(s)\nprint(filtered)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンの事故は、エラーが出ません。静かに、間違った結果になります。リストを回しながら、そのリスト自身から要素を削除すると、要素が、ひとつ飛んでしまうのです。フォーが見ているのは、値そのものではなく、位置です。要素を消すと、後ろが前に詰まって、位置と要素の対応が崩れます。正しい書き方は、ふたつです。コピーを回すか、残したい要素だけを、新しいリストへ集めるかです。消す、という発想を、残すものを集める、と反対に考えるのが、こつです。結果は、必ず目で確かめてください。左のステージで、削除の瞬間に位置がずれる様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

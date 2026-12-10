@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4-7 章末ミニプロジェクト：九九表とFizzBuzz | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第4章 繰り返し ／ 4-7 章末ミニプロジェクト：九九表とFizzBuzz</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第4章の総仕上げです。新しい文法は出てきません。4-1〜4-5 で学んだ <code>for</code> / <code>range</code> / 二重ループと、剰余 <code>%</code> と <code>if</code> / <code>elif</code> を、<strong>2つのプログラムに組み立てる</strong>練習をします。九九表は「二重ループ＋表示の工夫」、FizzBuzz は「剰余＋判定の順序」が本丸です。</p>
+      <p><strong>九九表の合言葉は「外側1回で内側全部（4-5）＋ end で改行を止めて横並び、行末の print() で改行」</strong>です。<code>print</code> は本来、最後に改行します。<code>end=" "</code> を指定すると改行の代わりに空白が付き、次の print が同じ行に続きます。内側ループが終わったタイミングで、引数なしの <code>print()</code>（改行だけを出力）を1回実行して次の行へ移ります。この <code>print()</code> を内側ループの中にインデントしてしまうと、セルごとに改行されて表が崩れます。</p>
+      <p><strong>FizzBuzz の合言葉は「判定は厳しい条件（15の倍数）から順に」</strong>です。15 の倍数は 3 の倍数でも 5 の倍数でもあります。<code>elif</code> は「上から最初に真になったものだけ」が実行されるので、<code>n % 3 == 0</code> を先に書くと、15 はそこで真になって「Fizz」で止まり、「FizzBuzz」に永遠に届きません。なお、3つの条件を別々の <code>if</code> で並べると、15 で「FizzBuzz」「Fizz」「Buzz」が全部表示されてしまいます。</p>
+      <p>⚠ 先回り：九九は 9 の段まで → <code>range(1, 10)</code> です。「1〜9 だから <code>range(1, 9)</code>」と書きがちですが、終端は含まれません。<code>range(1, 9)</code> は 8 の段までで止まります。欲しい最後の数に＋1 した値を終端に書くのが約束です。また、<code>end</code> を忘れるとエラーにはなりませんが 81 行の縦並びになります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">n を1つ受け取る</div><div class="arrow">↓</div>
+        <div class="node">n % 15 == 0 ？（最初に判定）</div><div class="arrow">↓ Yes なら</div>
+        <div class="node">FizzBuzz を表示</div><div class="arrow">↓ No なら</div>
+        <div class="node">n % 3 == 0 ？</div><div class="arrow">↓ Yes なら</div>
+        <div class="node">Fizz を表示</div><div class="arrow">↓ No なら</div>
+        <div class="node">n % 5 == 0 ？</div><div class="arrow">↓ Yes なら</div>
+        <div class="node">Buzz を表示</div><div class="arrow">↓ No なら</div>
+        <div class="node">n をそのまま表示</div><div class="arrow">↓</div>
+        <div class="node">次の n へ</div>
+      </div>
+      <p style="margin-top:12px">FizzBuzz の判定フローです。ゲートの順序を入れ替えると、15 の行き先が Fizz に変わってしまうことが読み取れます。九九表の側は「内側が回り切るたびに改行が1回入る（＝改行は全部で9回）」が骨格です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコード（九九表と FizzBuzz 1〜15）をそのまま実行しましょう。次に <code>end=" "</code> を消して実行し直すと、81 行の縦並びになることも体感しておきましょう（消したら戻してください）。</p>
+      <p><strong>② 穴埋め・順序直し：</strong>課題A：<code>print(i * j, ___)</code> の <code>___</code> に <code>end</code> の指定を入れて、九九（1〜3）を横並びにする。課題B：判定順序が間違っていて 15 が「Fizz」になってしまう FizzBuzz の <code>if</code> / <code>elif</code> の順序を入れ替えて直す。下の欄に書き写して試してください。</p>
+      <p><strong>③ 自力：</strong>課題1：1〜100 の FizzBuzz を書いてください（15 の倍数を先に判定。FizzBuzz は 15, 30, 45, 60, 75, 90 の6回出ます）。課題2：九九表の変形として「1 の段だけを縦に表示する」プログラムを書いてください。発展：九九表と FizzBuzz の両方を 1 つのプログラムにまとめてみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">for i in range(1, 10):
+    for j in range(1, 10):
+        print(f"{i} x {j} = {i*j}", end=" ")
+    print()
+
+for n in range(1, 16):
+    if n % 15 == 0:
+        print("FizzBuzz")
+    elif n % 3 == 0:
+        print("Fizz")
+    elif n % 5 == 0:
+        print("Buzz")
+    else:
+        print(n)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>range(1, 10)</code> が生成する値の範囲は？</p>
+        <div class="opts">
+          <button data-opt="0">1〜10（10 を含む）</button><button data-opt="1">1〜9（10 は含まない。だから九九の 9 の段まで回せる）</button><button data-opt="2">0〜9</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>print(x, end=' ')</code> の <code>end</code> の役割は？</p>
+        <div class="opts">
+          <button data-opt="0">プログラムを終了する</button><button data-opt="1">x の後ろに改行を2つ付ける</button><button data-opt="2">行末の改行を空白に差し替え、次の print を同じ行に続けさせる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. FizzBuzz で 15 の倍数を最初に判定しなければならない理由は？</p>
+        <div class="opts">
+          <button data-opt="0">elif は最初に真になったものだけが実行されるので、3 の倍数を先に判定すると 15 が「Fizz」で止まってしまうから</button><button data-opt="1">15 の方が計算が速いから</button><button data-opt="2">文法の決まりで、大きい数から書く必要があるから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 九九表の二重ループで、本体（<code>print</code>）は何回実行される？</p>
+        <div class="opts">
+          <button data-opt="0">18回（9＋9）</button><button data-opt="1">81回（9×9。外側1回ごとに内側が全部回る）</button><button data-opt="2">9回（外側の回数だけ）</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>FizzBuzz の別解：</strong>「15 の倍数」は「3 の倍数<strong>かつ</strong> 5 の倍数」と同じことです（2-4 の <code>and</code>）。最初の条件を <code>if n % 3 == 0 and n % 5 == 0:</code> と書いても同じ結果になります。<code>n % 15 == 0</code> 版は「15 の倍数」という意味が一目で分かり、<code>and</code> 版は「3 と 5 の両方」という条件の構造がそのまま見えます。どちらでも正解ですが、<strong>「両方の条件を先に判定する」という設計は共通</strong>です。順序の本質は書き方の違いでは消えません。</p>
+      <p><strong>九九表の整形の予告：</strong>九九表の桁をそろえる <code>f"{i*j:2}"</code> のような書き方は、f-string の<strong>書式指定</strong>です。1-7 の発展として後の章で正式に解説します。本編では使わず、<code>end=" "</code> の空白でそろえています。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html" target="_blank" rel="noopener">4. その他の制御フローツール（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>4-7 章末ミニプロジェクト：九九表とFizzBuzz（読むだけ版）</h2>
+    <p>第4章の総仕上げとして、習った部品を2つのプログラムに組み立てます。九九表は二重ループで作り、改行を止める指定でセルを横に並べ、行の終わりに改行だけを入れます。</p>
+    <p>FizzBuzz は、余りを出す計算で倍数を判定します。いちばん厳しい「15の倍数」を最初に判定するのが設計の要点で、順序を間違えると 15 が Fizz になってしまいます。</p>
+    <p>パソコンでは、九九表が組み上がる様子や判定の順序をステージで見たり、段階を追った課題に挑戦できます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "for n in range(1, 16):",
+  tokens: ["for", " n ", "in", " range", "(", "1", ", ", "16", ")", ":"],
+  steps: [
+    { hl: [0, 2], focus: "九九表：外側ループ", note: "九九は 9 の段まで。range(1, 10) は 1〜9 を生成し、10 は含みません。外側が段 i を進めます。", code: "for i in range(1, 10):", bubble: "i = 1 〜 9" },
+    { hl: [], focus: "内側と end", note: "内側が j を回し、end=\" \" で改行を止めてセルを横に並べます。", code: 'print(f"{i} x {j} = {i*j}", end=" ")', bubble: "1 x 1 = 1  1 x 2 = 2 …" },
+    { hl: [], focus: "行末の改行", note: "内側が終わったら、引数なしの print() で改行だけを出力し、次の段へ移ります。改行は全部で9回入ります。", code: "print()", bubble: "改行" },
+    { hl: [], focus: "FizzBuzz：15 を最初に", note: "15 の倍数は、3 の倍数でも 5 の倍数でもあります。一番厳しい条件を最初に判定するのが設計です。", code: "if n % 15 == 0:", bubble: "FizzBuzz" },
+    { hl: [], focus: "elif の連鎖", note: "elif は上から最初に真になったものだけが実行されます。3 の倍数を先に判定すると、15 は Fizz で止まってしまいます。", code: "elif n % 3 == 0:", bubble: "Fizz" },
+    { hl: [1, 5, 7], focus: "結果", note: "1 から 15 まで流すと、最後は FizzBuzz で締まります。順序そのものがプログラムの意味になっています。", code: "for n in range(1, 16):", bubble: "… 13, 14, FizzBuzz" }
+  ],
+  quiz: [
+    { answer: 1, why: "range の終端は含まれないので 1〜9 です。だから九九の 9 の段まで回せます。" },
+    { answer: 2, why: "end は行末の改行を差し替える指定です。空白を指定すると、次の print が同じ行に続きます。" },
+    { answer: 0, why: "elif は最初に真になったものだけが実行されます。厳しい条件を先に置くのが FizzBuzz の設計です。" },
+    { answer: 1, why: "外側1回ごとに内側が全部回るので、9×9＝81回です。" }
+  ],
+  answerCode: 'for n in range(1, 101):\n    if n % 15 == 0:\n        print("FizzBuzz")\n    elif n % 3 == 0:\n        print("Fizz")\n    elif n % 5 == 0:\n        print("Buzz")\n    else:\n        print(n)\n\nfor j in range(1, 10):\n    print(f"1 x {j} = {1 * j}")',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "第4章の総仕上げです。新しい文法は、出てきません。習った部品を、2つのプログラムに組み立てます。1つ目は、九九表です。外側のループが進むごとに、内側が、全部回ります。改行を止める指定で、セルを横に並べて、行の終わりに、改行だけを入れるのが、表示の工夫です。2つ目は、フィズバズです。余りを出す計算で、倍数を判定します。いちばん厳しい、じゅうごの倍数を、最初に判定するのが設計の要点です。順序を間違えると、じゅうごが、フィズになってしまいます。判定は、厳しい条件から順に。これが合言葉です。左のステージで、判定の順序を確認してから、練習に進んでください。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

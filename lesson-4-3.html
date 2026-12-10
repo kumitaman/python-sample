@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4-3 break / continue / ループの else — 途中終了とスキップ | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第4章 繰り返し ／ 4-3 break / continue / ループの else — 途中終了とスキップ</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>4-1 の <code>for</code> と 4-2 の <code>while</code> は「最後まで回る」ことが前提でした。このレッスンでは、途中で抜ける <code>break</code>、1周だけ飛ばす <code>continue</code>、そして「break されなかったときだけ実行される」ループの <code>else</code> を学びます。3つはセットで覚えるのがコツです。</p>
+      <p><code>break</code> は、その文を囲む<strong>最も内側</strong>のループをその場で抜けます。見つけた時点で残りを調べる必要がない検索で使います。二重ループでは内側だけが止まり、外側は次の周へ続きます。<code>continue</code> は、その周の残りの本体を飛ばして、次の周へ進みます。「この要素は対象外」と早めに次へ進むときに使います。</p>
+      <p>公式チュートリアルの一文を先に強調します。「<strong>else 節は if 文ではなく、for ループに属しています</strong>」。素数探索の例では、内側の <code>for</code> と同じインデント（同じ高さ）に <code>else:</code> があります。インデントの高さが「誰に属するか」を決めるのです。ループの <code>else</code> は、<code>break</code> を実行せずにループが回り切ったときだけ実行されます。「最後まで探しても見つからなかった」処理を書く場所で、見つかったら <code>break</code>、見つからなければ <code>else</code>、という検索の定番パターンがフラグ変数なしで書けます。「見つけた」表示を <code>else</code> 側に書いてしまわないよう注意してください。<code>else</code> は「見つからなかった側」です。</p>
+      <p>⚠ 先回り：① <code>break</code> / <code>continue</code> はループの外では使えません。インデントがずれてループの外に出ると <code>SyntaxError: 'break' outside loop</code> になります。まず <code>break</code> の行のインデントがループ本体の中にあるか確認してください。② <code>while</code> で更新文を <code>continue</code> より<strong>後ろ</strong>に書くと、その周では更新が飛ばされて無限ループになります。鉄則は「<strong>更新は continue より前に置く</strong>」。③ ループの <code>else</code> は、<code>break</code> で抜けた場合だけでなく、関数からの <code>return</code> や例外で終了した場合も実行されません。「正常に回り切ったときだけ」と覚えてください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">次の要素を取り出す（for name in names:）</div><div class="arrow">↓</div>
+        <div class="node">探すものと一致？（if name == target:）</div><div class="arrow">↓ 一致（Yes）</div>
+        <div class="node">break：ループを抜ける（else は実行されない）</div><div class="arrow">↓</div>
+        <div class="node">処理を続ける</div>
+      </div>
+      <p style="margin-top:12px">一致しなければ「要素はまだある？」を見て、まだあれば取り出しへ戻ります。最後まで一致せず要素が尽きたときだけ、ループの <code>else</code>（「見つからなかった」の表示）が実行されてから、処理を続けます。分岐の核は2つです：見つけたら <code>break</code>（<code>else</code> は飛ばされる）、最後まで見つからなければ <code>else</code>。この読み方で、素数探索の二重ループも追えます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行しましょう。偶数・奇数が 2〜9 まで出て、最後に「みかん が見つかりました」と出れば成功です（<code>else</code> の「見つかりませんでした」は出ません）。</p>
+      <p><strong>② 穴埋め・バグ修正：</strong>課題A：探すものを <code>'ぶどう'</code> に変えた検索で、<code>else</code> の中身「＿＿＿ は見つかりませんでした」の表示を完成させましょう。課題B：<code>while</code> で更新文が <code>continue</code> の後ろにあるバグ付きコードを、更新文を <code>continue</code> より前へ移して直しましょう。未修正のままだと更新が飛ばされ続けるので、安全装置付きの形で考えてください。</p>
+      <p><strong>③ 自力：</strong>数当てゲームを <code>while</code> + <code>break</code> + <code>else</code> で書いてみましょう。10回まで入力を受け付け、正解が出たら「当たり」で抜ける／10回外れたら <code>else</code> で「残念」と出します（このページの実行では、入力はダイアログで求められます）。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">for num in range(2, 10):
+    if num % 2 == 0:
+        print(f"偶数 {num} を見つけた")
+        continue
+    print(f"奇数 {num} を見つけた")
+
+items = ['りんご', 'みかん', 'バナナ']
+target = 'みかん'
+for name in items:
+    if name == target:
+        print(target, 'が見つかりました')
+        break
+else:
+    print(target, 'は見つかりませんでした')</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+      <p>「解答例を表示」は ② の解答です。Aで「ぶどう は見つかりませんでした」、Bで 奇数 1／奇数 3／奇数 5 と出れば成功です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>break</code> が抜けるのはどのループ？</p>
+        <div class="opts">
+          <button data-opt="0">プログラム中のすべてのループ</button><button data-opt="1">その文を囲む最も内側の for / while ループだけ</button><button data-opt="2">最も外側のループだけ</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 二重ループの内側で <code>break</code> を実行するとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">外側のループも一緒に終了する</button><button data-opt="1">内側だけが終了し、外側は次の周へ続く</button><button data-opt="2">プログラム全体が終了する</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>continue</code> が飛ばすのは何？</p>
+        <div class="opts">
+          <button data-opt="0">ループ全体の残りすべて</button><button data-opt="1">その周の残りの本体だけ。次の周は通常通り始まる</button><button data-opt="2">次の周の本体だけ</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. ループの <code>else</code> が実行される条件は？</p>
+        <div class="opts">
+          <button data-opt="0">break が実行されたとき</button><button data-opt="1">if の条件が偽だったとき</button><button data-opt="2">break を実行せずにループが終了したときだけ</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>for...else はフラグ変数を使わない検索の書き方です：</strong>「見つけたかどうか」を <code>found = True</code> のような札で管理する代わりに、<code>break</code> の有無そのものが結果を表します。短く、読み違えにくい形です。</p>
+      <p><strong>return で関数を抜けた場合も else は実行されません：</strong>関数の中でループを回し、途中で <code>return</code> して関数自体を抜けた場合、ループの <code>else</code> は実行されません。関数の正式な解説は第5章で行います。ここでは「break 以外の抜け方でも else は飛ばされる」とだけ覚えてください。</p>
+      <p><strong>while の else は条件が偽になったときに実行されます：</strong><code>while</code> の <code>else</code> も同じ原則で、条件が偽になって正常に終わったときだけ実行され、<code>break</code> で抜けたときは実行されません。練習③の数当てゲームがまさにこの形です。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#break-and-continue-statements-and-else-clauses-on-loops" target="_blank" rel="noopener">4.4 break / continue とループの else（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html" target="_blank" rel="noopener">第4章 制御フロー（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>4-3 break / continue / ループの else — 途中終了とスキップ（読むだけ版）</h2>
+    <p><code>break</code> は、最も内側のループをその場で抜ける命令です。<code>continue</code> は、その周の残りを飛ばして次の周へ進みます。</p>
+    <p>ループの <code>else</code> は <code>if</code> の仲間ではなく、ループに属します。<code>break</code> されずに最後まで回り切ったときだけ実行されるので、「探しても見つからなかった」処理を書く場所になります。</p>
+    <p><code>while</code> では、更新文を <code>continue</code> より前に置くのが鉄則です。後ろに置くと更新が飛ばされて無限ループになります。パソコンでは、検索の動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'for name in items:',
+  tokens: ["for", "name", "in", "items", ":"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4], focus: "検索スタート", note: "items の中から、探すもの（みかん）を探します。", code: "items = ['りんご', 'みかん', 'バナナ']" },
+    { hl: [1], focus: "1周目：りんご", note: "りんご は探すものと違うので、次の要素へ進みます。", bubble: "りんご ≠ みかん" },
+    { hl: [1], focus: "2周目：みかん", note: "みかん が見つかりました。表示して、break でループを抜けます。", bubble: "みかん ＝ 探すもの → break" },
+    { hl: [0], focus: "break の効果", note: "break で抜けたので、ループの else（見つからなかった側）は実行されません。", code: "else は実行されない" },
+    { hl: [0], focus: "見つからなかったら", note: "最後まで回り切ったときだけ、else の「見つかりませんでした」が実行されます。", code: "回り切ったときだけ else" }
+  ],
+  quiz: [
+    { answer: 1, why: "break が抜けるのは、その文を囲む最も内側のループだけです。外側のループは続きます。" },
+    { answer: 1, why: "内側だけが終了し、外側は次の周へ続きます。プログラム全体は終わりません。" },
+    { answer: 1, why: "continue が飛ばすのは、その周の残りの本体だけです。次の周は通常通り始まります。" },
+    { answer: 2, why: "ループの else は、break を実行せずにループが終了したときだけ実行されます。if の条件とは関係ありません。" }
+  ],
+  answerCode: 'items = [\'りんご\', \'みかん\', \'バナナ\']\ntarget = \'ぶどう\'\nfor name in items:\n    if name == target:\n        print(\'見つかりました\')\n        break\nelse:\n    print(target, \'は見つかりませんでした\')\n\nn = 0\nwhile n < 5:\n    n = n + 1\n    if n % 2 == 0:\n        continue\n    print(\'奇数\', n)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "ブレイクは、最も内側のループを、その場で抜ける命令です。見つけた時点で、残りを調べる必要がない検索で使います。二重ループでは、内側だけが止まり、外側は続きます。コンティニューは、その周の残りを飛ばして、次の周へ進みます。ループの、エルスは、イフの仲間では、ありません。ループに属していて、ブレイクされずに最後まで回り切ったときだけ、実行されます。探しても見つからなかった、という処理を書く場所です。ホワイルでは、更新文をコンティニューより前に置くのが鉄則です。後ろに置くと、更新が飛ばされて、無限ループになります。左のステージで、見つけた瞬間に抜ける様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

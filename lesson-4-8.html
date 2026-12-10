@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4-8 数当てゲーム（ループ編） — 当たるまで聞き続けるプログラム | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第4章 繰り返し ／ 4-8 数当てゲーム（ループ編） — 当たるまで聞き続けるプログラム</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第4章の総仕上げのプロジェクトです。コンピュータが決めた 1〜100 の答えを、ヒントを聞きながら当てます。使う部品は全部この章のものです：終わりの分からない繰り返しは <code>while True</code> ＋ <code>break</code>（4-2・4-3）、試行回数はカウンタパターン（4-6）、入力は 1-8 の <code>int(input(...))</code>。答えの決め方は <code>random.randint(1, 100)</code> です。</p>
+      <p><strong>仕様は3ステップです。</strong>① 答えを決める：<code>random.randint(1, 100)</code> が 1〜100 の整数をランダムに1つ決めます。両端（1 と 100）も含まれるのが <code>randint</code> の仕様です。練習のデモでは検証のため答えを 42 に固定してあります。② 聞いて、比べる：「何回で当たるか分からない」繰り返しなので <code>for</code> ではなく <code>while True</code> で入力を繰り返し、「小さい → 大きい → 残りが正解」の3分岐でヒントを出します。③ 当たったら数えて終わる：試行回数のカウンタ <code>tries += 1</code> は「入力を受け取った直後」に置きます。正解の回も1回に数えるのが自然なので、比べる<strong>前</strong>に +1 するのがポイントです。当たったときだけ <code>break</code> するのが、このループの出口です。</p>
+      <p><strong>決定版デモ（答え 42 固定）の期待出力：</strong>入力 50 →「50 → もっと小さいよ」／入力 30 →「30 → もっと大きいよ」／入力 42 →「3回目で正解！答えは 42 でした」。一方、<code>random</code> 版は答えが毎回変わるため、出力は<strong>例</strong>として読んでください：たとえば答えが 73 の回なら、入力 50 →「もっと大きいよ」、入力 73 →「2回目で正解！答えは 73 でした」のようになります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート：答えを決める（randint）</div><div class="arrow">↓</div>
+        <div class="node">数を入力してもらう</div><div class="arrow">↓</div>
+        <div class="node">試行回数を +1 する（比べる前）</div><div class="arrow">↓</div>
+        <div class="node">答えと比べる：小さい？</div><div class="arrow">↓ Yes なら「もっと大きいよ」と出して入力へ戻る</div>
+        <div class="node">答えと比べる：大きい？</div><div class="arrow">↓ Yes なら「もっと小さいよ」と出して入力へ戻る</div>
+        <div class="node">等しい＝正解！「○回目で正解」と出して break</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">出口は「正解したときの break」です。ヒントを出すたびに、入力へ戻って聞き直します。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 決定版デモを動かす（答え 42 固定）：</strong>下の欄のコードをそのまま実行してください。実行すると入力ダイアログが順に出るので、50、30、42 と入力しましょう。「50 → もっと小さいよ」「30 → もっと大きいよ」「3回目で正解！答えは 42 でした」と出れば成功です。入力の数字を変えれば、ヒントと回数の変化も試せます（最後は 42 を入力すると必ず終わります）。</p>
+      <p><strong>② 発展：10回で諦める上限を足す。</strong><code>if tries &gt;= 10:</code> で「10回でギブアップ。正解は ○○ でした」と出して <code>break</code> する、もう1つの出口を足してみましょう。置く場所は「数えた直後・比べる前」が自然です（4-2 の回数上限という安全装置）。</p>
+      <p><strong>③ 発展：本番プレイと最速の戦略。</strong>「解答例を表示」で本番版（<code>random.randint(1, 100)</code> で答えが毎回変わる版）に切り替えて遊んでみましょう。また、ヒントを受けるたびに範囲の真ん中を答える戦略（50 → 75 → 62 → …、二分探索）なら、1〜100 は最大でも7回で必ず当たります。戦略通りの数字を入力し、回数が7以下に収まるか確かめてみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">answer = 42
+tries = 0
+while True:
+    guess = int(input("1〜100の数を入力: "))
+    tries += 1
+    if guess < answer:
+        print(guess, "→ もっと大きいよ")
+    elif guess > answer:
+        print(guess, "→ もっと小さいよ")
+    else:
+        print(f"{tries}回目で正解！答えは {answer} でした")
+        break</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 「当たるまで」のように回数が事前に分からない繰り返しに使う形は？</p>
+        <div class="opts">
+          <button data-opt="0">for 文で 100 回回す</button><button data-opt="1">while True で回し、正解したら break する</button><button data-opt="2">range で数えて回す</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>tries += 1</code> を「比べる前」に置く理由は？</p>
+        <div class="opts">
+          <button data-opt="0">プログラムが速くなるから</button><button data-opt="1">文法の決まりだから</button><button data-opt="2">正解した回も「1回」に数えるため</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>random.randint(1, 100)</code> が返す値の範囲は？</p>
+        <div class="opts">
+          <button data-opt="0">1〜99</button><button data-opt="1">1〜100（両端を含む）</button><button data-opt="2">0〜100</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 入力した数 <code>guess</code> が答えより小さいとき、出るヒントは？</p>
+        <div class="opts">
+          <button data-opt="0">もっと大きいよ</button><button data-opt="1">もっと小さいよ</button><button data-opt="2">正解！</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>二分探索で最速を狙う：</strong>ヒントを受けるたびに「残りの範囲の真ん中」を答える戦略を二分探索といいます。1〜100 なら、候補は 100 → 50 → 25 → 13 → 7 → 4 → 2 → 1 と半分ずつ減っていくので、最大でも7回で必ず当たります。範囲を変数で持ち、ヒントごとに更新するのが本格版です（蓄積・カウンタの応用）。</p>
+      <p><strong>もう1つの出口：</strong>正解の <code>break</code> とは別に、「10回でギブアップ」という回数上限の出口を足せます。これは 4-2 で学んだ「無限ループへの安全装置」と同じ考え方です。出口は1つでなければならない決まりはなく、「正常な終わり」と「諦める終わり」を分けて設計できます。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/random.html#random.randint" target="_blank" rel="noopener">random.randint()（Python公式ドキュメント）</a> ／ <a href="https://docs.python.org/ja/3/library/functions.html#input" target="_blank" rel="noopener">input()（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>4-8 数当てゲーム（ループ編） — 当たるまで聞き続けるプログラム（読むだけ版）</h2>
+    <p>コンピュータが決めた 1〜100 の答えを、ヒントを聞きながら当てるゲームです。回数が分からない繰り返しなので、終わりのないループで聞き続け、正解したら抜ける形にします。</p>
+    <p>試行回数は、答えと比べる前に数えるのがポイントです。正解した回も、1回に数えるためです。入力が答えより小さければ「もっと大きいよ」、大きければ「もっと小さいよ」とヒントを出します。</p>
+    <p>パソコンでは、入力ダイアログで実際に遊びながら、ヒントと回数の変化を確かめられます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "while True:",
+  tokens: ["while", " True", ":"],
+  steps: [
+    { hl: [0, 1, 2], focus: "答えを決める", note: "本番版では random.randint(1, 100) で答えを決めます。デモでは検証のため 42 に固定してあります。", code: "answer = 42", bubble: "答え = 42（内緒）" },
+    { hl: [], focus: "聞く", note: "while True で、当たるまで聞き続けます。入力は int(input(...)) で数値に変えて受け取ります。", code: 'guess = int(input("1〜100の数を入力: "))', bubble: "50" },
+    { hl: [], focus: "数える", note: "比べる前に tries += 1。正解の回も1回に数えるため、数える位置は「入力を受け取った直後」です。", code: "tries += 1", bubble: "tries = 1" },
+    { hl: [], focus: "ヒントを出す", note: "50 は答え 42 より大きいので、「もっと小さいよ」とヒントを出して、入力へ戻ります。", code: "elif guess > answer:", bubble: "もっと小さいよ" },
+    { hl: [0, 1, 2], focus: "もう一周", note: "次は 30。答えより小さいので「もっと大きいよ」。tries は 2 になります。", code: "while True:", bubble: "もっと大きいよ" },
+    { hl: [], focus: "正解で break", note: "42 で正解。「3回目で正解！」と出して break し、ループを抜けます。これがこのループの出口です。", code: "break", bubble: "3回目で正解！" }
+  ],
+  quiz: [
+    { answer: 1, why: "回数が事前に決まっていない繰り返しは while True が担当し、正解したときの break が出口になります。" },
+    { answer: 2, why: "正解した回も試行回数に含めるため、比べる前に +1 します。" },
+    { answer: 1, why: "randint は両端を含むのが仕様です。1 も 100 も答えになり得ます。" },
+    { answer: 0, why: "入力が答えより小さいということは、もっと大きい数が答えなので「もっと大きいよ」と返します。" }
+  ],
+  answerCode: 'import random\n\nanswer = random.randint(1, 100)\ntries = 0\nwhile True:\n    guess = int(input("1〜100の数を入力: "))\n    tries += 1\n    if guess < answer:\n        print("もっと大きいよ")\n    elif guess > answer:\n        print("もっと小さいよ")\n    else:\n        print(f"{tries}回目で正解！答えは {answer} でした")\n        break',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "第4章の総仕上げの、プロジェクトです。コンピュータが決めた、答えを、ヒントを聞きながら当てる、数当てゲームを作ります。回数が事前に分からない繰り返しなので、終わりのないループで聞き続けて、正解したら抜ける形にします。試行回数は、答えと比べる前に数えます。正解した回も、1回に数えるためです。入力が答えより小さければ、もっと大きいよ、と返し、大きければ、もっと小さいよ、と返します。練習のデモでは、答えを、よんじゅうに、に固定してあります。ごじゅう、さんじゅう、よんじゅうに、と入力すると、3回目で正解になります。左のステージで、流れを確認してから、練習に進んでください。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

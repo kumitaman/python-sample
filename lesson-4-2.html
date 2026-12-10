@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4-2 while文 — 条件が続く間回す、と無限ループの防ぎ方 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第4章 繰り返し ／ 4-2 while文 — 条件が続く間回す、と無限ループの防ぎ方</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p><code>for</code> が「列が尽きるまで」だったのに対し、<code>while</code> は<strong>「条件が True の間」</strong>繰り返します。回数が事前に決まっていない繰り返し——「正解するまで」「残高が尽きるまで」——の担当です。その代わり、止まるかどうかは自分の書き方次第です。</p>
+      <p><code>while</code> の部品は3つだけです。① 初期化（<code>n = 3</code>、ループの前に1回だけ）② 条件（<code>n &gt; 0</code>、<strong>毎周</strong>、本体の直前にチェックされる）③ 更新（<code>n = n - 1</code>、条件を False へ近づける）。フィボナッチ数列の例でも構造は同じで、更新が <code>a, b = b, a + b</code> という形をしているだけです。右辺を先に計算してから2つの札を同時に貼り替えるので、前の値を使った計算が崩れません。</p>
+      <p>使い分けの習慣はシンプルです。「回数が決まっている？ または列の要素を順に処理したい？」なら <code>for</code>。「〜の間」「〜するまで」と言える繰り返しなら <code>while</code>。どちらでもなければ、そもそも繰り返しなのかを再考します。</p>
+      <p>⚠ 先回り：<code>while</code> の事故は「止まらない」ことです。① 更新を書き忘れると、条件が永遠に True のままの<strong>無限ループ</strong>になります。チェックの習慣は2つ：条件に使っている変数と更新している変数は同じか？ 更新は条件が False に近づく向きか？ 本物の環境で止まらなくなったら <code>Ctrl + C</code> で止めます（慌てて電源を切る必要はありません）。② 条件が最初から偽なら、本体は0回しか実行されません。エラーではなく仕様です。「1回も動かない」バグに見えたら、ループに入る直前の変数の値を疑ってください。③ 条件に <code>=</code> を書くと <code>SyntaxError</code> です。<code>=</code> は代入、比べるのは <code>==</code> や <code>&gt;</code> を使います。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">初期化：n = 3（ループの前に1回だけ）</div><div class="arrow">↓</div>
+        <div class="node">条件 n &gt; 0 ？（毎周ここでチェック）</div><div class="arrow">↓ True</div>
+        <div class="node">本体：print(n)（1周分の処理）</div><div class="arrow">↓</div>
+        <div class="node">更新：n = n - 1（忘れると無限ループ）</div><div class="arrow">↓ 判定へ戻る</div>
+        <div class="node">条件が False になったらおわり</div>
+      </div>
+      <p style="margin-top:12px">4-1 の <code>for</code> の図と見比べてください。輪の形は同じですが、<code>while</code> では「判定の材料（条件に使う変数）」と「更新」を自分で管理します。だからこそ、更新忘れという事故が起きる余地があるのです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行しましょう。3／2／1／終了 と、フィボナッチの 0 1 1 2 3 5 8 が出れば成功です。</p>
+      <p><strong>② 穴埋め：</strong>カウントダウンのコードに「<code>n</code> を 1 減らす」更新文を書いてください。書かないまま実行すると止まらなくなるので、この課題には安全装置（回数の上限チェック）が付いた形で考えます。まず未完成のまま安全装置が働く様子を思い描いてから、更新文を入れて 5 4 3 2 1 と出るように直しましょう。</p>
+      <p><strong>③ 自力：</strong>数当てゲームの入力ループを書いてみましょう。正解の数（例：7）を決め、<code>input()</code> で予想を受け取り、正解するまで繰り返します。必ず「試行回数の上限（例：5回）に達したら <code>break</code> で抜ける」安全装置を入れること。<code>break</code> は 4-3 で正式に解説しますが、ここでは安全装置として使って構いません（このページの実行では、入力はダイアログで求められます）。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">n = 3
+while n &gt; 0:
+    print(n)
+    n = n - 1
+print('終了')
+
+a, b = 0, 1
+while a &lt; 10:
+    print(a, end=' ')
+    a, b = b, a + b</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+      <p>「解答例を表示」は ② 穴埋めの解答（安全装置付き）です。完成すれば 5 4 3 2 1 と出て、安全装置のメッセージは出ません。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>while</code> の条件はいつチェックされる？</p>
+        <div class="opts">
+          <button data-opt="0">プログラムの最初に1回だけ</button><button data-opt="1">毎周、本体を実行する直前（最初と、各周の終わりに戻ったとき）</button><button data-opt="2">本体を実行したあとに1回だけ</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 本体の中でループ変数の更新を書き忘れるとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">自動で変数が増えて正常に終わる</button><button data-opt="1">SyntaxError になる</button><button data-opt="2">条件がずっと True のままになり、無限ループになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>n = 0</code> のあと <code>while n &gt; 0:</code> と書いた場合、本体は何回実行される？</p>
+        <div class="opts">
+          <button data-opt="0">0回（条件が最初から偽なので、本体に入らずループを抜ける）</button><button data-opt="1">1回だけ実行されてから終わる</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 「1〜10 を順に表示する」繰り返しに向いているのは？</p>
+        <div class="opts">
+          <button data-opt="0">while（回数が決まっている繰り返しは while の担当）</button><button data-opt="1">for（回数が決まっているので for + range() が担当）</button><button data-opt="2">どちらでも同じで、使い分けは存在しない</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong><code>while True</code> と <code>break</code> の組み合わせ：</strong>「条件を先に書けない繰り返し」（入力を受けてから続けるか決める、など）では、<code>while True:</code> で回し続け、内側の <code>if</code> で抜け道を作る型が定番です。ただし安全装置なしの <code>while True</code> は無限ループそのもの。「回数の上限に達したら <code>break</code> で抜ける」を必ずセットで置いてください。<code>break</code> の正式な解説は 4-3 で行います。</p>
+      <p><strong><code>while</code> の <code>else</code> 節：</strong>実は <code>while</code> には <code>else</code> 節を付けることができ、「条件が偽になって正常に終わったときだけ」実行される部分を書けます。正式な扱いは 4-3（ループの else）で行います。</p>
+      <p><strong>止め方のまとめ：</strong>このサイトの練習環境では、書き直して再実行すれば対処できます。本物の環境で無限ループになったら <code>Ctrl + C</code>（KeyboardInterrupt）で止めるのが正規の手順です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/compound_stmts.html#the-while-statement" target="_blank" rel="noopener">言語リファレンス 8.2 while 文（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#defining-functions" target="_blank" rel="noopener">4.8 関数を定義する（フィボナッチの while 例）（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>4-2 while文 — 条件が続く間回す、と無限ループの防ぎ方（読むだけ版）</h2>
+    <p><code>while</code> は「条件が True の間」繰り返す文です。回数が事前に決まっていない繰り返し——「正解するまで」のような場面の担当です。</p>
+    <p>部品は、初期化・条件・更新の3つだけ。条件は毎周チェックされ、本体の中で変数を更新して、少しずつ条件が False に近づくようにします。</p>
+    <p>更新を書き忘れると、条件が永遠に True のままの無限ループになります。回数が決まっている繰り返しは <code>for</code> の担当です。パソコンでは、判定を周回する動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'while n > 0:',
+  tokens: ["while", "n", ">", "0", ":"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4], focus: "条件チェック（1周目）", note: "n は 3。3 > 0 は True なので、本体へ進みます。条件は毎周チェックされます。", bubble: "n = 3 → True" },
+    { hl: [1], focus: "本体と更新", note: "3 を表示し、n = n - 1 で n が 2 になります。この更新が while の心臓部です。", code: "print(n) → n = n - 1", bubble: "3" },
+    { hl: [0, 1, 2, 3, 4], focus: "条件チェック（2周目）", note: "判定へ戻ります。n は 2。2 > 0 は True。表示して、n は 1 になります。", bubble: "n = 2 → True" },
+    { hl: [0, 1, 2, 3, 4], focus: "条件チェック（3周目）", note: "n は 1。1 > 0 は True。表示して、n は 0 になります。", bubble: "n = 1 → True" },
+    { hl: [0, 1, 2, 3, 4], focus: "条件チェック（4周目）", note: "n は 0。0 > 0 は False なので、ループを抜けます。", bubble: "n = 0 → False" },
+    { hl: [0], focus: "更新忘れに注意", note: "更新を書き忘れると n が変わらず、条件が永遠に True のまま＝無限ループになります。" }
+  ],
+  quiz: [
+    { answer: 1, why: "条件は毎周、本体を実行する直前にチェックされます。だから本体での更新が、次の周の判定に反映されます。" },
+    { answer: 2, why: "変数が変わらないので条件がずっと True のままになり、無限ループになります。文法エラーにはなりません。" },
+    { answer: 0, why: "条件が最初から偽なら、本体は0回です。エラーではなく仕様です（空の列の for と同じ）。" },
+    { answer: 1, why: "回数が決まっている繰り返しは for + range() の担当です。while は「条件が続く間」の担当です。" }
+  ],
+  answerCode: 'n = 5\nsafety = 0\nwhile n > 0:\n    print(n)\n    safety = safety + 1\n    if safety > 8:\n        print(\'安全装置が止めました：更新文が足りません\')\n        break\n    n = n - 1',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "ホワイルは、条件が成り立っている間、くり返す文です。回数が先に決まっていないくり返し、たとえば、正解するまで、といった場面の担当です。部品は、みっつだけです。ループの前で変数を用意すること、条件を書くこと、そして本体の中で、変数を条件が崩れる向きに更新することです。条件は、回るたびにチェックされます。更新を書き忘れると、条件が永遠に成り立ったままになり、プログラムが終わらない、無限ループになります。条件が、最初から成り立たなければ、本体は、いちども実行されません。回数が決まっているくり返しは、フォーの担当です。左のステージで、判定を回りながら数が減っていく様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

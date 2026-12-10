@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4-6 繰り返しの実践パターン — 部品を「よくある形」に組み立てる | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第4章 繰り返し ／ 4-6 繰り返しの実践パターン — 部品を「よくある形」に組み立てる</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>4-1〜4-5 で学んだ部品——<code>for</code> / <code>while</code> / <code>break</code> / <code>if</code>——は、実務ではバラバラには現れません。いつも<strong>決まった組み立て方（パターン）</strong>で現れます。このレッスンでは、その代表選手である<strong>蓄積・番兵値・フラグ・カウンタ</strong>の4パターンを身につけます。</p>
+      <p>どのパターンも骨格は同じで、「<strong>ループの前に初期化 → ループの中で更新 → ループの後に使う</strong>」の3拍子です。<strong>蓄積</strong>は <code>total = 0</code> で初期化し、ループで <code>total += n</code> と積み上げます。<strong>カウンタ</strong>は蓄積の仲間で、足す量が要素そのものではなく「条件に合ったときだけ +1」です。<strong>フラグ</strong>は「見つかったか」を真偽値で記録し、見つけたら <code>True</code> にして <code>break</code> します。<strong>番兵値</strong>は「終わりの合図」の値が来たら <code>break</code> する対話型ループです。</p>
+      <p>フラグパターンの検索は、4-3 で学んだループの <code>else</code> でも書けます。<code>break</code> されると <code>else</code> は実行されず、空のリストでは本体が回らないため <code>else</code> が実行されます（「探し切って無かった」が正しい読みです）。フラグ版は「見つかったか」を後の処理でも使い回せるとき、<code>for-else</code> 版はその場で分岐したいときに便利です。</p>
+      <p>⚠ 先回り1（中心）：<strong>初期化をループの中に書くと、答えが最後の1件だけになります</strong>。毎周 <code>total = 0</code> を実行すると、足した合計が周ごとに捨てられます。エラーは出ないので気づきにくい事故です。合言葉は「初期化はループの前に1回だけ」。</p>
+      <p>⚠ 先回り2：番兵値チェックより先に変換・加算しないこと。順序は「受け取る → 合図か確認する → 変換して使う」が絶対です。<code>"done"</code> を先に <code>int()</code> しようとすると <code>ValueError</code> で止まります。</p>
+      <p>⚠ 先回り3：番兵値を用意しない <code>while True</code> は止まれません。必ず到達可能な <code>break</code>（番兵値・回数上限など）という出口を先に決めてから書き始めてください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">初期化（ループの前に1回だけ：total = 0 など）</div><div class="arrow">↓</div>
+        <div class="node">要素を1つ取り出す</div><div class="arrow">↓</div>
+        <div class="node">受け皿を更新する（total += n ／ count += 1 ／ フラグを立てる）</div><div class="arrow">↓</div>
+        <div class="node">要素は残っている？（No なら取り出しへ戻る）</div><div class="arrow">↓ Yes（尽きた）</div>
+        <div class="node">受け皿を使う（print や判定）</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">蓄積・フラグ・カウンタは、すべてこの骨格です。バグの多くは「初期化の置き場所」と「更新の順序」に集中します。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコード（蓄積とカウンタ）をそのまま実行して、450 と 4 が出ることを確かめましょう。</p>
+      <p><strong>② 穴埋め：</strong>番兵値パターンを完成させましょう。<code>total = 0</code> のあとに <code>while True:</code> で入力を受け取り、<code>if text == "___":</code> の <code>___</code> に番兵値を入れて <code>break</code> し、それ以外の入力は <code>total += int(text)</code> で加算するコードを書いてください。実行すると入力ダイアログが出るので、120、80、done の順に入力すると合計 200 になります。<code>int(text)</code> がチェックより後にあること——この順序自体が要点です。</p>
+      <p><strong>③ 自力：</strong>名前リストから「アク」をフラグパターンで探して <code>found</code> を表示し、点数リストの合格者（60点以上）をカウンタパターンで数えて表示しましょう。どちらも「初期化はループの前」が型です。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">total = 0
+for n in [120, 80, 250]:
+    total += n
+print(total)
+
+count = 0
+for score in [85, 92, 58, 74, 61]:
+    if score >= 60:
+        count += 1
+print(count)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 蓄積パターンで <code>total = 0</code> をループの<strong>中</strong>に書くと、<code>[120, 80, 250]</code> の合計はいくつになる？</p>
+        <div class="opts">
+          <button data-opt="0">450（置き場所は関係ない）</button><button data-opt="1">250（毎周リセットされるので、最後の1件だけが残る）</button><button data-opt="2">0（初期化で消え続ける）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 番兵値パターンで、<code>if text == "done": break</code> より<strong>前</strong>に <code>total += int(text)</code> を書くと、<code>"done"</code> が来たときどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">問題なく合計に 0 が足される</button><button data-opt="1">break が先に効いて安全に終わる</button><button data-opt="2">ValueError になる（"done" を int() に変換しようとするため）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 空のリスト <code>[]</code> を <code>for-else</code> で検索すると、<code>else</code> 節はどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">実行される（1回も回らず break も起きない＝「探し切って無かった」）</button><button data-opt="1">実行されない（ループしなかったので else も飛ぶ）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>[85, 92, 58, 74, 61]</code> で合格者（60点以上）を数えるカウンタパターンの答えは？</p>
+        <div class="opts">
+          <button data-opt="0">5（全員を数える）</button><button data-opt="1">4（58 だけが条件に合わない）</button><button data-opt="2">370（点数の合計と混同）</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>蓄積と sum() の関係：</strong>数値の合計だけなら、組み込みの <code>sum([120, 80, 250])</code> が 450 を一発で返します。それでも蓄積パターンを手で書く練習をするのは、「条件に合うものだけ足す」「文字列やリストを育てる」といった、<code>sum()</code> で書けない蓄積が実務では多いからです。パターンを知っていれば、<code>sum()</code> はその省略形として読めます。</p>
+      <p><strong>文字列とリストの蓄積：</strong>初期値を変えるだけで、蓄積は別の姿になります。<code>result = ""</code> から <code>result += word</code> とすれば文字列の連結に、<code>items = []</code> から <code>items.append(x)</code> とすれば「条件に合う要素だけを集めた新しいリスト」になります（4-4 の「新しいリストを作る」正しい書き方そのものです）。</p>
+      <p><strong>番兵値（sentinel）という考え方：</strong>「データの終わりを示すための、データではない特別な値」を番兵値と呼びます。<code>"done"</code> のような文字列のほか、空文字列や <code>None</code> が使われることもあります（<code>None</code> を番兵にする応用は第5章で扱います）。設計の要点は1つだけ——<strong>本物のデータと絶対に混ざらない値</strong>を選ぶこと。金額データに <code>-1</code> を番兵にする設計は、「-1円の返金」という本物が現れた瞬間に壊れます。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html" target="_blank" rel="noopener">第4章 制御フロー（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#sum" target="_blank" rel="noopener">sum()（Python公式ドキュメント）</a> ／ <a href="https://docs.python.org/ja/3/library/functions.html#input" target="_blank" rel="noopener">input()（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>4-6 繰り返しの実践パターン — 部品を「よくある形」に組み立てる（読むだけ版）</h2>
+    <p>繰り返しの実務は、蓄積・番兵値・フラグ・カウンタという決まった組み立て方（パターン）で現れます。どのパターンも「ループの前に初期化 → ループの中で更新 → ループの後に使う」の3拍子が骨格です。</p>
+    <p>いちばん多い事故は、初期化をループの中に書いて答えが最後の1件だけになることです。初期化はループの前に1回だけ置きます。番兵値パターンでは、終わりの合図かどうかを、数値への変換より先に確認します。</p>
+    <p>パソコンでは、合計が育っていく様子をステージで見たり、4パターンの練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "for n in [120, 80, 250]:",
+  tokens: ["for", " n ", "in", " [", "120", ", ", "80", ", ", "250", "]", ":"],
+  steps: [
+    { hl: [], focus: "初期化はループの前", note: "まず total = 0。足し算の出発点として「まだ何も無い＝0」を、ループの前に1回だけ用意します。", code: "total = 0", bubble: "total = 0" },
+    { hl: [1, 4], focus: "1周目 n = 120", note: "1周目：total += 120 で、total は 0 から 120 に育ちます。", code: "for n in [120, 80, 250]:", bubble: "total = 120" },
+    { hl: [1, 6], focus: "2周目 n = 80", note: "2周目：total += 80 で、total は 200 になります。", code: "for n in [120, 80, 250]:", bubble: "total = 200" },
+    { hl: [1, 8], focus: "3周目 n = 250", note: "3周目：total += 250 で、total は 450。ループを抜けて print(total) すると 450 が出ます。", code: "for n in [120, 80, 250]:", bubble: "total = 450" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], focus: "事故版：初期化を中へ", note: "もし初期化 total = 0 をループの中に書くと、毎周リセットされ、答えは最後の1件 250 だけになります。エラーは出ない事故です。", code: "for n in [120, 80, 250]:", bubble: "250（事故版）" },
+    { hl: [], focus: "他のパターンも同じ骨格", note: "番兵値は「合図が来たら break」、フラグは「見つけたら True にして break」、カウンタは「条件に合ったときだけ +1」。どれも初期化→更新→利用の3拍子です。", code: 'if text == "done":', bubble: "合図で break" }
+  ],
+  quiz: [
+    { answer: 1, why: "初期化が毎周実行されて合計がリセットされるため、最後の1件 250 だけが残ります。初期化はループの前に1回だけ書きます。" },
+    { answer: 2, why: "\"done\" は数値に変換する対象ではないので、変換を先に書くと ValueError になります。チェックは変換より先です。" },
+    { answer: 0, why: "空のリストでは本体が1回も回らず break も起きないので、else が実行されます。「探し切って無かった」という意味です。" },
+    { answer: 1, why: "60点以上は 85、92、74、61 の4件です。58 だけが条件に合いません。" }
+  ],
+  answerCode: 'names = ["クミ", "アク", "ゲスト"]\nfound = False\nfor name in names:\n    if name == "アク":\n        found = True\n        break\nprint(found)\n\nscores = [85, 92, 58, 74, 61]\ncount = 0\nfor score in scores:\n    if score >= 60:\n        count += 1\nprint(count)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンでは、繰り返しの部品を組み立てる、代表的な型を、4つ身につけます。合計を積み上げる蓄積と、終わりの合図で止める番兵値と、見つかったかを記録するフラグと、件数を数えるカウンタです。どの型も骨格は同じで、ループの前に初期化して、ループの中で更新して、ループの後に使う、という3拍子です。いちばん多い事故は、初期化を、ループの中に書くことです。合計が、周ごとにリセットされて、答えが、最後の1件だけになってしまいます。エラーは、出ないので、気づきにくい事故です。初期化は、ループの前に、1回だけ書く。これが合言葉です。番兵値では、合図かどうかを、数値への変換より先に確認することも大事です。左のステージで、合計が育っていく様子と、事故版との違いを見てから、練習に進んでください。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>よくあるエラー集 — 第4章の逆引き表 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第4章 繰り返し ／ よくあるエラー集</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第4章で出会うエラーと「エラーにならない誤動作」を1つの表に集約しました。症状が出たら、この表で引き、「意味」と「直し方」を確認してください。読み方の基本手順は 0-3 の通りです。どの行も、第4章のどこかのレッスンで一度は扱ったものばかりです。</p>
+      <table style="border-collapse:collapse;width:100%;font-size:14px">
+        <tr>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">症状・エラーメッセージ</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">意味（何が起きたか）</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">直し方</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">該当レッスン</th>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>range(5)</code> で 5 が出ない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">range の終端は「含まない」が仕様。<code>range(5)</code> は 0, 1, 2, 3, 4 の5個で、5 自体は含まれない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">5 まで欲しいなら <code>range(6)</code>、1〜5 なら <code>range(1, 6)</code> と、終端は「欲しい最後＋1」で書く</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">4-1 for文とrange</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">1回多く／少なく回る（off-by-one）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>range(1, 5)</code> は 1, 2, 3, 4 で、「5回」でも「1〜5」でもない。始端・終端の読み違いによる1個ずれ</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">「始端は含む・終端は含まない」を数直線で確認し、必要な個数から逆算する</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">4-1 for文とrange</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">ループが終わらない（無限ループ）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>while</code> の条件に使う変数をループの中で更新し忘れ、条件が永遠に True のままになっている</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">条件変数の更新をループの最後に置く。心配なときは回数上限（カウンタ＋ break）を安全装置にする</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">4-2 while文</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>SyntaxError: 'break' outside loop</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>break</code> や <code>continue</code> を、ループの外（インデントの外）に書いた。どちらもループの中でしか意味を持たない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>break</code> / <code>continue</code> は <code>for</code> / <code>while</code> のブロックの中にインデントして書く</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">4-3 break / continue / else</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>break</code> が内側のループしか抜けない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">二重ループで内側に書いた <code>break</code> は、その内側ループだけを終了する。外側は次の周へ進む</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">外側まで抜けたいときはフラグ変数で「抜けた」ことを伝え、外側でも <code>break</code> する（4-6 のフラグパターンの応用）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">4-3 break / continue / else</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>for</code> の <code>else</code> が実行されない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">ループが <code>break</code> されると、<code>else</code> 節は飛ばされるのが仕様。逆に空のリストでは本体が回らないため <code>else</code> が実行される</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>else</code> は「break されなかったときだけ」と読む。空ループで実行されるのは正常動作</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">4-3 break / continue / else</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">ループ中に削除すると要素が飛ぶ</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>[2, 4, 6, 8]</code> を回しながら偶数を <code>remove</code> すると、要素が前に詰まって次の要素が検査されず、<code>[4, 8]</code> が残る</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">回している最中に対象リストを変更しない。コピーを回すか、残したい要素で新しいリストを作る</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">4-4 ループの落とし穴</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>IndexError: list index out of range</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>range(len(x) + 1)</code> のような行き過ぎや、手書きカウンタの進め過ぎで、範囲外のインデックスを引いた</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">終端は <code>len(x)</code> まで。番号と要素が両方要るなら <code>enumerate()</code> に任せて、手書きカウンタをやめる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">4-5 enumerate / zip</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>zip</code> で要素が切り捨てられる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>zip</code> は最も短い列が尽きた時点で停止し、長い方の余りは静かに捨てられる（エラーは出ない）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">長さが揃うべき列は事前に <code>len()</code> で確認する。長い方に合わせて埋めたいときは <code>zip_longest</code> を使う</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">4-5 enumerate / zip</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">合計が最後の1件だけになる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>total = 0</code> の初期化をループの<strong>中</strong>に書いたため、足すたびにリセットされている（エラーは出ない誤動作）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">初期化はループの<strong>前</strong>に1回だけ書く。蓄積パターンの3拍子（前で初期化・中で更新・後で使う）で確認する</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">4-6 繰り返しの実践パターン</td>
+        </tr>
+      </table>
+      <p>表にないエラーに出会ったら、0-3 の手順（最終行 → 行番号 → 該当行を読む）で読み解くのが基本です。例外そのものの仕組みは第6章で扱います。</p>
+      <p>⚠ 先回り：第4章の事故には、エラーが出ないものが多くあります（要素が飛ぶ、zip の切り捨て、合計が最後の1件だけ）。「エラーが出ない＝正しい」ではないので、結果が予想と違うときも、この表で症状から引いてください。左のステージでは、代表的なエラー <code>'break' outside loop</code> の出方を見せます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 誤動作を体験：</strong>下の欄のコードをそのまま実行してみましょう。エラーは出ませんが、合計は 450 ではなく 250 になってしまいます。原因はどこでしょう。</p>
+      <p><strong>② 直してみる：</strong>原因は、<code>total = 0</code> の初期化をループの<strong>中</strong>に書いていることです。初期化をループの<strong>前</strong>へ移して、450 が出るよう直しましょう。</p>
+      <p><strong>③ 自力：</strong>さらに、<code>for i in range(1, 5):</code> で 1〜5 を表示するつもりが 4 までしか出ないコードも直してみましょう。終端を「欲しい最後＋1」に変えるのが直し方です。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">for n in [120, 80, 250]:
+    total = 0
+    total += n
+print(total)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>SyntaxError: 'break' outside loop</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">break をループの外に書いたから</button><button data-opt="1">0 で割ったから</button><button data-opt="2">range の終端を間違えたから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>range(5)</code> で 5 が出ません。何が起きていますか？</p>
+        <div class="opts">
+          <button data-opt="0">5 はエラーになる数だから</button><button data-opt="1">range の終端は含まれないのが仕様だから</button><button data-opt="2">print の回数が足りないから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>while</code> ループが終わらなくなりました。原因で多いのは？</p>
+        <div class="opts">
+          <button data-opt="0">条件に使う変数を、ループの中で更新し忘れたから</button><button data-opt="1">インデントが深すぎるから</button><button data-opt="2">変数名が短いから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 合計を求めたのに、答えが最後の1件だけになりました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">+= ではなく = と書いたから</button><button data-opt="1">print をループの後に書いたから</button><button data-opt="2">初期化をループの中に書いて、毎周リセットされているから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>トレースバックの読み方。</strong>エラーが出ると、Pythonは「トレースバック」という記録を表示します。読む順番は、まず<strong>最終行</strong>です。そこにエラーの名前（<code>SyntaxError</code> など）と理由が書かれています。次に、その少し上にある<strong>行番号</strong>を確認し、自分のコードのその行を読むと、原因の箇所が分かります。上から全部を読む必要はありません。</p>
+      <p>たとえば左のステージの例では、最終行が <code>SyntaxError: 'break' outside loop</code> です。「break がループの外にあります」という意味で、<code>break</code> をループのブロックの外に書いたことが原因だと分かります。直し方は、<code>for</code> / <code>while</code> のブロックの中にインデントして書くことです。</p>
+      <p><strong>エラーが出ない事故について。</strong>無限ループや「合計が最後の1件だけ」「要素が飛ぶ」は、エラーメッセージが出ません。こういうときは表の「症状」から引くのが近道です。結果が予想と違うこと自体が、大事な症状です。</p>
+      <p>公式ドキュメント: <a href="https://docs.python.org/ja/3/library/exceptions.html" target="_blank" rel="noopener">組み込み例外（Python公式ドキュメント）</a> — エラーの名前ごとの意味を引けます。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/errors.html" target="_blank" rel="noopener">エラーと例外（Python公式ドキュメント）</a> — トレースバックの読み方の公式解説です。</p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>よくあるエラー集 — 第4章の逆引き表（読むだけ版）</h2>
+    <p>第4章で出会うエラーと、エラーにならない誤動作を集めた逆引き表です。症状が出たら、表で引いて「意味」と「直し方」を確認してください。</p>
+    <p>代表例は、範囲の終端が含まれないことによる1個ずれ、条件の変数を更新し忘れる無限ループ、ループの外に書いた break、初期化をループの中に書いて合計が最後の1件だけになる事故です。</p>
+    <p>パソコンでは、エラーが出る様子をステージで見たり、誤動作するコードを直す練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "break",
+  tokens: ["break"],
+  steps: [
+    { hl: [0], focus: "プログラム全体", note: "break が、ループの外に単独で書かれています。break は「ループを抜ける」命令なので、置き場所が意味を決めます。", code: "break" },
+    { hl: [0], focus: "break の意味", note: "break はループの中でしか意味を持ちません。外に書くと、Pythonは文法の段階で解釈できません。", code: "break" },
+    { hl: [0], focus: "エラー発生", note: "実行すると SyntaxError: 'break' outside loop が出て、プログラムは始まる前に止まります。", code: "break", bubble: "SyntaxError" },
+    { hl: [0], focus: "最終行から読む", note: "エラーメッセージは最終行から読みます。「break がループの外にあります」と、エラーの名前と理由が書かれています。", code: "break", bubble: "'break' outside loop" },
+    { hl: [0], focus: "直し方", note: "break は for / while のブロックの中にインデントして書きます。ループの中なら、正しく「抜ける」命令として働きます。", code: "for i in range(3):", bubble: "ループの中なら OK" }
+  ],
+  quiz: [
+    { answer: 0, why: "break や continue はループの中でしか意味を持ちません。for / while のブロックの中にインデントして書きます。" },
+    { answer: 1, why: "range の終端は「含まない」が仕様です。5 まで欲しいなら range(6) のように、終端は「欲しい最後＋1」で書きます。" },
+    { answer: 0, why: "条件に使う変数を更新し忘れると、条件が永遠に True のままになります。更新をループの最後に置くのが直し方です。" },
+    { answer: 2, why: "初期化をループの中に書くと、足すたびにリセットされます。初期化はループの前に1回だけ書きます。" }
+  ],
+  answerCode: 'total = 0\nfor n in [120, 80, 250]:\n    total += n\nprint(total)\n\nfor i in range(1, 6):\n    print(i)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このページは、第4章で出会うエラーと、エラーにならない誤動作を集めた、逆引き表です。症状が出たら、まず、表で引いて、意味と直し方を確認してください。第4章の代表的な事故は、範囲の終わりの数が含まれないことによる、1個のずれと、条件に使う変数を更新し忘れる、無限ループと、初期化を、ループの中に書いて、合計が、最後の1件だけになる事故です。エラーが出ない事故も、多いので、結果が予想と違うこと自体を、症状として大事にしてください。左のステージで、代表的なエラーの出方を確認してから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

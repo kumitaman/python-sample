@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4-1 for文とrange — 決まった回数を回す | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第4章 繰り返し ／ 4-1 for文とrange — 決まった回数を回す</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>最初に一番大事な順序をはっきりさせます。Python の <code>for</code> は<strong>「列から1つずつ取り出す文」</strong>です。「回数を数える文」ではありません。回数を数えたいときは、数の列を作る <code>range()</code> を組み合わせます。</p>
+      <p><code>for w in words:</code> と書くと、列 <code>words</code> から要素を1つずつ取り出し、名前札 <code>w</code> に貼って本体（インデントした行）を実行します。要素が尽きるまで繰り返されます。本体には「要素1つ分」の処理だけを書くのが型です。</p>
+      <p><code>range(5)</code> は 0, 1, 2, 3, 4 という数の列を供給する係です。<strong>終端値は含まない</strong>のが Python の一貫した約束（スライスと同じ）で、1〜5 が欲しいなら <code>range(1, 6)</code> と書きます。第3引数は刻みで、<code>range(0, 10, 2)</code> なら 0, 2, 4, 6, 8、刻みが負なら数え下がりになります。</p>
+      <p>合計のような「累積」は、ループの前に <code>s = 0</code> と札を用意し（初期化）、1周ごとに <code>s = s + n</code> と足し込みます。初期化をループの中に書くと毎周 0 に戻ってしまうので、必ずループの「前」に置いてください。</p>
+      <p>⚠ 先回り：<code>for</code> 文の事故はほぼ3つです。① <code>range(5)</code> は 0〜4 で 5 は含まれない（off-by-one）。「回数」と「値」を混同しないこと。② 行末のコロン <code>:</code> 忘れは <code>SyntaxError</code>、本体のインデントずれもエラーや意味のずれになります。<code>if</code> と同じく「<code>:</code> の次の行から、スペース4つでそろえる」が約束です。③ Python の <code>for</code> は C言語の <code>for</code> と違い、条件も更新もありません。「列から取り出す」文だと切り替えてください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">用意：列とループ変数（for w in words: の行）</div><div class="arrow">↓</div>
+        <div class="node">次の要素はある？（列が尽きていないか）</div><div class="arrow">↓ ある（Yes）</div>
+        <div class="node">ループ変数に要素を入れる（w ← 次の要素）</div><div class="arrow">↓</div>
+        <div class="node">本体を実行する（インデントした行すべて）</div><div class="arrow">↓ 判定へ戻る</div>
+        <div class="node">要素が尽きたら（No）おわり</div>
+      </div>
+      <p style="margin-top:12px">ポイントは「判定→本体→戻る」の輪です。<code>for</code> では「次の要素はあるか」の判定と「ループ変数への代入」を Python が自動でやってくれます。次の 4-2 の <code>while</code> では、この判定と更新を自分で書くことになります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行しましょう。単語と長さが3行出て、最後に 1〜5 の合計 <code>15</code> が出れば成功です。</p>
+      <p><strong>② 穴埋め：</strong><code>for n in range(___, ___, ___):</code> の3つの引数を埋めて 2, 4, 6, 8, 10 を出してみましょう。さらに、1〜5 を出すつもりが 0〜5 になってしまう <code>for n in range(6):</code> のバグを、<code>range</code> の中身だけ直して修正してみましょう。</p>
+      <p><strong>③ 自力：</strong>好きなもののリストを作り、<code>for</code> で1つずつ表示してみましょう。続けて <code>range(1, 10)</code> を使って、九九の1の段（1×1〜1×9）も表示してみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">words = ['cat', 'window', 'defenestrate']
+for w in words:
+    print(w, len(w))
+
+s = 0
+for n in range(1, 6):
+    s = s + n
+print(s)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+      <p>「解答例を表示」は ② 穴埋めの解答です。Aで 2 4 6 8 10、Bで 1 2 3 4 5 と出れば成功です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>range(5)</code> が生む数はどれ？</p>
+        <div class="opts">
+          <button data-opt="0">1, 2, 3, 4, 5</button><button data-opt="1">0, 1, 2, 3, 4（終端の 5 は含まない）</button><button data-opt="2">0, 1, 2, 3, 4, 5</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>range(1, 6)</code> が生む数はどれ？</p>
+        <div class="opts">
+          <button data-opt="0">0, 1, 2, 3, 4, 5</button><button data-opt="1">1, 2, 3, 4, 5（6 の手前まで）</button><button data-opt="2">1, 2, 3, 4, 5, 6</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>range(0, 10, 3)</code> が生む数はどれ？</p>
+        <div class="opts">
+          <button data-opt="0">0, 3, 6, 9, 12</button><button data-opt="1">3, 6, 9</button><button data-opt="2">0, 3, 6, 9（10 は含まない）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>for w in words:</code> の <code>w</code> に入るのは何？</p>
+        <div class="opts">
+          <button data-opt="0">0, 1, 2, ... という番号が順に入る</button><button data-opt="1">列から取り出された要素そのもの（1周ごとに次の要素に替わる）</button><button data-opt="2">列全体のコピー</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong><code>range</code> はリストではありません：</strong><code>range(10)</code> をそのまま表示すると <code>range(0, 10)</code> と出ます。<code>range</code> は「必要になったときに次の数を渡せる列」で、大きな数でも全要素をメモリに並べません。リストとして見たいときは <code>list(range(5))</code> と変換します。</p>
+      <p><strong>ループ変数への代入は次の反復で上書きされます：</strong>本体の中で <code>w = 'xxx'</code> のようにループ変数に代入しても、次の周では列の次の要素で上書きされ、ループの進行には影響しません。ループ変数は「受け取る係」と割り切ってください。</p>
+      <p><strong>空のイテラブルでは本体は0回：</strong><code>for w in []:</code> の本体は一度も実行されず、そのままループを抜けます。エラーにはなりません。</p>
+      <p><strong><code>enumerate()</code> の予告：</strong>「要素と一緒に番号（0, 1, 2, ...）も欲しい」場面専用の道具 <code>enumerate()</code> があります。正式な解説は 4-5 で行います。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#for-statements" target="_blank" rel="noopener">4.2 for 文（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html" target="_blank" rel="noopener">4.3 range() 関数（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#func-range" target="_blank" rel="noopener">range()（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/compound_stmts.html#the-for-statement" target="_blank" rel="noopener">言語リファレンス 8.3 for 文（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>4-1 for文とrange — 決まった回数を回す（読むだけ版）</h2>
+    <p>Python の <code>for</code> は「列から1つずつ取り出す文」です。<code>for w in words:</code> と書くと、列の要素が順に <code>w</code> に入って、本体が繰り返し実行されます。</p>
+    <p>回数を数えたいときは <code>range()</code> を組み合わせます。<code>range(5)</code> は 0, 1, 2, 3, 4 で、終端の 5 は含まれません。1〜5 が欲しいなら <code>range(1, 6)</code> です。</p>
+    <p>合計のような累積は、ループの前に合計を 0 で用意して、回るたびに足し込んでいきます。パソコンでは、ポインタが列の上を進む動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'for n in range(5):',
+  tokens: ["for", "n", "in", "range", "(", "5", ")", ":"],
+  steps: [
+    { hl: [0, 2], focus: "列から取り出す", note: "for は「列から1つずつ取り出す」文です。回数を数える係は range が担当します。" },
+    { hl: [3, 4, 5, 6], focus: "range(5) の列", note: "range(5) が用意する列は 0, 1, 2, 3, 4。終端の 5 は含まれません。", bubble: "0, 1, 2, 3, 4" },
+    { hl: [1], focus: "1周目", note: "ループ変数 n に、列の最初の要素 0 が入ります。", bubble: "n = 0" },
+    { hl: [1], focus: "2周目", note: "次の周では n に 1 が入ります。1周ごとに、n の中身が次の要素に替わります。", bubble: "n = 1" },
+    { hl: [1], focus: "3〜5周目", note: "n は 2、3、4 と替わっていき、列の要素を1つずつ処理していきます。", bubble: "n = 2 → 3 → 4" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7], focus: "列が尽きたら終了", note: "5 は列に無いので、ここでループは終わります。合計を出す累積も、この繰り返しの応用です。" }
+  ],
+  quiz: [
+    { answer: 1, why: "range(5) は 0 から始まり、終端の 5 は含みません。スライスの「stop は含まない」と同じ約束です。" },
+    { answer: 1, why: "開始が 1、終了 6 の手前までなので、1, 2, 3, 4, 5 になります。終了は「含みたい数の1つ先」と覚えます。" },
+    { answer: 2, why: "0 から刻み 3 で進み、10 の手前で止まるので 0, 3, 6, 9 です。12 には届きません。" },
+    { answer: 1, why: "w に入るのは列から取り出された要素そのものです。番号が欲しいときは enumerate() を使います（4-5 で解説）。" }
+  ],
+  answerCode: 'for n in range(2, 11, 2):\n    print(n)\n\nfor n in range(1, 6):\n    print(n)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "フォーは、列から要素を、ひとつずつ取り出す文です。回数を数える文では、ありません。数の列が欲しいときは、数の列を作る係を組み合わせます。たとえば、ゼロから数える列は、ゼロ、いち、に、さん、よん、の五つで、おしまいの数は、含まれません。いちから、ごまで欲しいときは、いちから、ろくの手前まで、と書きます。合計を出すときは、ループの前に合計をゼロで用意して、回るたびに足し込んでいきます。用意を、ループの中に書くと、毎回ゼロに戻ってしまうので、注意してください。左のステージで、列の上をポインタが進む様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

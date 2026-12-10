@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4-5 二重ループと enumerate / zip — 入れ子と並行処理 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第4章 繰り返し ／ 4-5 二重ループと enumerate / zip — 入れ子と並行処理</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>このレッスンでは、ループの道具を3つ仕上げます。ループの中にループを入れる<strong>二重ループ（ネスト）</strong>、番号と要素を一緒に受け取る <code>enumerate()</code>、複数のリストを並行に回す <code>zip()</code> です。</p>
+      <p><strong>二重ループの合言葉は「外側1回で、内側が最初から最後まで回る」</strong>です。外側が3回・内側が3回なら、本体は 3×3＝9回実行されます。九九表のような「表」を扱う力の土台です。外側と内側で同じ変数名を使い回すと外側の進行が壊れて見えるので、<code>row</code> / <code>col</code> のように意味のある名前にする習慣をつけましょう。</p>
+      <p><code>enumerate()</code> は「(番号, 要素)」のペアを順に渡します。<code>for i, v in enumerate(['tic', 'tac', 'toe']):</code> なら、0 tic／1 tac／2 toe の順に届きます。番号は<strong>0始まり</strong>が既定です。番号と要素の両方が欲しいとき、<code>range(len(a))</code> で <code>a[i]</code> と書くより、一般に <code>enumerate()</code> の方が便利だと公式チュートリアルも案内しています。</p>
+      <p><code>zip()</code> は2つの列から同じ位置の要素をペアで取り出します。質問と答えのような「対応する列」の並行処理に使います。ただし <code>zip</code> は<strong>最も短い列が尽きた時点で停止</strong>し、長い方の余りは静かに捨てられます（エラーは出ません）。長さが揃っているはずの列では、事前に <code>len()</code> で確かめる習慣を。</p>
+      <p>⚠ 先回り：enumerate の番号は 0 から始まります。「1番目」から数えたい表示では、そのまま出すと 0 番目から始まってしまいます。表示だけずらすか、深掘りの <code>enumerate(..., 1)</code> を使ってください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">外側ループ：次の行へ（for row in ...）</div><div class="arrow">↓</div>
+        <div class="node">内側ループ：列を最初から（for col in ...）</div><div class="arrow">↓</div>
+        <div class="node">本体：セルを1つ処理（例：row x col を表示）</div><div class="arrow">↓</div>
+        <div class="node">内側は終わった？（No なら内側へ戻る）</div><div class="arrow">↓ Yes</div>
+        <div class="node">外側は終わった？（No なら外側の次の行へ）</div><div class="arrow">↓ Yes</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">輪が2重になっていることがポイントです。内側の輪が完全に回り切って初めて、外側が1つ進みます。なお、内側で <code>break</code> しても止まるのは内側だけです（4-3 の復習）。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコード（九九 3×3 と enumerate / zip の例）をそのまま実行して、出力の順序を確かめましょう。</p>
+      <p><strong>② 穴埋め：</strong>課題A：<code>range(len(names))</code> の形を <code>enumerate</code> に書き換える。課題B：<code>zip</code> の <code>___</code> を埋める。課題C：内側の <code>range</code> の引数を埋めて九九表（1〜3）を完成させる。下の欄のコードを書き換えて試してください。</p>
+      <p><strong>③ 自力：</strong>名前リストと点数リストを <code>zip</code> で並行表示し、さらに <code>enumerate</code> で順位（1始まり）を付けて表示してみましょう。発展：二重ループで <code>break</code> すると内側だけが止まることを、短いコードで確かめてみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">for i in range(1, 4):
+    for j in range(1, 4):
+        print(f"{i} x {j} = {i * j}")
+
+for i, v in enumerate(['tic', 'tac', 'toe']):
+    print(i, v)
+
+questions = ['name', 'quest', 'favorite color']
+answers = ['クミ', 'Pythonを学ぶこと', 'あお']
+for q, a in zip(questions, answers):
+    print(q, a)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 外側3回×内側3回の二重ループで、本体は何回実行される？</p>
+        <div class="opts">
+          <button data-opt="0">6回（3＋3）</button><button data-opt="1">9回（3×3。外側1回ごとに内側が全部回る）</button><button data-opt="2">3回（外側の回数だけ）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>enumerate()</code> の番号は何から始まる？</p>
+        <div class="opts">
+          <button data-opt="0">0 から（既定。start で変更できる）</button><button data-opt="1">1 から</button><button data-opt="2">リストの長さから数え下がる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 長さ3の列と長さ5の列を <code>zip</code> すると何ペアできる？</p>
+        <div class="opts">
+          <button data-opt="0">5ペア（長い方に合わせる）</button><button data-opt="1">8ペア</button><button data-opt="2">3ペア（最も短い列が尽きた時点で停止する）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 番号と要素の両方が欲しいとき、一般に便利なのは？</p>
+        <div class="opts">
+          <button data-opt="0">range(len(a)) で a[i] と書く方だけ</button><button data-opt="1">enumerate()（公式も「多くの場合は enumerate() の方が便利」としている）</button><button data-opt="2">どちらも使わず手で数える</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>enumerate の開始番号：</strong><code>enumerate(iterable, start=0)</code> の第2引数で開始番号を変えられます。「順位は1から」という表示では <code>enumerate(names, 1)</code> が定番です。</p>
+      <p><strong>reversed() / sorted() との組み合わせ：</strong>逆順に回したいときは <code>reversed()</code>、並べ替えてから回したいときは <code>sorted()</code> を <code>for</code> と組み合わせます。どちらも元の列は変えず、回す順序だけを変える道具です。</p>
+      <p><strong>zip の転置の予告：</strong><code>zip</code> には行列を転置する応用がありますが、そこで使う <code>*</code> は未習のため本編では扱いません。第5章の関数で正式に回収します。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/datastructures.html#looping-techniques" target="_blank" rel="noopener">5.6 ループのテクニック（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/functions.html#enumerate" target="_blank" rel="noopener">enumerate()（Python公式ドキュメント）</a> ／ <a href="https://docs.python.org/ja/3/library/functions.html#zip" target="_blank" rel="noopener">zip()（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>4-5 二重ループと enumerate / zip — 入れ子と並行処理（読むだけ版）</h2>
+    <p>二重ループは「外側1回で、内側が最初から最後まで回る」仕組みです。外側3回×内側3回なら、本体は9回実行されます。</p>
+    <p><code>enumerate()</code> は番号と要素のペアを渡し、番号は0から始まります。<code>zip()</code> は2つの列から同じ位置の要素をペアで取り出し、最も短い列が尽きた時点で止まります。</p>
+    <p>パソコンでは、格子を走査する様子をステージで見たり、九九表や並行表示の練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "for i in range(1, 4):",
+  tokens: ["for", " i ", "in", " range", "(", "1", ", ", "4", ")", ":"],
+  steps: [
+    { hl: [0, 2], focus: "外側ループ", note: "外側の for が行 i を 1、2、3 と進めます。i が1つ進むたびに、内側ループが丸ごと実行されます。", code: "for i in range(1, 4):" },
+    { hl: [], focus: "内側ループ", note: "内側の for j in range(1, 4) が列を回します。i が 1 の間に、j は 1、2、3 と進み、本体が 1 x 1 から 1 x 3 まで実行されます。", code: "    for j in range(1, 4):", bubble: "1 x 1 = 1 … 1 x 3 = 3" },
+    { hl: [1], focus: "外側が進む", note: "内側が回り切ると、外側が 2 へ進み、内側はまた 1 から回り直します。全部で 3 かける 3 の 9回、本体が実行されます。", code: "for i in range(1, 4):", bubble: "i = 2 → 内側は 1 から" },
+    { hl: [], focus: "enumerate", note: "enumerate は、番号と要素のペアを順に渡します。番号は 0 始まりです。tic、tac、toe に 0、1、2 の番号が付いて届きます。", code: "for i, v in enumerate(['tic', 'tac', 'toe']):", bubble: "0 tic / 1 tac / 2 toe" },
+    { hl: [], focus: "zip", note: "zip は、2つの列から同じ位置の要素をペアで取り出します。最も短い列が尽きた時点で止まり、長い方の余りは捨てられます。", code: "for q, a in zip(questions, answers):", bubble: "name → クミ" }
+  ],
+  quiz: [
+    { answer: 1, why: "外側1回ごとに内側が全部回るので、3×3＝9回です。" },
+    { answer: 0, why: "enumerate の番号は既定で 0 始まりです。start を指定すれば変更できます。" },
+    { answer: 2, why: "zip は最も短い列が尽きた時点で停止します。長い方の余りは静かに捨てられます。" },
+    { answer: 1, why: "公式チュートリアルも「多くの場合は enumerate() 関数を使う方が便利」と案内しています。" }
+  ],
+  answerCode: 'names = ["クミ", "アク", "ゲスト"]\nfor i, name in enumerate(names):\n    print(i, name)\n\nscores = [80, 90, 70]\nfor name, score in zip(names, scores):\n    print(name, score)\n\nfor row in range(1, 4):\n    for col in range(1, 4):\n        print(row, "x", col, "=", row * col)\n\nfor name, score in zip(names, scores):\n    print(name + ":", score)\nfor rank, name in enumerate(names, 1):\n    print(rank, name)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンでは、ループの道具を、3つ仕上げます。ループの中に、ループを入れる二重ループと、番号と要素を一緒に受け取る仕組みと、複数のリストを並行に回す仕組みです。二重ループの合言葉は、外側が1回進むごとに、内側が、最初から最後まで回る、です。外側が3回、内側が3回なら、本体は、きゅう回実行されます。番号と要素を一緒に受け取る仕組みでは、番号は、ゼロから始まります。2つの列を並行に回す仕組みは、最も短い列が尽きた時点で止まります。長い方の余りは、静かに捨てられるので、長さが揃っているはずの列は、事前に確かめる習慣をつけましょう。左のステージで、格子を順にたどる様子を見てから、練習に進んでください。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>
