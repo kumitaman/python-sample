@@ -32,7 +32,7 @@
     <h2>解説</h2>
     <div class="body">
       <p>応用編の総仕上げです。第12章で学んだ「探索」「並べ替え」「辞書」の3つの道具だけを組み合わせて、小さな実用品「本棚ツール」を作ります。題材は、本のデータ（タイトル・著者・出版年・ページ数）の集まりです。</p>
-      <p>本のデータは、辞書のリストで表します。<code>{"title": "雪国", "author": "クミ", "year": 1937, "pages": 176}</code> のような辞書が1冊分で、それをリストに並べたものが本棚全体です。この形は、第3章の「辞書のネスト」と同じ発想です。</p>
+      <p>本のデータは、辞書のリストで表します。<code>{"title": "雪国", "author": "くみ　クミ", "year": 1937, "pages": 176}</code> のような辞書が1冊分で、それをリストに並べたものが本棚全体です。この形は、第3章の「辞書のネスト」と同じ発想です。</p>
       <p><strong>年代順に並べ替える：</strong><code>sorted(books, key=lambda b: b["year"])</code> で、出版年の小さい順に並んだ新しいリストが得られます。<code>key</code> に渡す <code>lambda</code> は「各要素から、比べる値を取り出す関数」です。<code>sorted</code> は元のリストを書き換えず、新しいリストを返すので、本棚そのものの順番は壊れません。</p>
       <p><strong>二分探索で探す：</strong>並べ替えたあと、出版年のリスト <code>years</code> を別に用意し、<code>bisect_left(years, 1948)</code> で「1948年が入る位置」を一気に求めます。その位置の本が1948年の本です。<code>bisect</code> は標準ライブラリの二分探索で、第12章の二分探索を自分で書かずに済む形です。ただし大前提は「リストが並んでいること」です。</p>
       <p><strong>辞書で探す：</strong><code>{b["title"]: b for b in books}</code> と辞書内包表記で「タイトル → 本」の辞書を作れば、<code>index["雪国"]["pages"]</code> のように、端から順に探さず一発で引けます。これがハッシュ表の応用です。</p>
@@ -69,12 +69,12 @@
       <textarea class="code-input" id="code-input" spellcheck="false">from bisect import bisect_left
 
 books = [
-    {"title": "吾輩は猫である", "author": "クミ", "year": 1905, "pages": 420},
-    {"title": "羅生門", "author": "アク", "year": 1915, "pages": 96},
-    {"title": "雪国", "author": "クミ", "year": 1937, "pages": 176},
-    {"title": "人間失格", "author": "アク", "year": 1948, "pages": 212},
-    {"title": "金閣寺", "author": "クミ", "year": 1956, "pages": 320},
-    {"title": "ノルウェイの森", "author": "アク", "year": 1987, "pages": 296},
+    {"title": "吾輩は猫である", "author": "くみ　クミ", "year": 1905, "pages": 420},
+    {"title": "羅生門", "author": "あく　アク", "year": 1915, "pages": 96},
+    {"title": "雪国", "author": "くみ　クミ", "year": 1937, "pages": 176},
+    {"title": "人間失格", "author": "あく　アク", "year": 1948, "pages": 212},
+    {"title": "金閣寺", "author": "くみ　クミ", "year": 1956, "pages": 320},
+    {"title": "ノルウェイの森", "author": "あく　アク", "year": 1987, "pages": 296},
 ]
 
 # 年代順に並べ替える（sorted + key）
@@ -190,7 +190,7 @@ window.LESSON = {
     { answer: 1, why: "タイトルをキーにした辞書はハッシュ表の応用で、冊数が増えても一発で引けます。線形探索のように端から比べる必要がありません。" },
     { answer: 2, why: "平均は合計 ÷ 件数です。sum(b[\"pages\"] for b in books) で合計1520ページ、それを len(books) の6で割ると 253.333... になります。" }
   ],
-  answerCode: 'books = [\n    {"title": "吾輩は猫である", "author": "クミ", "year": 1905, "pages": 420},\n    {"title": "羅生門", "author": "アク", "year": 1915, "pages": 96},\n    {"title": "雪国", "author": "クミ", "year": 1937, "pages": 176},\n    {"title": "人間失格", "author": "アク", "year": 1948, "pages": 212},\n    {"title": "金閣寺", "author": "クミ", "year": 1956, "pages": 320},\n    {"title": "ノルウェイの森", "author": "アク", "year": 1987, "pages": 296},\n]\nthick = [b for b in books if b["pages"] >= 300]\nthick = sorted(thick, key=lambda b: b["pages"], reverse=True)\nfor b in thick:\n    print(b["title"], b["pages"])',
+  answerCode: 'books = [\n    {"title": "吾輩は猫である", "author": "くみ　クミ", "year": 1905, "pages": 420},\n    {"title": "羅生門", "author": "あく　アク", "year": 1915, "pages": 96},\n    {"title": "雪国", "author": "くみ　クミ", "year": 1937, "pages": 176},\n    {"title": "人間失格", "author": "あく　アク", "year": 1948, "pages": 212},\n    {"title": "金閣寺", "author": "くみ　クミ", "year": 1956, "pages": 320},\n    {"title": "ノルウェイの森", "author": "あく　アク", "year": 1987, "pages": 296},\n]\nthick = [b for b in books if b["pages"] >= 300]\nthick = sorted(thick, key=lambda b: b["pages"], reverse=True)\nfor b in thick:\n    print(b["title"], b["pages"])',
   /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
   speechText: "応用編の、総仕上げです。ここまで学んだ、探索と、並べ替えと、辞書の、三つの道具だけを組み合わせて、本棚ツールを作ります。本のデータは、辞書のリストで表します。まず、出版年を手がかりに、並べ替えます。元の本棚は書き換えず、新しいリストを受け取る形を使います。並べ替えたあとは、二分探索で、目的の年の本を、一気に探せます。ただし、二分探索は、リストが並んでいることが前提です。並んでいないと、エラーにもならず、間違った位置が返ってくるので、注意してください。タイトルを手がかりにした辞書を作れば、本を、端から探さず、一発で引けます。合計ページ数と、平均も、道具の組み合わせで出せます。左のステージで、二分探索が位置を出す様子を見てから、練習に進みましょう。"
 };
