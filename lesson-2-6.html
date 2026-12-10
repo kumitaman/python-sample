@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2-6 match 文入門 — パターンで分岐する | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第2章 真偽値と条件分岐 ／ 2-6 match 文入門 — パターンで分岐する</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p><code>match</code> 文は Python 3.10 で導入された分岐の道具です。「同じ値を、複数の定数と次々に比べる」場面——<code>if</code> / <code>elif</code> チェーンで書いてきた処理の、もう1つの書き方です。値は <code>case</code> のパターンと<strong>上から順に</strong>照合され、<strong>最初にマッチした1ブロックだけ</strong>が実行されます。他の言語の switch 文のような「次の case に処理が落ちていく」動き（fallthrough）はありません。</p>
+      <p>公式の例では、<code>status</code> が <code>404</code> なら <code>case 400</code> は不一致、<code>case 404</code> でマッチし、<code>"Not found"</code> が返ります。それより後ろの <code>case</code> は試されません。最後の <code>case _</code> の <code>_</code> はワイルドカードで、「どれにも当てはまらないとき」の受け皿です。<code>if</code> / <code>elif</code> で書くと <code>if status == 400: ... elif status == 404: ...</code> と比較を毎回書くことになりますが、match なら「何と比べているか」が一目で分かります。</p>
+      <p>パターンには種類があります。<strong>リテラル</strong>（<code>case 404:</code>、値が等しいとき）、<strong>ORパターン</strong>（<code>case "土" | "日":</code>、どれか1つと等しいとき）、<strong>ワイルドカード</strong>（<code>case _:</code>、常にマッチする受け皿）、<strong>キャプチャ</strong>（<code>case (x, y):</code>、形が合えば要素を名前に代入する）、<strong>シーケンスパターン</strong>（<code>case ["go", dest]:</code>、並びの長さと要素が合うとき）、<strong>ガード</strong>（<code>case n if n >= 60:</code>、パターンにマッチし、かつ条件も真のとき）です。たとえば <code>point = (0, 5)</code> は <code>case (0, y):</code> にマッチし、<code>y</code> に <code>5</code> が入ります。これはタプルのアンパック代入と同じ考え方です。</p>
+      <p>⚠ 先回り：いちばん大事な罠は、<strong>パターンの中の裸の名前は「比較」ではなく「キャプチャ（代入）」</strong>だということです。<code>code = 404</code> としたあと <code>match 999:</code> の中で <code>case code:</code> と書くと、<code>999</code> にマッチしてしまい、<code>code</code> は <code>999</code> に書き換わります。値と比較したいときは、リテラルをそのまま書きます（<code>case 404:</code>）。また、どの <code>case</code> にもマッチしなければ、エラーにもならず何も実行されません。受け皿が必要なら最後に <code>case _:</code> を置いてください。そして <code>match</code> は「文」であって「式」ではないので、<code>x = match 1:</code> のように代入の右辺には書けません。条件で値を選びたいだけなら、2-5 の条件式が道具です。</p>
+      <p>※ <code>match</code> 文は比較的新しい構文のため、このページの疑似実行環境での実行は保証しません。練習は、自分のPCの実環境（Python 3.15）で試してください。期待出力はすべて検証済みの値を載せています。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">値を用意する</div><div class="arrow">↓</div>
+        <div class="node">case のパターンと上から順に照合する</div><div class="arrow">↓</div>
+        <div class="node">最初にマッチしたブロックだけを実行する</div><div class="arrow">↓</div>
+        <div class="node">どれにもマッチしなければ何もしない（case _ があればそこで受ける）</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">実行されるのは、最初にマッチした1ブロックだけです。マッチした後ろの case は試されません（fallthrough はありません）。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄の <code>http_error</code> をそのまま実行し、3つの値で試しましょう。期待出力は <code>Not found</code>、<code>I'm a teapot</code>、<code>Something's wrong with the internet</code> の3行です。</p>
+      <p><strong>② 穴埋め：</strong>ORパターンを完成させましょう。<code>case ___ | ___:</code> に入る2つの曜日を考えてから実行し、答え合わせをしてください（<code>day_kind("日")</code> は「休日」、<code>day_kind("水")</code> は「平日」になるはずです。<code>___</code> に入るのは <code>"土"</code> と <code>"日"</code> です）。</p>
+      <p><strong>③ 自力：</strong>タプル <code>point</code> を受け取り、原点／y軸上／x軸上／その他の4つに分類して表示する <code>match</code> 文を書きましょう。解説の <code>point</code> 例が手本です。<code>(0, 0)</code> →「原点です」、<code>(0, 5)</code> →「y軸上、y = 5」、<code>(3, 0)</code> →「x軸上、x = 3」、<code>(3, 5)</code> →「点 (3, 5)」と、4通り確認してください。</p>
+      <p>※ <code>match</code> 文を含むため、このページの実行環境で動かない場合は、自分のPCの Python 3.15 で試してください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def http_error(status):
+    match status:
+        case 400:
+            return "Bad request"
+        case 404:
+            return "Not found"
+        case 418:
+            return "I'm a teapot"
+        case _:
+            return "Something's wrong with the internet"
+
+print(http_error(404))
+print(http_error(418))
+print(http_error(999))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. match 文で、実行される case のブロックはいくつ？</p>
+        <div class="opts">
+          <button data-opt="0">マッチした case すべて（上から下へ全部）</button><button data-opt="1">最初にマッチした1つだけ（fallthrough はない）</button><button data-opt="2">最後にマッチした1つだけ</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>code = 404</code> のあと、<code>match 999:</code> の中で <code>case code:</code> と書くとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">999 と 404 を比べて、不一致になる</button><button data-opt="1">999 にマッチし、code が 999 に書き換わる（裸の名前はキャプチャ）</button><button data-opt="2">SyntaxError になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. どの case にもマッチしなかったとき、match 文はどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">エラーになる</button><button data-opt="1">最後の case が実行される</button><button data-opt="2">何も実行されずに素通りする</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>x = match 1:</code> と書くとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">SyntaxError になる（match は文であって式ではない）</button><button data-opt="1">マッチした case の値が x に入る</button><button data-opt="2">x に True が入る</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>正式名称は「構造的パターンマッチング」：</strong><code>match</code> 文は、値の<strong>構造</strong>（タプルの形、リストの長さ、辞書のキーなど）にパターンを照合する仕組みです。このレッスンで扱ったのは入口部分だけですが、他にも2種類のパターンがあります。</p>
+      <p><strong>クラスパターン：</strong>オブジェクトの型と属性で照合します。たとえば <code>case Point(x=0, y=0):</code> のように、「Point 型で、x も y も 0 のとき」という形で書けます。クラスそのものは第10章の内容なので、ここでは「そういう書き方もある」とだけ知っておいてください。</p>
+      <p><strong>マッピングパターン：</strong>辞書のキーと値で照合します。<code>case {"type": "click", "x": x}:</code> のように、「type キーが "click" で、x キーの値を x に入れる」という書き方です。辞書は第3章で学びます。</p>
+      <p><strong>もっと知りたいときは PEP 636：</strong><code>match</code> 文の仕様は PEP 634、動機と根拠は PEP 635、そしてチュートリアル形式の解説が PEP 636 です。公式チュートリアルの match の節とあわせて、深掘りの入口にしてください。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#match-statements" target="_blank" rel="noopener">match 文（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://peps.python.org/pep-0636/" target="_blank" rel="noopener">PEP 636：Structural Pattern Matching — チュートリアル</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>2-6 match 文入門 — パターンで分岐する（読むだけ版）</h2>
+    <p><code>match</code> 文は、同じ値を複数のパターンと上から順に照合し、最初にマッチした1ブロックだけを実行する分岐の道具です。次の case に処理が落ちていく動き（fallthrough）はありません。</p>
+    <p>パターンには、リテラル、ORパターン、ワイルドカード、キャプチャ、シーケンスパターン、ガードがあります。いちばん大事な注意は、パターンの中の裸の名前は比較ではなく、値をその名前に入れるキャプチャになることです。</p>
+    <p>どの case にもマッチしなければ、何も実行されずに素通りします。パソコンでは、値が case を上から順に試す様子をステージで見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'case 404: return "Not found"',
+  tokens: ["case", " ", "404", ":", " return ", '"', "Not found", '"'],
+  steps: [
+    { hl: [0, 2], focus: "照合する値", note: "match 文は、値（status）を各 case のパターンと上から順に照合します。ここでは status は 404 です。", code: "match status:" },
+    { hl: [0, 2], focus: "最初の case", note: "最初の case 400 と照合しますが、不一致です。次の case へ進みます。", code: "case 400:" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7], focus: "マッチ！", note: "case 404 にマッチしました。「Not found」が返り、後ろの case は試されません。実行されるのは最初にマッチした1ブロックだけです。", code: 'case 404: return "Not found"', bubble: "Not found" },
+    { hl: [0], focus: "受け皿", note: "status = 500 のときは、400・404・418 すべて不一致で、最後の case _（ワイルドカード）が受け皿になります。", code: "case _:", bubble: "Something's wrong with the internet" },
+    { hl: [0, 2], focus: "形で照合（キャプチャ）", note: "パターンは形でも照合できます。point = (0, 5) は case (0, y) にマッチし、y に 5 が入ります（キャプチャ）。どれにもマッチしなければ、何も実行されません。", code: "case (0, y):", bubble: "y = 5" }
+  ],
+  quiz: [
+    { answer: 1, why: "実行されるのは最初にマッチした1つだけです。次の case に処理が落ちていく fallthrough はありません。" },
+    { answer: 1, why: "パターンの中の裸の名前は比較ではなくキャプチャです。999 にマッチし、code が 999 に書き換わります。" },
+    { answer: 2, why: "どの case にもマッチしなければ、エラーにもならず、match 文全体が素通りします。" },
+    { answer: 0, why: "match は文であって式ではないので、代入の右辺に書くと SyntaxError になります。" }
+  ],
+  answerCode: 'point = (0, 5)\nmatch point:\n    case (0, 0):\n        print("原点です")\n    case (0, y):\n        print(f"y軸上、y = {y}")\n    case (x, 0):\n        print(f"x軸上、x = {x}")\n    case (x, y):\n        print(f"点 ({x}, {y})")',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "マッチ文は、ひとつの値を、複数のパターンと、上から順に照合する、分岐の道具です。最初にマッチした、ひとつのブロックだけが実行され、後ろのパターンは試されません。どれにもマッチしなければ、エラーにもならず、何も実行されずに素通りします。いちばん大事な注意は、パターンの中に、名前を裸で書くと、比較ではなく、値をその名前に入れる、キャプチャになることです。値と比較したいときは、数字や文字を、そのまま書きます。どれにも当てはまらないときの受け皿には、アンダースコアを使います。左のステージで、値がパターンを上から順に試す様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

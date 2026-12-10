@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2-2 真偽値と truthiness — 何が False になるか | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第2章 真偽値と条件分岐 ／ 2-2 真偽値と truthiness — 何が False になるか</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>前のレッスンで、比較の結果は <code>True</code> / <code>False</code> になると学びました。実は Python では、<strong>あらゆる値が「True として扱われるか、False として扱われるか」を持っています</strong>。この性質を truthiness（真らしさ）と呼びます。False として扱われる値（falsy な値）は決まっていて、覚えるのは少しだけです。判定は <code>bool()</code> でいつでも確かめられます。</p>
+      <p>falsy な値は、<code>False</code>、<code>None</code>、<code>0</code>、<code>0.0</code>、<code>""</code>（空の文字列）、<code>[]</code>（空のリスト）、<code>{}</code>（空の辞書）です。物差しは<strong>「空っぽ・ゼロ・なし」</strong>。どれも「何もない」ことを表しています。数値なら 0、文字列やリストなら「空」、<code>None</code> は「値そのものがない」。逆に言えば、中身が少しでもあれば <code>True</code> です。この物差しが分かると、初見の値でも予想が付くようになります。</p>
+      <p>⚠ 先回り：文字列 <code>"False"</code> は <code>True</code> です。文字列の真偽は、中身の文字ではなく「空かどうか」で決まります。<code>"False"</code> には5文字入っているので <code>True</code> です。また <code>[0]</code> も <code>True</code> です。リストの真偽も要素の値ではなく「空かどうか」で決まり、要素が 0 であっても1つ入っていれば空ではありません。</p>
+      <p>⚠ 先回り：falsy 同士が等しいとは限りません。<code>0</code> と <code>""</code> と <code>[]</code> はすべて False として扱われますが、<code>0 == ""</code> は <code>False</code>、<code>0 == []</code> も <code>False</code> です。falsy は「同じ仲間」という意味ではなく、「True / False の物差しで測ると False 側」というだけの分類です。</p>
+      <p>⚠ 先回り：<code>if x == True:</code> と書くのは冗長で、しかも罠があります。<code>x = 5</code> のとき <code>5 == True</code> は <code>False</code> になってしまいます（5 は truthiness では True 扱いなのに、<code>== True</code> と比べると False）。この罠の実演と正しい書き方は、この章の後のレッスンで潰します。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の falsy 一覧を <code>bool()</code> で確かめるコードを、7行すべての結果を予想してから実行し、答え合わせをしましょう。全部 <code>False</code> になるはずです。</p>
+      <p><strong>② 穴埋め（予想）：</strong>引っかけ4問——<code>bool("False")</code>、<code>bool([0])</code>、<code>bool(" ")</code>（スペース1つだけ）、<code>bool(0.0)</code>——を予想してから <code>print()</code> で確かめましょう。答えは <code>True</code>、<code>True</code>、<code>True</code>、<code>False</code> の順です。理由も言えるか確認してください。</p>
+      <p><strong>③ 自力：</strong><code>input()</code> で受け取った文字列が「空かどうか」を、<code>bool()</code> の式の値で確かめるプログラムを書きましょう（<code>if</code> は使わず、式の値だけを <code>print()</code> します）。解答例を表示して実行すると、入力欄が出ます。空のままなら <code>False</code>、文字を入れれば <code>True</code> になります。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">print(bool(False))
+print(bool(None))
+print(bool(0))
+print(bool(0.0))
+print(bool(""))
+print(bool([]))
+print(bool({}))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>bool("False")</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">False（"False" と書いてあるから）</button><button data-opt="1">True（文字列は空かどうかで決まる。"False" は空ではない）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>bool([0])</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">False（要素が 0 だから）</button><button data-opt="1">True（リスト自体は空ではないから）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>0 == ""</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">True（どちらも falsy だから）</button><button data-opt="1">False（falsy 同士でも、等しいとは限らない）</button><button data-opt="2">TypeError になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>bool(" ")</code>（スペース1つだけの文字列）の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">True（スペースも1文字。空ではない）</button><button data-opt="1">False（空白は「ない」も同然だから）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>公式の完全な falsy 一覧：</strong>他にも falsy な値があります。空のタプル <code>()</code>、空の集合 <code>set()</code>、空の range <code>range(0)</code>、複素数のゼロ <code>0j</code> も False として扱われます。公式ドキュメントの「真理値判定」に完全な一覧があります。共通点はやはり「空っぽ・ゼロ・なし」です。</p>
+      <p><strong>bool は int の一種です：</strong><code>True + 1</code> は <code>2</code> になります（True が 1 として扱われる）。これが、先回り警告の <code>5 == True</code> → <code>False</code> とも関係します。True は数値としては 1 なので、<code>5 == True</code> は「5 == 1」と同じで False になるのです。</p>
+      <p><strong>None について：</strong><code>None</code> は「0」でも「空文字」でもなく、値が存在しないこと自体を表す値です。身近な例では、<code>print()</code> は画面に表示するのが仕事で、結果の値は返しません。そのような関数の戻り値は <code>None</code> になります。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/stdtypes.html#truth-value-testing" target="_blank" rel="noopener">真理値判定（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/expressions.html#boolean-operations" target="_blank" rel="noopener">言語仕様：ブール演算（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>2-2 真偽値と truthiness — 何が False になるか（読むだけ版）</h2>
+    <p>Python では、あらゆる値が「True として扱われるか、False として扱われるか」を持っています。この性質を truthiness と呼びます。</p>
+    <p>False として扱われるのは、<code>False</code>、<code>None</code>、<code>0</code>、<code>0.0</code>、空の文字列、空のリスト、空の辞書です。物差しは「空っぽ・ゼロ・なし」で、中身が少しでもあれば True です。迷ったら <code>bool()</code> で確かめられます。</p>
+    <p>パソコンでは、値が判定ゲートで振り分けられる動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "print(bool(0))",
+  tokens: ["print", "(", "bool", "(", "0", ")", ")"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "0", note: "0 → False。数値の 0 は「何もない」側です。", code: "print(bool(0))", bubble: "False" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "\"\"", note: "\"\" → False。文字が1つも入っていない文字列は False です。", code: "print(bool(\"\"))", bubble: "False" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "\"False\"", note: "\"False\" → True。中身の文字は関係ありません。空でなければ True です。", code: "print(bool(\"False\"))", bubble: "True" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "[0]", note: "[0] → True。要素の値ではなく「空かどうか」で決まります。", code: "print(bool([0]))", bubble: "True" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "None", note: "None → False。「値がない」ことを表す値なので False です。", code: "print(bool(None))", bubble: "False" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "[]", note: "[] → False。空のリストも「何もない」側です。物差しは「空っぽ・ゼロ・なし」。", code: "print(bool([]))", bubble: "False" }
+  ],
+  quiz: [
+    { answer: 1, why: "文字列の真偽は中身の文字ではなく「空かどうか」で決まります。\"False\" は空ではないので True です。" },
+    { answer: 1, why: "リストの真偽も「空かどうか」で決まります。要素が 0 でも、リスト自体は空ではないので True です。" },
+    { answer: 1, why: "どちらも falsy ですが、falsy 同士が等しいとは限りません。0 == \"\" は False です。" },
+    { answer: 0, why: "スペースも1文字です。空ではないので True になります。" }
+  ],
+  answerCode: "text = input(\"名前を入力してください: \")\nprint(\"文字が入力された？:\", bool(text))",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "前のレッスンで、比較の結果は、トゥルーかフォールスになると学びました。実は、パイソンでは、あらゆる値が、トゥルーとして扱われるか、フォールスとして扱われるかを持っています。この性質を、真らしさと呼びます。フォールスとして扱われる値は決まっていて、物差しは、空っぽ、ゼロ、なし、です。数値ならゼロ、文字列やリストなら空、値そのものがない場合も、フォールス側です。逆に言えば、中身が少しでもあれば、トゥルーです。先回りの注意です。フォールスと書かれた文字列は、空ではないので、トゥルーになります。中身の文字ではなく、空かどうかで決まるのです。また、フォールス側の値同士が、等しいとは限りません。同じ仲間という意味ではなく、物差しで測ると同じ側、というだけの分類です。迷ったら、その場で確かめる習慣をつけましょう。左のステージで、値が振り分けられる動きを見てから、練習に進んでください。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

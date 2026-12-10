@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2-1 比較演算子と == — 値の比べ方 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第2章 真偽値と条件分岐 ／ 2-1 比較演算子と == — 値の比べ方</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>プログラムが「判断」できるのは、値を<strong>比べる</strong>ことができるからです。比べるための道具が<strong>比較演算子</strong>で、全部で6つあります：<code>==</code>（等しいか）、<code>!=</code>（等しくないか）、<code>&lt;</code>（左が右より小さいか）、<code>&lt;=</code>（左が右以下か）、<code>&gt;</code>（左が右より大きいか）、<code>&gt;=</code>（左が右以上か）。</p>
+      <p>一番大事な原則はこれです：<strong>比較の結果は、必ず <code>True</code> か <code>False</code>（bool型）のどちらかになる</strong>。比較は「質問」で、答えは <code>True</code> か <code>False</code> のどちらかです。答え自体が値なので、変数に入れたり <code>print()</code> したりできます。この True / False を受けて進路を決めるのが、次のレッスンの <code>if</code> です。ここがその土台になります。</p>
+      <p>「以上・以下」は等しい場合を含むのがポイントです。「18歳以上」は <code>age &gt;= 18</code> と書きます。</p>
+      <p>⚠ 先回り：<strong><code>=</code> と <code>==</code> は別物です（最重要）。</strong><code>=</code> は代入（値に名前札を付ける命令）、<code>==</code> は比較（比べるだけ）で、役割が正反対です。条件のつもりで <code>if x = 3:</code> と書くと <code>SyntaxError</code> になります。また、値の比較に <code>is</code> は使いません。<code>is</code> は「同じ実体かどうか」を調べる別の道具なので、値の比較は必ず <code>==</code> を使ってください。</p>
+      <p>⚠ 先回り：<code>"10" &lt; "2"</code> は <code>True</code> です。文字列の比較は辞書式（辞書に載る順番）で、先頭の文字から1文字ずつ比べます。<code>"1"</code> は <code>"2"</code> より前に来るので <code>True</code> になります。数字として比べたいときは <code>int("10") &lt; int("2")</code> のように、先に変換してから比べます。なお <code>"a" &lt; 1</code> のような型の違うもの同士の順序比較は <code>TypeError</code> になりますが、<code>==</code> ならエラーにはならず <code>False</code> を返すだけです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下のコードを実行し、各行の結果と、最後の行で「比較の結果の型が bool」であることを確認しましょう。<code>True</code> が4つ並び、最後に <code>&lt;class 'bool'&gt;</code> と出れば成功です。</p>
+      <p><strong>② 穴埋め（予想）：</strong><code>age = 17</code> のとき <code>age &gt;= 18</code> と <code>age &lt; 20</code> の結果を声に出して予想してから、<code>print()</code> で答え合わせをしましょう。最後に <code>"10" &lt; "2"</code> も予想してから確かめてください（文字列の比較は辞書式でしたね）。</p>
+      <p><strong>③ 自力：</strong>2つの数 <code>a</code> と <code>b</code> について、「等しいか」を <code>==</code> で、「b の方が大きいか」を <code>&gt;</code> で確かめて <code>print()</code> してみましょう。解答例を表示すると、<code>a = 7</code>、<code>b = 12</code> の完成形が出ます（結果は <code>False</code> と <code>True</code>）。数字を変えて再実行もしてみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">print(3 == 3)
+print(3 != 4)
+print(3 &lt; 4)
+print("apple" &lt; "banana")
+print(type(3 == 3))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>3 == 3</code> の結果と、その型は？</p>
+        <div class="opts">
+          <button data-opt="0">3（int）</button><button data-opt="1">True（bool型。比較の結果は必ず True / False）</button><button data-opt="2">"True"（文字列）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>"10" &lt; "2"</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">False（10 は 2 より大きいから）</button><button data-opt="1">True（文字列は辞書式に比べるので、先頭の "1" &lt; "2"）</button><button data-opt="2">TypeError になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>100 == "100"</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">True（見た目が同じだから）</button><button data-opt="1">False（型が違えば等しくない。エラーにはならない）</button><button data-opt="2">TypeError になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 条件のつもりで <code>if x = 3:</code> と書くとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">x に 3 が代入されてから判定される</button><button data-opt="1">x == 3 と同じ意味になる</button><button data-opt="2">SyntaxError になる（= は代入、== が比較）</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>連鎖比較：</strong><code>1 &lt; 2 &lt; 3</code> のように、比較をつなげて書けます。これは「1 &lt; 2 かつ 2 &lt; 3」の両方を同時に見る書き方で、結果は <code>True</code> です。範囲チェック <code>0 &lt;= age &lt;= 120</code> のような書き方で活躍します。</p>
+      <p><strong>NaN は自分自身とすら等しくない：</strong><code>float("nan")</code> は「数ではない数（Not a Number）」を表す特殊な float です。<code>float("nan") == float("nan")</code> は <code>False</code> になります。等号が成り立たない値が存在する、という事実だけ知っておいてください。</p>
+      <p><strong>float の「だいたい等しい」：</strong><code>0.1 + 0.2 == 0.3</code> は <code>False</code> です（<code>0.1 + 0.2</code> は <code>0.30000000000000004</code> になるため）。浮動小数点数の等価判定には、差の絶対値で判定する書き方があります：<code>abs(a - b) &lt; 0.0001</code>（差が 0.0001 未満なら等しいとみなす）。<code>abs()</code> は絶対値を返す組み込み関数です。</p>
+      <p><strong>None の比較は is None（予告）：</strong>「値がない」ことを表す <code>None</code> かどうかの判定には、<code>==</code> ではなく <code>is None</code> と書くのが正解です。理由と正式な導入は、この章の後のレッスンで扱います。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/expressions.html#comparisons" target="_blank" rel="noopener">言語仕様：比較演算（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/stdtypes.html#comparisons" target="_blank" rel="noopener">組み込み型「比較」（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/expressions.html#literals-and-object-identity" target="_blank" rel="noopener">言語仕様：リテラルとオブジェクトの同一性（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>2-1 比較演算子と == — 値の比べ方（読むだけ版）</h2>
+    <p>値を比べる道具が比較演算子で、<code>==</code>、<code>!=</code>、<code>&lt;</code>、<code>&lt;=</code>、<code>&gt;</code>、<code>&gt;=</code> の6つがあります。比較の結果は、必ず <code>True</code> か <code>False</code> のどちらかになります。</p>
+    <p><code>=</code> は代入（名前札を付ける）、<code>==</code> は比較（比べるだけ）で、役割が正反対です。文字列の比較は辞書式なので、<code>"10" &lt; "2"</code> は <code>True</code> になります。</p>
+    <p>パソコンでは、てんびんで比べる動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "print(3 == 3)",
+  tokens: ["print", "(", "3", "==", "3", ")"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4, 5], focus: "3 == 3", note: "3 == 3 → 両辺が等しいので True。てんびんは水平です。", code: "print(3 == 3)", bubble: "True" },
+    { hl: [0, 1, 2, 3, 4, 5], focus: "3 < 4", note: "3 < 4 → 3 は 4 より小さいので True。小さい方（左）の皿が上がります。", code: "print(3 < 4)", bubble: "True" },
+    { hl: [0, 1, 2, 3, 4, 5], focus: "\"10\" < \"2\"", note: "\"10\" < \"2\" → 文字列は辞書式。先頭の \"1\" と \"2\" の勝負で True になります。", code: "print(\"10\" < \"2\")", bubble: "True" },
+    { hl: [0, 1, 2, 3, 4, 5], focus: "100 == \"100\"", note: "100 == \"100\" → 見た目が同じでも型が違うので False。エラーにはなりません。", code: "print(100 == \"100\")", bubble: "False" },
+    { hl: [0, 1, 2, 3, 4, 5], focus: "0.1 + 0.2 == 0.3", note: "0.1 + 0.2 == 0.3 → 実際は 0.30000000000000004 なので False（浮動小数点の誤差の話です）。", code: "print(0.1 + 0.2 == 0.3)", bubble: "False" }
+  ],
+  quiz: [
+    { answer: 1, why: "比較の結果は必ず True / False になり、その型は bool です。" },
+    { answer: 1, why: "文字列は辞書式（辞書に載る順番）に比べるので、先頭の \"1\" が \"2\" より前に来て True になります。" },
+    { answer: 1, why: "型が違えば等しくありません。== ならエラーにはならず、False を返すだけです。" },
+    { answer: 2, why: "= は代入、== が比較です。条件に = を書くと SyntaxError になります。" }
+  ],
+  answerCode: "a = 7\nb = 12\nprint(a == b)\nprint(b > a)",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "プログラムが判断できるのは、値を比べることができるからです。比べるための道具が比較演算子で、全部で、ろく種類あります。そして一番大事な原則は、比較の結果は、必ず、トゥルーかフォールスの、どちらかになる、ということです。比較は質問で、答えは、トゥルーかフォールスの、どちらかです。答え自体が値なので、変数に入れたり、画面に出したりできます。以上と以下は、等しい場合を含むのがポイントです。じゅうはっ歳以上、という条件は、等しい場合も含めて判定します。先回りの注意です。代入に使う記号と、比較に使う記号は、別物です。役割が正反対なので、取り違えるとエラーになります。また、文字列の比較は、辞書に載る順番で、先頭の文字から比べます。数字の見た目に引っ張られないようにしましょう。左のステージで、てんびんで比べる動きを見てから、練習に進んでください。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

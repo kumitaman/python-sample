@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2-4 論理演算子 and / or / not と条件の組み立て | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第2章 真偽値と条件分岐 ／ 2-4 論理演算子 and / or / not と条件の組み立て</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>前のレッスンの <code>if</code> は、条件が1つだけでした。現実の条件は「18歳以上<strong>かつ</strong>会員」「土曜<strong>または</strong>日曜」のように組み合わさっています。その組み立て道具が論理演算子 <code>and</code> / <code>or</code> / <code>not</code> です。<code>and</code> は「両方」、<code>or</code> は「どちらか」、<code>not</code> は「否定（ひっくり返す）」です。</p>
+      <p>たとえば <code>age = 20</code>、<code>member = True</code> のとき、<code>if age &gt;= 18 and member:</code> は、<code>age &gt;= 18</code>（True）と <code>member</code>（True）の両方が True なので全体が True になり、「会員割引が使えます」が表示されます。条件を部品に分解して、それぞれを先に評価するのが読み方のコツです。</p>
+      <p>優先順位は<strong>比較 ＞ not ＞ and ＞ or</strong> です。<code>not 1 == 2</code> は <code>not (1 == 2)</code> と評価されて <code>True</code> になりますし、<code>and</code> は <code>or</code> より先に評価されます。「左から順」ではありません。迷ったら括弧を付けるのが正解です。</p>
+      <p>⚠ 先回り：<strong>短絡評価</strong>——左側で結果が決まれば、右側は評価されません。<code>False and (1 / 0 == 0)</code> は、左が False の時点で全体が False と確定するので、割り算が実行されず、エラーになりません。また、<code>and</code> / <code>or</code> の結果は bool とは限りません。<code>1 and 2</code> の結果は <code>True</code> ではなく <code>2</code> で、「最後に評価した値」そのものが返ります。</p>
+      <p>⚠ 先回り：<code>if x == True:</code> は書きません。真偽の判定には <code>if x:</code> と書きます。<code>x = 5</code> のとき <code>x == True</code> は <code>False</code> になってしまう罠があります（True は数値としては 1 なので「5 == 1」の判定になるため）。また、<code>None</code> の判定は <code>x == None</code> ではなく <code>x is None</code> と書くのが正解で、公式のスタイルガイド（PEP 8）でもそう推奨されています。逆のつもりで <code>a == not b</code> と書くと <code>SyntaxError</code> になります。<code>not</code> は式全体の前に置くものだと覚えてください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">条件A：age &gt;= 18 ？（1つ目の判定）</div><div class="arrow">↓ Yes のとき</div>
+        <div class="node">条件B：member ？（2つ目の判定）</div><div class="arrow">↓ Yes のとき</div>
+        <div class="node">会員割引が使えます</div><div class="arrow">↓ どちらかで No のとき</div>
+        <div class="node">通常料金です（else）</div><div class="arrow">↓</div>
+        <div class="node">合流・おわり</div>
+      </div>
+      <p style="margin-top:12px"><code>age &gt;= 18 and member</code> を図にするとこうなります。2つの条件を両方 Yes で通ったときだけ割引の道に進み、どちらかで No なら通常料金の道へ合流します。これが <code>and</code> の直列ゲートと同じ形です。短絡評価は、この図で言えば「条件A が No の時点で、条件B に進まず通常料金へ直行する」ことです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下のコードを実行し、最後の2行で「and / or の結果が True / False ではない値になる」ことを確認しましょう。<code>False</code>、<code>True</code>、<code>False</code> のあとに <code>2</code> と <code>foo</code> が出れば成功です。</p>
+      <p><strong>② 穴埋め（予想）：</strong><code>age = 20</code>、<code>member = True</code> のとき、<code>age &gt;= 18 and member</code>、<code>age &gt;= 18 and not member</code>、<code>age &lt; 18 or member</code> の結果をまず予想してから、<code>print()</code> で答え合わせをしましょう（予測：True、False、True の順）。</p>
+      <p><strong>③ 自力：</strong>年齢が「0歳以上120歳以下」かどうかを、①連鎖比較と、②<code>and</code> を使った書き方の両方で判定し、両方の結果が一致することを確認しましょう。解答例を表示すると完成形が出ます。<code>age</code> を 130 や -5 に変えると、両方 <code>False</code> になることも確かめてください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">print(True and False)
+print(True or False)
+print(not True)
+print(1 and 2)
+print("" or "foo")</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>True or False and False</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">False（左から順に評価するから）</button><button data-opt="1">True（and が or より先に評価される）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>1 and 2</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">True</button><button data-opt="1">2（and は最後に評価した値を返す）</button><button data-opt="2">1</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>x</code> が <code>None</code> かどうかを判定する正しい書き方は？</p>
+        <div class="opts">
+          <button data-opt="0">x == None と書く</button><button data-opt="1">x is None と書く（PEP 8 推奨）</button><button data-opt="2">x = None と書く</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>not 1 == 2</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">False</button><button data-opt="1">True（not (1 == 2) と評価される。比較が not より先）</button><button data-opt="2">SyntaxError になる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>所属判定 in の正式導入：</strong><code>"a" in "abc"</code> → <code>True</code> のように、<code>in</code> は「含まれているか」を判定する演算子です。文字列だけでなく、リストなどにも使えます。否定は <code>not in</code> です。本格的な活用は第3章のコレクションで扱います。</p>
+      <p><strong><code>s or "デフォルト"</code> パターン：</strong><code>"" or "foo"</code> が <code>'foo'</code> になった仕組みの応用です。<code>name = input(...) or "名無し"</code> のように書くと、入力が空文字列のとき自動でデフォルト値に置き換わります。「空ならデフォルト」という定番の書き方です。</p>
+      <p><strong><code>x is None</code> と <code>x == None</code> の違い：</strong><code>is</code> は「同じ実体か（同一性）」、<code>==</code> は「値が等しいか」を比べます。<code>None</code> は Python 全体で1つしか存在しない特別な値（シングルトン）なので、「None という実体そのものか」を問う <code>is</code> が正解です。2-1 の「値の比較に is は使わない」と矛盾しないのは、None 判定だけが例外だからです。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/stdtypes.html#boolean-operations-and-or-not" target="_blank" rel="noopener">公式仕様：ブール演算（and / or / not）（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/expressions.html#boolean-operations" target="_blank" rel="noopener">言語仕様：ブール演算（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/expressions.html#operator-precedence" target="_blank" rel="noopener">言語仕様：演算子の優先順位（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/expressions.html#membership-test-operations" target="_blank" rel="noopener">言語仕様：所属検査演算（in）（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>2-4 論理演算子 and / or / not と条件の組み立て（読むだけ版）</h2>
+    <p>条件を組み立てる道具が論理演算子です。<code>and</code> は「両方」、<code>or</code> は「どちらか」、<code>not</code> は「否定」です。優先順位は、比較、not、and、or の順で、迷ったら括弧を付けます。</p>
+    <p>左側で結果が決まれば右側は評価されません（短絡評価）。また <code>and</code> / <code>or</code> は、bool ではなく最後に評価した値を返します。<code>None</code> の判定は <code>x is None</code> と書きます。</p>
+    <p>パソコンでは、ゲートの直列・並列と短絡評価の動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "age >= 18 and member",
+  tokens: ["age", ">=", "18", "and", "member"],
+  steps: [
+    { hl: [0, 1, 2, 3, 4], focus: "True and False", note: "True and False — 直列ゲート。1つ目は通っても、2つ目の False で止まります。全体は False。", code: "True and False", bubble: "False" },
+    { hl: [0, 1, 2, 3, 4], focus: "短絡評価", note: "False and (1 / 0 == 0) — 左が False で確定。右側は評価されないので、割り算のエラーは起きません（短絡評価）。", code: "False and (1 / 0 == 0)", bubble: "False" },
+    { hl: [0, 1, 2, 3, 4], focus: "True or False", note: "True or False — 並列ゲート。上の道が True で確定し、下の道は見ません。全体は True。", code: "True or False", bubble: "True" },
+    { hl: [0, 1, 2, 3, 4], focus: "1 and 2", note: "1 and 2 → 2。and は bool ではなく、最後に評価した値そのものを返します。", code: "1 and 2", bubble: "2" },
+    { hl: [0, 1, 2, 3, 4], focus: "\"\" or \"foo\"", note: "\"\" or \"foo\" → 'foo'。左が空（falsy）なので、右の値がそのまま返ります。「空ならデフォルト」の仕組みです。", code: "\"\" or \"foo\"", bubble: "foo" },
+    { hl: [0, 1, 2, 3, 4], focus: "まとめ", note: "まとめ — 優先順位は 比較 ＞ not ＞ and ＞ or。迷ったら括弧。None の判定は is None。", code: "age >= 18 and member" }
+  ],
+  quiz: [
+    { answer: 1, why: "and が or より先に評価されます。False and False が False になり、True or False で True です。" },
+    { answer: 1, why: "and / or は bool ではなく、最後に評価した値そのものを返します。" },
+    { answer: 1, why: "None かどうかの判定は x is None と書くのが正解で、公式のスタイルガイド（PEP 8）でも推奨されています。" },
+    { answer: 1, why: "比較が not より先に評価されるので、not (1 == 2) となり True です。" }
+  ],
+  answerCode: "age = 25\nok1 = 0 <= age <= 120\nok2 = age >= 0 and age <= 120\nprint(\"連鎖比較:\", ok1)\nprint(\"and     :\", ok2)",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "現実の条件は、ひとつだけとは限りません。じゅうはっ歳以上、かつ、会員。土曜、または、日曜。のように、組み合わさっています。その組み立て道具が、論理演算子です。両方、どちらか、否定、の、みっつを使います。条件は、部品に分解して、それぞれを先に評価するのが、読み方のコツです。優先順位は、比較がいちばん先で、そのあと否定、両方、どちらか、の順です。左から順、ではないので、迷ったら括弧を付けましょう。先回りの注意です。左側で結果が決まれば、右側は評価されません。そのため、右側にエラーになる式があっても、起きないことがあります。また、結果は、トゥルーかフォールスとは限らず、最後に評価した値そのものが返ることもあります。左のステージで、ゲートが直列や並列に働く様子を見てから、練習に進んでください。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2-3 条件分岐 if — フローチャートで読む | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第2章 真偽値と条件分岐 ／ 2-3 条件分岐 if — フローチャートで読む</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>プログラムの流れは、条件によって枝分かれします。コードとフローチャートを並べて見ると、対応が一目で分かります。</p>
+      <p>このレッスンのコードは、点数 <code>score</code> によって表示を変えるプログラムです。<code>score = 72</code> のとき、まず <code>if score &gt;= 80:</code> の条件を判定します。72 は 80 以上ではないので、「合格！」は表示されません。次に <code>elif score &gt;= 60:</code> を判定します。72 は 60 以上なので、こちらの「あと少し」が表示されます。<code>else</code> は、上のどれにも当てはまらないときの受け皿です。</p>
+      <p><code>if</code> は「もし〜なら」、<code>elif</code> は「そうでなく、もし〜なら」、<code>else</code> は「どれでもなければ」です。条件は上から順に判定され、<strong>最初に当てはまったブロックだけ</strong>が実行されます。判定に使う <code>True</code> / <code>False</code> は、前の2レッスンで学んだ比較と truthiness が作ります。</p>
+      <p>⚠ 先回り：<strong>インデント（字下げ）が文法です。</strong>Python では字下げが「この行は if の中」という意味を持ちます。スペース4つで統一し、タブと混ぜないこと。<code>IndentationError</code> の大半はこれです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">score &gt;= 80 ？（真偽を判定）</div><div class="arrow">↓ Yes のとき</div>
+        <div class="node">合格！</div><div class="arrow">↓ No のとき、上の判定へ戻らず次へ</div>
+        <div class="node">score &gt;= 60 ？</div><div class="arrow">↓ Yes のとき</div>
+        <div class="node">あと少し</div><div class="arrow">↓ No のとき</div>
+        <div class="node">再挑戦（else）</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">ひし形の判定で Yes / No に分かれ、当てはまった道だけを通って「おわり」に合流します。コードの <code>if</code> / <code>elif</code> / <code>else</code> が、そのまま図の判定と道に対応しています。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行して、「あと少し」と表示されることを確認しましょう。</p>
+      <p><strong>② 穴埋め：</strong><code>score</code> の値を <code>85</code> や <code>40</code> に変えて実行し、表示が「合格！」「再挑戦」に変わることを確かめましょう。どの判定で分かれたか、フローチャートで追ってください。</p>
+      <p><strong>③ 自力：</strong>年齢 <code>age</code> を使って、18歳以上なら「大人です」、そうでなければ「未成年です」と表示するプログラムを書いてみましょう。解答例を表示すると、点数のプログラムの完成形が出ます。書き方の参考にしてください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">score = 72
+if score &gt;= 80:
+    print("合格！")
+elif score &gt;= 60:
+    print("あと少し")
+else:
+    print("再挑戦")</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. このレッスンのコードで <code>score = 72</code> のとき、表示されるのは？</p>
+        <div class="opts">
+          <button data-opt="0">合格！</button><button data-opt="1">あと少し</button><button data-opt="2">再挑戦</button><button data-opt="3">何も表示されない</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>if</code> の条件が <code>False</code> のとき、どうなる？</p>
+        <div class="opts">
+          <button data-opt="0">エラーになる</button><button data-opt="1">プログラムがその場で止まる</button><button data-opt="2">if の中は実行されず、elif や else の判定へ進む</button><button data-opt="3">条件が True になるまで待ち続ける</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. Python でインデント（字下げ）の役割は？</p>
+        <div class="opts">
+          <button data-opt="0">見た目を整えるだけ</button><button data-opt="1">「この行は if の中」という文法上の意味を持つ</button><button data-opt="2">実行を速くするための工夫</button><button data-opt="3">コメントと同じ扱いになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>elif</code> はどんなときに使う？</p>
+        <div class="opts">
+          <button data-opt="0">上の条件に当てはまらなかったときだけ、次の条件を判定したいとき</button><button data-opt="1">else とまったく同じ意味のとき</button><button data-opt="2">条件が True のときにだけ使うとき</button><button data-opt="3">プログラムの最後に必ず書くとき</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><code>if</code> の条件には、比較の結果だけでなく、あらゆる値を置けます。前のレッスンの truthiness によって True / False として扱われるため、たとえば文字列が空かどうかで分岐する、といった書き方もできます。条件式の組み立ては、この章の次のレッスンで扱います。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#if-statements" target="_blank" rel="noopener">if 文（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/stdtypes.html#comparisons" target="_blank" rel="noopener">比較演算子（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>2-3 条件分岐 if — フローチャートで読む（読むだけ版）</h2>
+    <p>プログラムの流れは、条件によって枝分かれします。<code>if</code> は「もし〜なら」、<code>elif</code> は「そうでなく、もし〜なら」、<code>else</code> は「どれでもなければ」です。条件は上から順に判定され、最初に当てはまったブロックだけが実行されます。</p>
+    <p>Python ではインデント（字下げ）が文法で、「この行は if の中」という意味を持ちます。スペース4つで統一し、タブと混ぜないことが大切です。</p>
+    <p>パソコンでは、コードとフローチャートの対応を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "if score >= 80:",
+  tokens: ["if", "score", ">=", "80", ":"],
+  steps: [
+    { hl: [0, 1], focus: "score = 72", note: "score には 72 が入っています。この値で判定が進みます。", code: "score = 72" },
+    { hl: [0, 1, 2, 3, 4], focus: "if の判定", note: "まず「80 以上か」を判定します。72 は 80 以上ではないので、「合格！」は実行されません。", code: "if score >= 80:", bubble: "False" },
+    { hl: [0, 1, 2, 3, 4], focus: "elif の判定", note: "次に「60 以上か」を判定します。72 は 60 以上なので、当てはまります。", code: "elif score >= 60:", bubble: "True" },
+    { hl: [0, 1], focus: "elif の中を実行", note: "当てはまったブロックだけが実行され、「あと少し」と表示されます。", code: "print(\"あと少し\")", bubble: "あと少し" },
+    { hl: [0], focus: "else の役割", note: "else は、上のどれにも当てはまらないときの受け皿です。今回は通りません。", code: "else:" }
+  ],
+  quiz: [
+    { answer: 1, why: "72 は 80 以上ではないので if は通りませんが、60 以上なので elif の「あと少し」が表示されます。" },
+    { answer: 2, why: "条件が False なら、そのブロックは飛ばされ、elif や else の判定へ進みます。" },
+    { answer: 1, why: "字下げは「この行は if の中」という文法上の意味を持ちます。スペース4つで統一し、タブと混ぜません。" },
+    { answer: 0, why: "elif は、上の条件に当てはまらなかったときだけ次の条件を判定するためのものです。" }
+  ],
+  answerCode: "score = 72\nif score >= 80:\n    print(\"合格！\")\nelif score >= 60:\n    print(\"あと少し\")\nelse:\n    print(\"再挑戦\")",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "プログラムの流れは、条件によって枝分かれします。コードとフローチャートを並べて見ると、対応が一目で分かります。このレッスンのプログラムは、点数によって表示を変えます。まず、はちじゅう以上かを判定し、当てはまらなければ、ろくじゅう以上かを判定します。条件は上から順に判定され、最初に当てはまった部分だけが実行されます。どれにも当てはまらなければ、最後の受け皿が実行されます。先回りの注意です。字下げは、見た目ではなく文法です。この行は条件の中、という意味を持つので、スペースよつで統一し、タブと混ぜないでください。左のステージとフローチャートで、道が分かれる様子を見てから、練習に進んでください。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

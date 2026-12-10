@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2-7 映画チケット料金 — 条件式と match の総仕上げ | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第2章 真偽値と条件分岐 ／ 2-7 映画チケット料金 — 条件式と match の総仕上げ</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>このプロジェクトは、2-5（条件式）と 2-6（<code>match</code> 文）の合わせ技です。年齢から基本料金を決め、曜日で割引し、合計料金を返す関数 <code>ticket_price(age, day)</code> を作ります。「値を選ぶのは条件式、分岐の照合は match」という、第2章の道具の使い分けを1つのプログラムに組み立てます。なお <code>def</code> の正式な学習は第5章です。ここでは「年齢と曜日を渡すと、料金を返す計算のまとまり」として使います。</p>
+      <p><strong>ステップ1：年齢 → 基本料金（条件式のネスト）。</strong>子ども（12歳以下）1,000円／中高生（18歳以下）1,500円／大人（65歳未満）1,800円／シニア 1,200円を、<code>base = 1000 if age <= 12 else 1500 if age <= 18 else 1800 if age < 65 else 1200</code> と書きます。条件式のネストは右結合で、年齢の区切りが順に判定されます。ネストは2段まで、という 2-5 の約束の範囲内です。</p>
+      <p><strong>ステップ2：曜日 → 割引（match）。</strong><code>match day:</code> で照合し、水曜は700円引き、土日は0円、その他は200円引きにします。土日は ORパターン <code>case "土" | "日":</code> で1つの case にまとめます。受け皿の <code>case _:</code> が「その他の曜日 ＝ 200円引き」を担うので、どの曜日が来ても <code>discount</code> が必ず決まります。</p>
+      <p><strong>ステップ3：合計。</strong><code>return base - discount</code> で、基本料金から割引を引いて返します。計算を2つの部品（基本料金と割引）に分け、最後に組み合わせるのがポイントです。部品ごとにテストできるのが、この分け方の利点です。</p>
+      <p>内訳を確認しましょう。<code>(10, "水")</code> は子ども料金 1000 − 水曜割引 700 ＝ 300。<code>(30, "水")</code> は大人 1800 − 700 ＝ 1100。<code>(70, "月")</code> はシニア 1200 − その他割引 200 ＝ 1000。<code>(16, "土")</code> は中高生 1500 − 土日割引 0 ＝ 1500。<code>(16, "金")</code> は 1500 − 200 ＝ 1300 です。</p>
+      <p>※ <code>match</code> 文を含むため、このページの疑似実行環境（Skulpt）では動かない場合があります。このプロジェクトは自分のPCの実環境（Python 3.15）で試してください。期待出力は検証済みの値をそのまま載せています。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート（年齢と曜日を受け取る）</div><div class="arrow">↓</div>
+        <div class="node">① 年齢 → 基本料金（条件式のネスト）</div><div class="arrow">↓</div>
+        <div class="node">② 曜日 → 割引（match で照合）</div><div class="arrow">↓</div>
+        <div class="node">③ 合計 ＝ 基本料金 − 割引 を返す</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">「値を選ぶ」部分は条件式、「分岐の照合」は match と、道具を使い分けているのがこのプロジェクトの組み立て方です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>ステップ1：</strong>まず基本料金だけを組み立てましょう。下の欄の <code>base = ___</code> に、年齢から基本料金を選ぶ条件式のネストを書いて、<code>print(ticket_price(10, "水"))</code> の前に <code>base</code> の値を確かめられるよう、途中経過を表示してみましょう。</p>
+      <p><strong>ステップ2：</strong>次に割引を組み立てます。<code>discount = ___</code> の代わりに <code>match day:</code> を書き、水曜700円／土日0円／その他200円の3つの case で <code>discount</code> を決めましょう。</p>
+      <p><strong>ステップ3（完成）：</strong>2つの部品ができたら、<code>return base - discount</code> で合計を返し、5つの呼び出しで確かめましょう。期待出力は 300 / 1100 / 1000 / 1500 / 1300（1行に1つずつ）です。</p>
+      <p>※ <code>match</code> 文を含むため、このページの実行環境で動かない場合は、自分のPCの Python 3.15 で試してください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def ticket_price(age, day):
+    # ステップ1：年齢 → 基本料金（条件式のネストで書こう）
+    base = ___
+    # ステップ2：曜日 → 割引（match で書こう）
+    discount = ___
+    # ステップ3：合計
+    return base - discount
+
+print(ticket_price(10, "水"))   # 300 になるはず
+print(ticket_price(30, "水"))   # 1100 になるはず
+print(ticket_price(70, "月"))   # 1000 になるはず
+print(ticket_price(16, "土"))   # 1500 になるはず
+print(ticket_price(16, "金"))   # 1300 になるはず</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. この関数で、年齢から基本料金を決めるのに使った道具は？</p>
+        <div class="opts">
+          <button data-opt="0">条件式のネスト</button><button data-opt="1">match 文</button><button data-opt="2">for 文</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 曜日から割引を決めるのに使った道具は？</p>
+        <div class="opts">
+          <button data-opt="0">条件式</button><button data-opt="1">match 文（"水"／"土"|"日"／_ を照合）</button><button data-opt="2">while 文</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>ticket_price(30, "水")</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">1800</button><button data-opt="1">700</button><button data-opt="2">1100（大人 1800 − 水曜割引 700）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. どの曜日が来ても <code>discount</code> が必ず決まるのはなぜ？</p>
+        <div class="opts">
+          <button data-opt="0">受け皿の case _ が「その他の曜日」を担っているから</button><button data-opt="1">水曜日だけを扱っているから</button><button data-opt="2">決まらないときはエラーになるから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>発展課題1：会員割引を追加する。</strong>引数に <code>member</code> を追加し、会員なら合計からさらに100円引くようにしましょう。割引の順序（曜日割引のあとに会員割引）をコメントで明示するのがポイントです。</p>
+      <p><strong>発展課題2：曜日を input() で受け取る。</strong><code>input()</code>（第1章で既習）で曜日を聞いてから <code>ticket_price()</code> を呼ぶ形に変えましょう。年齢も聞くなら、<code>int()</code> への変換を忘れずに。</p>
+      <p><strong>発展課題3：料金表を辞書で持つ。</strong>曜日ごとの割引額を辞書 <code>{"水": 700, "土": 0, ...}</code> で持ち、<code>.get()</code> で引く形に書き換えてみましょう。辞書は第3章の内容です。match 版と辞書版、どちらが読みやすいか比べてみてください。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/expressions.html#conditional-expressions" target="_blank" rel="noopener">条件式（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/controlflow.html#match-statements" target="_blank" rel="noopener">match 文（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>2-7 映画チケット料金 — 条件式と match の総仕上げ（読むだけ版）</h2>
+    <p>映画チケットの料金は、年齢で決まる基本料金から、曜日で決まる割引を引いて計算します。基本料金は条件式の入れ子で、割引は match 文で照合して決めるのが、このプロジェクトの組み立て方です。</p>
+    <p>基本料金は、子ども1,000円、中高生1,500円、大人1,800円、シニア1,200円。割引は、水曜700円引き、土日は割引なし、その他の曜日は200円引きです。</p>
+    <p>たとえば10歳で水曜なら、1,000円から700円を引いて300円になります。パソコンでは、料金が決まる流れをステージで見ながら、段階を追って組み立てる練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "base = 1000 if age <= 12 else 1500 if age <= 18 else 1800 if age < 65 else 1200",
+  tokens: ["base", " = ", "1000", " if ", "age <= 12", " else ", "1500", " if ", "age <= 18", " else ", "1800", " if ", "age < 65", " else ", "1200"],
+  steps: [
+    { hl: [4], focus: "ステップ1：年齢 → 基本料金", note: "まず条件式のネストで基本料金を決めます。年齢の区切りを順に判定し、10歳なら子ども料金の 1000 が選ばれます。", code: "base = 1000 if age <= 12 else 1500 if age <= 18 else 1800 if age < 65 else 1200", bubble: "base = 1000" },
+    { hl: [0], focus: "ステップ2：曜日 → 割引", note: "次に match で曜日を照合します。「水」なら割引は 700、土日は 0、その他の曜日は受け皿の case _ で 200 になります。", code: "match day:", bubble: "discount = 700" },
+    { hl: [0], focus: "ステップ3：合計", note: "最後に基本料金から割引を引いて返します。1000 − 700 ＝ 300 です。", code: "return base - discount", bubble: "300" },
+    { hl: [10], focus: "別の組み合わせで確認", note: "大人（30歳）は基本料金 1800、水曜割引 700 で、合計は 1100 になります。", code: 'print(ticket_price(30, "水"))', bubble: "1100" },
+    { hl: [6], focus: "土日は割引なし", note: "中高生（16歳）は基本料金 1500、土日は割引 0 なので、合計は 1500 のままです。どの曜日でも、受け皿のおかげで割引が必ず決まります。", code: 'print(ticket_price(16, "土"))', bubble: "1500" }
+  ],
+  quiz: [
+    { answer: 0, why: "基本料金は「値を選ぶ」処理なので、条件式のネストで決めます。" },
+    { answer: 1, why: "割引は「曜日という値をパターンと照合する」処理なので、match 文で決めます。土日は ORパターンでまとめます。" },
+    { answer: 2, why: "大人（30歳）の基本料金 1800 から、水曜割引 700 を引いて 1100 です。" },
+    { answer: 0, why: "受け皿の case _ が「その他の曜日 ＝ 200円引き」を担うので、どの曜日が来ても discount が必ず決まります。" }
+  ],
+  answerCode: 'def ticket_price(age, day):\n    base = 1000 if age <= 12 else 1500 if age <= 18 else 1800 if age < 65 else 1200\n    match day:\n        case "水":\n            discount = 700\n        case "土" | "日":\n            discount = 0\n        case _:\n            discount = 200\n    return base - discount\n\nprint(ticket_price(10, "水"))\nprint(ticket_price(30, "水"))\nprint(ticket_price(70, "月"))\nprint(ticket_price(16, "土"))\nprint(ticket_price(16, "金"))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このプロジェクトでは、映画チケットの料金を計算する関数を作ります。まず、年齢から基本料金を、条件式の入れ子で決めます。子どもは、せん円、中高生は、せんごひゃく円、大人は、せんはっぴゃく円、シニアは、せんにひゃく円です。次に、曜日を、マッチ文で照合して、割引を決めます。水曜は、ななひゃく円引き、土日は、割引なし、その他の曜日は、にひゃく円引きです。最後に、基本料金から、割引を引いて返します。値を選ぶのは条件式、分岐の照合はマッチ文、という使い分けが、この章の総仕上げです。左のステージで、料金が決まる流れを見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

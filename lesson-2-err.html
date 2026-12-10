@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>よくあるエラー集 — 第2章の逆引き表 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第2章 真偽値と条件分岐 ／ よくあるエラー集</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第2章で出会うエラーを1つの表に集約しました。エラーが出たら、まずメッセージの<strong>最終行</strong>をこの表で引き、「意味」と「直し方」を確認してください。読み方の基本手順は、最終行 → 行番号 → 該当行を読む、です。第2章のエラーは、コロンの付け忘れと、<code>match</code> 文のパターンの書き方に集中しています。</p>
+      <table style="border-collapse:collapse;width:100%;font-size:14px">
+        <tr>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">エラーメッセージ</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">意味（何が起きたか）</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">直し方</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">該当レッスン</th>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>SyntaxError: expected ':'</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>if x == 5</code> のように、if の行末のコロンを忘れた</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">if の行末に <code>:</code> を付ける</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">2-3 条件分岐 if</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>IndentationError: expected an indented block</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">if の中身をインデント（字下げ）していない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">ブロックの中身はスペース4つで字下げする</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">2-3 条件分岐 if</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>SyntaxError: invalid syntax</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">C言語式の <code>条件 ? A : B</code> を書いた。Python に <code>? :</code> はない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">条件式 <code>A if 条件 else B</code> で書く</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">2-5 三項演算子（条件式）</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>SyntaxError: expected ':'</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>case 404</code> のように、case の行末のコロンを忘れた</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">case の行末にも <code>:</code> を付ける</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">2-6 match 文入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>SyntaxError: name capture 'x' makes remaining patterns unreachable</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>case x:</code> の後ろに他の case を置いた。<code>x</code> は何にでもマッチするので、後ろの case に到達できない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">キャプチャの case は最後に置く。何でも受ける受け皿は <code>case _:</code> を使う</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">2-6 match 文入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>SyntaxError: multiple assignments to name 'x' in pattern</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>case (x, x):</code> のように、同じ名前を1つのパターンで2回キャプチャした</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">名前は1回だけ使う（<code>case (x, y):</code>）。「両方同じ値か」はガード <code>if x == y</code> で判定する</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">2-6 match 文入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>SyntaxError: invalid syntax</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>x = match 1:</code> のように、match を代入の右辺（式の位置）に書いた</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">match は文であって式ではない。条件で値を選ぶだけなら条件式を使う</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">2-6 match 文入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>NameError: name 'score' is not defined</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">まだ代入していない変数を使った。綴りミスのことも多い</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">使う前に代入する。名前の綴りが代入時と一致しているか確認する</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">第1章 変数と型</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>TypeError: '&gt;' not supported between instances of 'str' and 'int'</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>"10" &gt; 2</code> のように、文字列と数値を順序比較（<code>&gt;</code> など）した</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">数値として比べたいときは <code>int("10") &gt; 2</code> のように、先に変換してから比べる</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">2-1 比較演算子と ==</td>
+        </tr>
+      </table>
+      <p>表にないエラーに出会ったら、基本手順（最終行 → 行番号 → 該当行を読む）で読み解くのが基本です。例外そのものの仕組みは第6章で扱います。</p>
+      <p>⚠ 先回り：エラーは「失敗」ではなく、Pythonからの返事です。慌てて全部を読み直す前に、まず最終行のエラーの名前を確認する習慣をつけましょう。左のステージでは、代表的なエラー（case のコロン忘れ）の出方と、メッセージの読み方を見せます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① エラーを体験：</strong>下の欄のコードをそのまま実行して、どんなエラーが出るか確認しましょう。最終行に何と書かれているかを読むのがポイントです。</p>
+      <p><strong>② 直してみる：</strong>エラーの原因は、<code>match day</code> の行末のコロン忘れです。コロンを付けて、「休日」と表示できるよう直しましょう。</p>
+      <p><strong>③ 自力：</strong><code>day</code> を <code>"水"</code> に変えて、今度は「平日」と表示されることを確認してみましょう。</p>
+      <p>※ <code>match</code> 文を含むため、このページの実行環境で動かない場合は、自分のPCの Python 3.15 で試してください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">day = "日"
+match day
+    case "土" | "日":
+        print("休日")
+    case _:
+        print("平日")</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>case</code> の行で <code>SyntaxError: expected ':'</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">case の行末のコロンを忘れたから</button><button data-opt="1">インデントがずれたから</button><button data-opt="2">変数名の綴りを間違えたから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>SyntaxError: name capture 'x' makes remaining patterns unreachable</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">同じ名前を2回キャプチャしたから</button><button data-opt="1">case x: の後ろに他の case を置いたから（x は何にでもマッチする）</button><button data-opt="2">コロンを忘れたから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>IndentationError: expected an indented block</code> が出ました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">C言語式の ? : を書いたから</button><button data-opt="1">if の中身をインデント（字下げ）していないから</button><button data-opt="2">0 で割ったから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>"10" &gt; 2</code> で <code>TypeError</code> が出ました。直し方は？</p>
+        <div class="opts">
+          <button data-opt="0">行末にコロンを付ける</button><button data-opt="1">case _ を追加する</button><button data-opt="2">int("10") &gt; 2 のように、変換してから比べる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>トレースバックの読み方。</strong>エラーが出ると、Pythonは「トレースバック」という記録を表示します。読む順番は、まず<strong>最終行</strong>です。そこにエラーの名前（<code>SyntaxError</code> など）と理由が書かれています。次に、その少し上にある<strong>行番号</strong>を確認し、自分のコードのその行を読むと、原因の箇所が分かります。上から全部を読む必要はありません。</p>
+      <p>たとえば左のステージの例では、最終行が <code>SyntaxError: expected ':'</code> です。「コロンが必要です」という意味で、<code>case</code> の行末のコロン忘れが原因だと分かります。第2章の <code>SyntaxError</code> は、コロン忘れ・<code>? :</code> の使用・パターンの書き方の3つにほぼ絞れます。最終行のメッセージの違いで、どれに当たるかを見分けましょう。</p>
+      <p>公式ドキュメント: <a href="https://docs.python.org/ja/3/library/exceptions.html" target="_blank" rel="noopener">組み込み例外（Python公式ドキュメント）</a> — エラーの名前ごとの意味を引けます。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/errors.html" target="_blank" rel="noopener">エラーと例外（Python公式ドキュメント）</a> — トレースバックの読み方の公式解説です。</p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>よくあるエラー集 — 第2章の逆引き表（読むだけ版）</h2>
+    <p>第2章で出会うエラーを集めた逆引き表です。エラーが出たら、まずメッセージの最終行を見て、エラーの名前を表で引いてください。第2章のエラーは、コロンの付け忘れと、match 文のパターンの書き方に集中しています。</p>
+    <p>行末のコロンを忘れると SyntaxError、中身の字下げを忘れると IndentationError になります。パターンの中で名前は何にでもマッチしてしまうので、何でも受ける受け皿は最後に置くのが決まりです。文字列と数値は、そのままでは大小を比べられません。</p>
+    <p>直し方の代表例は、行末にコロンを付けること、ブロックの中身を字下げすること、数値として比べたいときは先に変換することです。パソコンでは、エラーが出る様子をステージで見たり、わざとエラーになるコードを直す練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "case 404",
+  tokens: ["case", " ", "404"],
+  steps: [
+    { hl: [0, 1, 2], focus: "エラーの出る行", note: "match の中で case 404 と書きましたが、行末にコロンがありません。この1行がエラーの発生場所です。", code: "case 404" },
+    { hl: [0, 1, 2], focus: "エラー発生", note: "Python は文法を読み取れず、SyntaxError を出してプログラムを止めます。画面にはエラーメッセージ（トレースバック）が出ます。", code: "case 404", bubble: "SyntaxError" },
+    { hl: [0], focus: "最終行から読む", note: "エラーメッセージは最終行から読みます。最終行は SyntaxError: expected ':' ——「コロンが必要です」と、エラーの名前と理由が書かれています。", code: "case 404" },
+    { hl: [0, 1, 2], focus: "直し方", note: "case の行末にもコロンを付けます。if の行末と同じ決まりです。これで文法が通り、照合が始まります。", code: "case 404:", bubble: "case 404:" }
+  ],
+  quiz: [
+    { answer: 0, why: "expected ':' は「コロンが必要です」という意味です。case の行末にもコロンを付けます。" },
+    { answer: 1, why: "case x: の x は何にでもマッチするキャプチャなので、後ろの case に到達できなくなります。受け皿は case _: を最後に置きます。" },
+    { answer: 1, why: "IndentationError は字下げのエラーです。ブロックの中身はスペース4つで字下げします。" },
+    { answer: 2, why: "文字列と数値は順序比較ができません。int(\"10\") > 2 のように、先に変換してから比べます。" }
+  ],
+  answerCode: 'day = "日"\nmatch day:\n    case "土" | "日":\n        print("休日")\n    case _:\n        print("平日")',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このページは、だいに章で出会うエラーを集めた、逆引き表です。だいに章のエラーは、コロンの付け忘れと、マッチ文のパターンの書き方に、集中しています。行末のコロンを忘れると、文法のエラーになります。ケースの行末にも、コロンが必要です。中身を、字下げしていないと、インデントのエラーになります。パターンの中の名前は、何にでもマッチしてしまうので、何でも受ける受け皿は、最後に置いてください。文字列と、数値は、そのままでは大小を比べられません。数値として比べたいときは、先に変換します。エラーは、失敗ではなく、パイソンからの返事です。まず、メッセージの、最後の行を見て、表で引く習慣をつけましょう。左のステージで、エラーが出る様子と、メッセージの読み方を確認してから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

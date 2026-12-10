@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2-5 三項演算子（条件式） — 「式」で値を選ぶ | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第2章 真偽値と条件分岐 ／ 2-5 三項演算子（条件式） — 「式」で値を選ぶ</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p><code>if</code> 文は、条件によって<strong>実行する文</strong>を選びました。ここで学ぶ<strong>条件式</strong>（<code>値A if 条件 else 値B</code>）は、条件によって<strong>値そのもの</strong>を選ぶ道具です。他の言語で「三項演算子」と呼ばれるものにあたりますが、Pythonでは演算子ではなく「条件式」という<strong>式</strong>として定義されています。</p>
+      <p>たとえば <code>score = 85</code> のとき、<code>result = "合格" if score >= 60 else "不合格"</code> と書くと、<code>result</code> には「合格」が入ります。<code>if</code> 文で書いても結果は同じですが、条件式は「式」なので、代入の右辺はもちろん、<code>print()</code> の引数や f-string の <code>{}</code> の中にも直接書けます。「2つの値のどちらかを選んで、その場で使いたい」ときの道具です。</p>
+      <p>いちばん大事な性質は、<strong>評価されるのは片方だけ</strong>ということです。公式の定義では、条件式は最初に条件を評価し、真なら前の値、偽なら後ろの値だけを評価して結果にします。だから <code>x = 0</code> のとき <code>"ゼロです" if x == 0 else 10 / x</code> と書いても、<code>10 / x</code> は計算されず、ゼロ割りエラーになりません。「危険な式を、条件が安全なときだけ評価する」ことが、条件式の実用上の価値です。</p>
+      <p>条件式は <code>else</code> の側にもう1つ条件式を入れて、3つ以上の値からも選べます。この入れ子（ネスト）の読み方は<strong>右結合</strong>で、<code>"正" if n > 0 else "負" if n < 0 else "ゼロ"</code> は「<code>n > 0</code> でなければ、残りの条件式で "負" か "ゼロ" を選ぶ」と読みます。</p>
+      <p>⚠ 先回り：ネストは2段までが読みやすさの限界です。3段以上は <code>if</code> / <code>elif</code> / <code>else</code> の文に書き直しましょう。また、C言語の <code>条件 ? A : B</code> という書き方はPythonにはありません（<code>SyntaxError</code> になります）。条件が真ん中に来る順序に慣れてください。<code>条件 and A or B</code> で代用する書き方も、A が <code>0</code> のような falsy な値だと壊れるので使いません。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">条件を評価する</div><div class="arrow">↓</div>
+        <div class="node">条件が True なら if の前の値、False なら else の後の値が結果になる</div><div class="arrow">↓</div>
+        <div class="node">選ばれなかった側は評価されない</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">ポイントは「選ばれた側だけが評価される」ことです。この性質のおかげで、ゼロ割りのような危険な計算を、条件が安全なときだけ実行できます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行して、3行目の <code>10 / x</code> が評価されずに済んでいること（エラーにならないこと）を確認しましょう。「合格」「ゼロです」と2行出れば成功です。</p>
+      <p><strong>② 穴埋め：</strong>まず各行の結果を予想してから、<code>___</code> を埋めて実行しましょう。<code>label = "大人" if age >= 20 ___ "子ども"</code>（予測：子ども）と、<code>sign = "正" if n > 0 else "負" if n ___ 0 else "ゼロ"</code>（<code>n = -5</code>、予測：負）です。1つ目の <code>___</code> は <code>else</code>、2つ目は <code>&lt;</code> です。</p>
+      <p><strong>③ 自力：</strong><code>score = 45</code> について、条件式で <code>result</code> に「合格」か「不合格」を入れ（60点以上で合格）、さらに f-string の <code>{}</code> の中に条件式を直接書いて「結果は … です」と表示しましょう。「不合格」「結果は 不合格 です」と出れば成功です。<code>score</code> を 80 に変えた再実行も試してください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">score = 85
+result = "合格" if score >= 60 else "不合格"
+print(result)
+x = 0
+print("ゼロです" if x == 0 else 10 / x)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>"合格" if 50 >= 60 else "不合格"</code> の結果は？</p>
+        <div class="opts">
+          <button data-opt="0">'合格'（左に書いてあるから）</button><button data-opt="1">'不合格'（条件 50 >= 60 が False なので、else 側の値になる）</button><button data-opt="2">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 条件式 <code>x if C else y</code> で、実際に評価されるのはどれ？</p>
+        <div class="opts">
+          <button data-opt="0">x と y の両方（条件で選ぶ前に両方計算する）</button><button data-opt="1">条件 C と、選ばれた片方だけ</button><button data-opt="2">条件 C だけ（x と y は評価されない）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 条件式の代わりに <code>条件 and A or B</code> と書いてはいけない理由は？</p>
+        <div class="opts">
+          <button data-opt="0">文法エラーになるから</button><button data-opt="1">A が 0 のような falsy な値だと、条件が True でも B が選ばれて壊れるから</button><button data-opt="2">実行が遅くなるから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>"正" if n > 0 else "負" if n < 0 else "ゼロ"</code> で、<code>n = 0</code> のときの結果は？</p>
+        <div class="opts">
+          <button data-opt="0">'正'</button><button data-opt="1">'負'</button><button data-opt="2">'ゼロ'（右結合：どちらの条件も False なので最後の値）</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>優先順位表での位置：</strong>公式の演算子優先順位表では、条件式は下から2番目（最下位は <code>lambda</code>）にあります。比較演算子や算術演算子よりずっと低いので、<code>1 + 2 if ok else 3 + 4</code> は <code>(1 + 2) if ok else (3 + 4)</code> と解釈されます。仕組みとしては一貫していますが、読み手には分かりにくいので、混ぜるときは括弧を付けるのが実務の作法です。</p>
+      <p><strong>「式」だから置ける場所：</strong>条件式は式なので、値が置ける場所ならどこにでも書けます。関数の引数、リストの中、辞書の値、戻り値 <code>return A if C else B</code> などです。逆に、文でしか書けない <code>if</code> 文は、こうした場所には置けません。この「置ける場所の広さ」が、文と式の決定的な違いです。</p>
+      <p><strong>短絡評価との関係：</strong>「選ばれなかった側は評価されない」という性質は、論理演算子の短絡評価と同じ発想です。どちらも「結果が決まった時点で、残りを見ない」仕組みで、ゼロ割り回避のような「ガード」に使えます。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/expressions.html#conditional-expressions" target="_blank" rel="noopener">条件式（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/expressions.html#operator-precedence" target="_blank" rel="noopener">演算子の優先順位（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>2-5 三項演算子（条件式） — 「式」で値を選ぶ（読むだけ版）</h2>
+    <p>条件式 <code>値A if 条件 else 値B</code> は、条件によって値そのものを選ぶ道具です。<code>if</code> 文が「実行する文」を選ぶのに対し、条件式は「式」なので、代入の右辺や <code>print()</code> の中、f-string の中にも書けます。</p>
+    <p>評価されるのは、条件と選ばれた片方だけです。選ばれなかった側は計算されないので、ゼロ割りのような危険な式を、条件が安全なときだけ評価できます。</p>
+    <p>入れ子（ネスト）は右結合で読み、2段までが目安です。パソコンでは、選ばれた値だけが流れる様子をステージで見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'result = "合格" if score >= 60 else "不合格"',
+  tokens: ["result", " = ", '"', "合格", '"', " if ", "score >= 60", " else ", '"', "不合格", '"'],
+  steps: [
+    { hl: [6], focus: "まず条件を評価", note: "条件式は、まず真ん中の条件 score >= 60 を評価します。score は 85 なので、結果は True です。", code: 'result = "合格" if score >= 60 else "不合格"' },
+    { hl: [2, 3, 4], focus: "選ばれた値", note: "条件が True なので、if の前（左）に書かれた値「合格」が選ばれ、result に入ります。", code: 'result = "合格" if score >= 60 else "不合格"', bubble: "合格" },
+    { hl: [8, 9, 10], focus: "選ばれなかった値", note: "else 側の「不合格」は評価されません。条件式で評価されるのは、条件と選ばれた片方だけです。", code: 'result = "合格" if score >= 60 else "不合格"' },
+    { hl: [6], focus: "ゼロ割り回避", note: "別の例です。x = 0 のとき、条件 x == 0 が True なので 10 / x は計算されず、ゼロ割りエラーになりません。", code: 'print("ゼロです" if x == 0 else 10 / x)', bubble: "ゼロです" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], focus: "まとめ", note: "条件式は「値そのもの」を選ぶ式です。代入の右辺や print の中、f-string の中にも直接書けます。", code: 'result = "合格" if score >= 60 else "不合格"', bubble: "result = '合格'" }
+  ],
+  quiz: [
+    { answer: 1, why: "条件 50 >= 60 は False なので、else 側の値 '不合格' が結果になります。" },
+    { answer: 1, why: "条件式で評価されるのは、条件と選ばれた片方だけです。選ばれなかった側は評価されません。" },
+    { answer: 1, why: "A が 0 のような falsy な値だと、条件が True でも B が選ばれてしまいます。値を選ぶときは必ず条件式を使います。" },
+    { answer: 2, why: "ネストは右結合です。n = 0 ではどちらの条件も False なので、最後の値 'ゼロ' になります。" }
+  ],
+  answerCode: 'score = 45\nresult = "合格" if score >= 60 else "不合格"\nprint(result)\nprint(f"結果は {\'合格\' if score >= 60 else \'不合格\'} です")',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "条件式は、条件によって、値そのものを選ぶ道具です。イフ文が、実行する文を選ぶのに対して、条件式は、式なので、値が置ける場所なら、どこにでも書けます。いちばん大事な性質は、評価されるのは、選ばれた片方だけ、ということです。条件が、ほんとうなら、片方の値が、うそなら、もう片方の値が結果になり、選ばれなかった側は、計算されません。だから、ゼロで割る計算のような危険な式も、条件が安全なときだけ評価する、という使い方ができます。入れ子は、右結合で読みます。に段までが目安で、それ以上は、イフ文に書き直しましょう。左のステージで、選ばれた値だけが流れる様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>
