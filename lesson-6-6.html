@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6-6 assert 入門 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第6章 例外 ／ 6-6 assert 入門 — 「ここはこうなっているはずだ」と書き込む</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>6-3 では「この値はおかしい」と宣言する <code>raise</code> を学びました。このレッスンはその対になる道具 <code>assert</code>（アサート）です。<code>assert</code> は「<strong>ここはこうなっているはずだ</strong>」という開発者側の前提をコードに書き込む文で、条件が <code>False</code> になると <code>AssertionError</code> が起きます。</p>
+      <p>書式は <code>assert 条件</code> または <code>assert 条件, "メッセージ"</code> です。条件が <code>True</code> なら何も起きず先へ進みます。<code>False</code> ならその場で止まり、第2式がエラーメッセージになります。メッセージは「何が前提だったか」が分かる文面にしましょう。</p>
+      <p>たとえば割り算の関数の入口に <code>assert b != 0, "割る数は0以外でなければなりません"</code> と書いておくと、うっかり0で割る前に、理由付きで止まります。点数の前提なら <code>assert 0 &lt;= score &lt;= 100, "点数は0〜100の範囲でなければなりません"</code> のように書けます。</p>
+      <p>大事な使い分け：<strong>ユーザー入力の検証は <code>raise</code>（<code>ValueError</code>）、内部の前提は <code>assert</code></strong>。6-3 の <code>check_age()</code> は「ユーザーから来た値」の検証でしたが、<code>assert</code> は「プログラム内部の前提」の検査です。同じ「おかしい」でも、相手が違います。ユーザー入力の失敗は「想定内」で聞き直して続け、内部の前提の失敗は「想定外＝バグ」で直すのが正解です。</p>
+      <p>もう1つの大事な性質：<code>assert</code> はデバッグ用の仕掛けで、最適化オプション <code>-O</code> で実行すると<strong>コード自体が生成されず、条件式すら評価されません</strong>。入力の検証を <code>assert</code> で書いていたら、本番では検証なしで素通りしてしまいます。</p>
+      <p>⚠ 先回り：① <code>assert (条件, "メッセージ")</code> と括弧で囲むのは<strong>タプルの罠</strong>です。括弧の中身は2要素のタプルになり、タプルは常に真なので、条件が <code>False</code> でも通ってしまいます。正しくは括弧なしの <code>assert 条件, "メッセージ"</code> です。② 条件式の中で状態を変える呼び出し（副作用）は書かないこと。<code>-O</code> ではその呼び出し自体が呼ばれなくなります。③ <code>AssertionError</code> を受け止めて続行する設計にはしません。失敗は「バグの発見」が目的で、直すのが正解です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">「おかしい値」を見つけた</div><div class="arrow">↓</div>
+        <div class="node">値は、どこから来た？</div><div class="arrow">↓</div>
+        <div class="node">ユーザー入力 → raise ValueError で起こし、受け手が聞き直す（6-3・6-4）</div><div class="arrow">↓</div>
+        <div class="node">内部の前提 → assert で書き込み、失敗したらバグとして直す（6-6）</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">「おかしい値を見つけた」とき、どちらで書くかは「値がどこから来たか」で決まります。共通の注意：<code>-O</code> では <code>assert</code> だけが消えます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong><code>def divide(a, b):</code> の入口に <code>assert b != 0, "割る数は0以外でなければなりません"</code> を書き、<code>return a / b</code> とした関数を下の欄に写して実行しましょう。<code>print(divide(10, 2))</code> で <code>5.0</code> が出て、<code>try</code> / <code>except AssertionError</code> で受けた <code>divide(10, 0)</code> の失敗が <code>AssertionError: 割る数は0以外でなければなりません</code> と出て、「プログラムは続きます」まで進めば成功です（<code>try</code> で受けているのは動きを見るための一時的なものです）。</p>
+      <p><strong>② 穴埋め：</strong>下の欄の <code>___</code> を埋めてください。1つ目は型の確認（<code>isinstance</code>）、2つ目と3つ目は範囲の下限と上限です。<code>85</code> → <code>AssertionError: 点数は0〜100の範囲でなければなりません</code> → <code>AssertionError: 点数は整数でなければなりません</code> の順に出れば成功です。</p>
+      <p><strong>③ 自力：</strong>6-4 の <code>read_int()</code> で点数を3件受け取り、受け取った直後に <code>assert</code> で「整数であること」と「0〜100 の範囲内であること」の前提を書いてください。最後に点数のリストと平均を表示します。入力の検証そのものは <code>read_int()</code> の <code>try</code> / <code>except</code> が担い、<code>assert</code> は「受け取った値の前提」を書く場所だ、という住み分けに注意してください。入力が 85・90・70 なら「点数: [85, 90, 70]」と「平均: 81.66666666666667」が出るのが目標です。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def check_score(score):
+    assert ___(score, int), "点数は整数でなければなりません"
+    assert ___ <= score <= ___, "点数は0〜100の範囲でなければなりません"
+    return score
+
+for value in [85, 150, "abc"]:
+    try:
+        print(check_score(value))
+    except AssertionError as e:
+        print("AssertionError:", e)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>assert 1 == 2, "おかしい"</code> で起きるのは？</p>
+        <div class="opts">
+          <button data-opt="0">ValueError: おかしい</button><button data-opt="1">AssertionError: おかしい</button><button data-opt="2">SyntaxError: invalid syntax</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>assert 条件, "メッセージ"</code> の等価形として正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0">if __debug__: if not 条件: raise AssertionError(メッセージ)</button><button data-opt="1">try: 条件 except AssertionError: pass</button><button data-opt="2">if 条件: return True</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>python -O</code> で実行すると <code>assert</code> はどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">変わらない（通常通りチェックされる）</button><button data-opt="1">コードが生成されず、条件式すら評価されない</button><button data-opt="2">SyntaxError になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. ユーザー入力の検証に <code>assert</code> を使ってはいけない理由は？</p>
+        <div class="opts">
+          <button data-opt="0">assert にはメッセージが付けられないから</button><button data-opt="1">-O では検証が消え、本番で素通りするから</button><button data-opt="2">assert は関数の中に書けないから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong><code>__debug__</code> の等価形：</strong><code>assert 条件</code> は <code>if __debug__: if not 条件: raise AssertionError</code> と等価です（言語リファレンス 7.3）。<code>__debug__</code> は通常 <code>True</code> で、<code>-O</code> で実行すると <code>False</code> になります。<code>__debug__</code> への代入は不正な操作で、値はインタープリタの開始時に決まります。</p>
+      <p><strong>トレースバックに残る式：</strong>言語リファレンス 7.3 には「失敗した式のソースコードはスタックトレースの一部として表示されるため、エラーメッセージに含める必要はありません」とあります。つまり <code>assert b != 0</code> が失敗したとき、トレースバックには <code>b != 0</code> という式そのものが残ります。メッセージは「なぜその前提が必要か」を書く場所です。</p>
+      <p><strong>pytest との関係（名前だけ）：</strong>テストを書くための道具 pytest では、テストの成否を <code>assert</code> で書きます（例：<code>assert add(2, 3) == 5</code>）。「期待する結果」を <code>assert</code> で書く——このレッスンの「前提を書き込む」と同じ発想です。テスト入門は第11章で扱います。</p>
+      <p><strong><code>assert</code> と <code>if not ...: raise</code> の書き換え：</strong><code>assert 条件, "メッセージ"</code> は、<code>if not 条件: raise AssertionError("メッセージ")</code> と書き換えられます（<code>__debug__</code> の条件を除く）。「前提が崩れたら止める」という意味では同じですが、<code>assert</code> の方が「これは前提の宣言だ」という意図が読み手に伝わります。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/simple_stmts.html#the-assert-statement" target="_blank" rel="noopener">言語リファレンス 7.3 assert 文（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/exceptions.html#AssertionError" target="_blank" rel="noopener">組み込み例外 AssertionError（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/errors.html" target="_blank" rel="noopener">第8章 エラーと例外（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>6-6 assert 入門（読むだけ版）</h2>
+    <p><code>assert</code> は「ここはこうなっているはずだ」という開発者側の前提をコードに書き込む文です。条件が本当なら何も起きず、うそなら <code>AssertionError</code> が起きて、その場で止まります。</p>
+    <p>使い分けが大事です。ユーザー入力の検証は <code>raise</code> で行い、プログラム内部の前提の検査に <code>assert</code> を使います。また、<code>assert</code> は最適化オプションで実行すると消えてしまうので、入力の検証を任せてはいけません。</p>
+    <p>もう1つの注意は、条件とメッセージを括弧で囲まないことです。囲むと組（タプル）になって常に本当と判定され、検査が働かなくなります。パソコンでは、検問所のような働きをステージで見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "print(divide(10, 2))",
+  tokens: ["print", "(", "divide", "(", "10", ", ", "2", ")", ")"],
+  steps: [
+    { hl: [2], focus: "定義", note: "divide は割り算をする関数です。定義しただけでは実行されません。その入口には、次に見る「検問所」が置かれています。", code: "def divide(a, b):" },
+    { hl: [2], focus: "検問所", note: "assert b != 0 が検問所です。「割る数は0以外のはずだ」という開発者の前提を書き込んだもので、条件が本当なら何も起きず先へ進めます。", code: 'assert b != 0, "割る数は0以外でなければなりません"' },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8], focus: "通過", note: "divide(10, 2) では、割る数は 2 で 0 ではないので検問を通過し、割り算の結果が表示されます。", code: "print(divide(10, 2))", bubble: "5.0" },
+    { hl: [2, 3, 4, 5, 6, 7, 8], focus: "止まる", note: "divide(10, 0) では条件がうそになり、AssertionError が起きてその場で止まります。メッセージが「何が前提だったか」を伝えます。", code: "print(divide(10, 0))", bubble: "AssertionError" },
+    { hl: [2], focus: "-O で消える", note: "最適化オプション -O で実行すると、検問所そのものが消え、条件すら調べられません。だから、ユーザー入力の検証を assert に頼ってはいけません。", code: "python -O プログラム.py" }
+  ],
+  quiz: [
+    { answer: 1, why: "assert の条件が False になると AssertionError が起き、第2式がメッセージになります。" },
+    { answer: 0, why: "assert は if __debug__: if not 条件: raise AssertionError(メッセージ) の省略形です。" },
+    { answer: 1, why: "-O では assert 文にコードが生成されず、条件式すら評価されません。仕様です。" },
+    { answer: 1, why: "-O で実行すると検証が消えて素通りします。入力の検証は raise で書くのが正解です。" }
+  ],
+  answerCode: 'def check_score(score):\n    assert isinstance(score, int), "点数は整数でなければなりません"\n    assert 0 <= score <= 100, "点数は0〜100の範囲でなければなりません"\n    return score\n\nfor value in [85, 150, "abc"]:\n    try:\n        print(check_score(value))\n    except AssertionError as e:\n        print("AssertionError:", e)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンは、ここは、こうなっているはずだ、という前提を書き込む文の話です。前提の条件が、本当なら、何も起きずに先へ進みます。条件が、うそなら、その場で止まり、何が前提だったかを伝えるエラーが起きます。割り算の関数の入口に、割る数はゼロ以外のはずだ、と書き込んでおくのが、代表的な使い方です。大事なのは、使い分けです。ユーザーから来た入力の検証は、例外を起こす書き方で行い、プログラム内部の前提の検査に、この文を使います。入力の失敗は、想定内で、聞き直して続けられますが、内部の前提の失敗は、想定外の不具合で、直すのが正解です。もうひとつ、この文は、最適化の指定で実行すると、文そのものが消えてしまいます。入力の検証を任せると、本番で素通りしてしまうので、注意してください。左のステージで、検問所のような働きを見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

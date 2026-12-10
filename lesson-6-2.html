@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6-2 try / except — 例外を受け止める | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第6章 例外 ／ 6-2 try / except — 例外を受け止める</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>6-1 では、例外が起きると実行が止まり、例外が呼び出し元へ遡っていく様子を見ました。このレッスンでは、その例外を <code>try</code> / <code>except</code> で<strong>受け止めて</strong>、プログラムを続ける方法を学びます。原則は公式の言葉そのままです。「<strong>処理対象の例外の型をできる限り詳細に書く</strong>」こと、そして「<strong>捕まえる例外は名前で指定する</strong>」ことです。題材は <code>int(input())</code> の変換失敗（<code>ValueError</code>）で、これを「止まる事故」から「想定内の分岐」に変えるのが実演です。</p>
+      <p><code>try</code> 文の4つの動作規則です。① まず <code>try</code> 節が実行されます。② 何も例外が発生しなければ、<code>except</code> 節をスキップして <code>try</code> 文を終えます。③ <code>try</code> 節の途中で例外が発生すると、その節の残りは飛ばされ、例外の型が <code>except</code> の指定に一致すれば <code>except</code> 節が実行され、ブロックの後ろへ実行が継続します。④ 型が一致しなければ例外は <code>try</code> 文の外側に渡され、どこにもハンドラがなければ処理されない例外として実行が停止します。なお、呼び出された関数の内部で起きた例外も捕まります。</p>
+      <p>複数の <code>except</code> を書くときは、「<strong>具体的な例外を先に、広い例外を後に</strong>」が鉄則です。実行されるハンドラは最大で1つだけなので、広い例外を先に書くと、後ろの具体的な節に永遠に届かなくなります。同じ対処でよい例外は、<code>except (ValueError, TypeError):</code> のようにタプルで1つの節にまとめられます。また <code>except ValueError as e:</code> と書くと、例外の中身が変数 <code>e</code> に入り、<code>print(e)</code> でメッセージだけを読めます。</p>
+      <p><code>else</code> 節は、<code>try</code> 節で例外が全く送出されなかったときにだけ実行されます。成功時の追加処理は <code>try</code> 節よりも <code>else</code> 節に置くのがよい書き方で、<code>try</code> 節を小さく保ち、想定外の例外まで捕捉してしまう事故を避けられます。<code>finally</code> 節は、例外の有無にかかわらず必ず実行される後片付けです。</p>
+      <p>⚠ 先回り：① 例外名を書かない裸の <code>except:</code> は、<code>KeyboardInterrupt</code> まで捕まえてしまい、Ctrl+C で止められなくなります。バグの手がかりも消えるので、名前で指定が原則です。② <code>except</code> の順序は具体的なものを先に。③ <code>try</code> 節は小さく保ち、成功時の追加処理は <code>else</code> へ。④ <code>except</code> 節の中で起きた例外は、同じ <code>try</code> では捕まらず外側へ渡されます。⑤ <code>finally</code> で <code>return</code> を書くのは推奨されません（Python 3.14 から <code>SyntaxWarning</code>）。例外まで飲み込んでしまう書き方です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">try 節を実行</div><div class="arrow">↓</div>
+        <div class="node">例外は起きた？（起きたら try の残りは飛ばす）</div><div class="arrow">↓</div>
+        <div class="node">No → else 節を実行（成功したときだけ）</div><div class="arrow">↓</div>
+        <div class="node">Yes → 型が一致する except 節を実行</div><div class="arrow">↓</div>
+        <div class="node">finally 節（必ず実行）</div><div class="arrow">↓</div>
+        <div class="node">ブロックの後ろへ継続</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">型が一致する <code>except</code> 節がなければ、<code>finally</code> の後に例外は外側へ渡されます。どちらのレーンを通っても、最後は必ず <code>finally</code> を通るのがポイントです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>公式の入力リトライ例を実際に動かします。下の欄のコードをそのまま実行してください。このページの実行では、入力はダイアログで求められます。最初は <code>abc</code>、次に <code>42</code> と入力しましょう。「おっと!それは数字ではないようです。もう一度入力してください...」の後に「入力された数字: 42」と出れば成功です。</p>
+      <p><strong>② 穴埋め：</strong>複数の <code>except</code> の順序を直します。下のコードは <code>except Exception</code> が先にあるため、<code>ValueError</code> 用の節に届きません。欄に書き写して実行すると「広い例外で捕まえた」と出ます。<code>except</code> の順序を入れ替えて、具体的な例外が先に来るように直し、「ValueError で捕まえた」に変えましょう。<br>
+      <code>try:</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;n = int("abc")</code><br>
+      <code>except Exception:</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;print("広い例外で捕まえた")</code><br>
+      <code>except ValueError:</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;print("ValueError で捕まえた")</code></p>
+      <p><strong>③ 自力：</strong>割り算プログラムに2つの <code>except</code> と <code>else</code> / <code>finally</code> を付けましょう。課題：2つの入力を受けて割り算するプログラムに、<code>ZeroDivisionError</code> と <code>ValueError</code> の2つの <code>except</code> を付け、成功時は <code>else</code> で結果を表示し、<code>finally</code> で「終了」と表示してください。実行すると入力ダイアログが2回出ます。入力値を変えて3通り（正常：10 と 2／0割り：10 と 0／文字：abc と 2）すべて試しましょう。結果と「終了」の両方が出れば成功です。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">while True:
+    try:
+        x = int(input("数字を入力してください: "))
+        break
+    except ValueError:
+        print("おっと!それは数字ではないようです。もう一度入力してください...")
+print("入力された数字:", x)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+      <p>「解答例を表示」は ② 穴埋めの解答（順序を直した版）です。欄のコードを ② のコードに書き換えてから押すと、直した状態のコードが入ります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. try 節で例外が起きたとき、正しい動きは？</p>
+        <div class="opts">
+          <button data-opt="0">try 節の残りをすべて実行してから except へ行く</button><button data-opt="1">try 節の残りは飛ばされ、型が一致すれば except 節が実行されてブロックの後ろへ継続する</button><button data-opt="2">プログラムは必ずその場で終了する</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. except 節の順序の鉄則は？</p>
+        <div class="opts">
+          <button data-opt="0">広い例外を先に、具体的な例外を後に</button><button data-opt="1">具体的な例外を先に、広い例外を後に</button><button data-opt="2">順序は結果に影響しない</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>else</code> 節が実行されるのはどんなとき？</p>
+        <div class="opts">
+          <button data-opt="0">try 節で例外が全く送出されなかったとき</button><button data-opt="1">例外が起きたときだけ</button><button data-opt="2">finally の後に必ず実行されるとき</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 裸の <code>except:</code> が危険な理由は？</p>
+        <div class="opts">
+          <button data-opt="0">文法エラーになるから</button><button data-opt="1">実行が遅くなるから</button><button data-opt="2">KeyboardInterrupt まで捕まえて Ctrl+C で止められなくなり、バグも握りつぶすから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p>階層の復習：<code>BaseException</code> の直下に <code>Exception</code> があり、日常の例外（<code>ValueError</code> など）はすべてその仲間です。<code>except Exception</code> は「日常の例外ほぼ全部」を捕まえますが、<code>KeyboardInterrupt</code> や <code>SystemExit</code> は <code>Exception</code> の外側なので捕まりません。裸の <code>except:</code> はそれらまで捕まえる点が決定的に違います。</p>
+      <p>例外の連鎖の予告：<code>except</code> 節の中で別の例外が起きると、元の例外と新しい例外が「連鎖」としてつながって表示されます。自分で例外を起こす <code>raise</code> とあわせて、次の 6-3 で扱います。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/errors.html#handling-exceptions" target="_blank" rel="noopener">8.3 例外の処理（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/errors.html#defining-clean-up-actions" target="_blank" rel="noopener">8.7 クリーンアップ動作（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/exceptions.html" target="_blank" rel="noopener">組み込み例外（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>6-2 try / except — 例外を受け止める（読むだけ版）</h2>
+    <p><code>try</code> 節で例外が起きると、その節の残りは飛ばされ、型が一致する <code>except</code> 節が実行されて、プログラムは止まらずに続きます。捕まえる例外は名前で指定し、具体的な例外を先に、広い例外を後に書くのが鉄則です。</p>
+    <p><code>else</code> 節は成功したときだけ、<code>finally</code> 節は例外の有無にかかわらず必ず実行される後片付けです。パソコンでは、例外が受け止められて聞き直しが続く動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'x = int(input("数字を入力: "))',
+  tokens: ["x", " = ", "int", "(", "input", "(", '"数字を入力: "', ")", ")"],
+  steps: [
+    { hl: [2, 3, 8], focus: "try の中", code: 'try: x = int(input("数字を入力: "))', note: "try 節の中のコードが実行されます。入力された文字を int() で数字に変換しようとします。" },
+    { hl: [4, 5, 6, 7], focus: "入力は「abc」", code: 'input("数字を入力: ") → "abc"', bubble: "abc", note: "入力されたのは、数字ではない「abc」でした。文字列のままでは数字に変換できません。" },
+    { hl: [2, 3, 8], focus: "例外が発生！", code: 'int("abc") → ValueError', bubble: "ValueError", note: "変換に失敗して ValueError が発生します。try 節の残り（break など）は飛ばされます。" },
+    { hl: [], focus: "except へジャンプ", code: "except ValueError:", note: "例外の型が except の指定と一致したので、except 節へ移ります。プログラムは止まりません。" },
+    { hl: [], focus: "except の処理", code: 'print("おっと!それは数字ではないようです")', bubble: "おっと!それは数字ではないようです", note: "except 節が実行され、もう一度入力を促すメッセージが出ます。" },
+    { hl: [0, 1], focus: "聞き直して継続", code: "while True: の先頭へ戻る", note: "ループの先頭に戻って聞き直します。今度は数字が入れば break で抜け、プログラムは後ろへ継続します。" }
+  ],
+  quiz: [
+    { answer: 1, why: "例外が起きると try 節の残りは飛ばされ、型が一致した except 節が実行されて、ブロックの後ろへ進みます。" },
+    { answer: 1, why: "広い例外を先に書くと、後ろの具体的な節に永遠に届かなくなります。具体的な例外を先に、広い例外を後に。" },
+    { answer: 0, why: "else 節は、try 節で例外が全く送出されなかったときだけ実行されます。成功時の追加処理を置く場所です。" },
+    { answer: 2, why: "裸の except: は KeyboardInterrupt まで捕まえてしまい、Ctrl+C で止められなくなります。捕まえる例外は名前で指定しましょう。" }
+  ],
+  answerCode: 'try:\n    n = int("abc")\nexcept ValueError:\n    print("ValueError で捕まえた")\nexcept Exception:\n    print("広い例外で捕まえた")',
+  /* 読み上げ専用テキスト（表示用とは別。読むのは解説だけ） */
+  speechText: "例外を受け止める方法を学びます。トライ節の中に、失敗するかもしれない処理を書きます。例外が起きなければ、そのまま後ろへ進みます。例外が起きると、トライ節の残りは飛ばされて、型の合ったエクセプト節が実行されます。受ける例外は、名前で指定するのが原則です。名前を書かない受け方は、中断の操作まで捕まえてしまうので危険です。受ける順番にも決まりがあり、具体的な例外を先に、広い例外を後に書きます。成功したときだけ実行したい処理は、エルス節に分けます。必ず実行したい後片付けは、ファイナリ節に書きます。左のステージでは、変換に失敗した例外が、エクセプト節に受け止められる様子を見られます。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

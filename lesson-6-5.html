@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6-5 logging 入門 — ログの考え方 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第6章 例外 ／ 6-5 logging 入門 — ログの考え方</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>6-2〜6-4 では例外を「受け止める・起こす・聞き直す」ことを学びました。このレッスンは、その次に来る「<strong>止めずに記録する</strong>」ための道具 <code>logging</code>（ロギング）です。<code>print</code> は「画面に表示する」もの、<code>logging</code> は「出来事を残す」もの。役割が違います。</p>
+      <p>ログには5つの<strong>レベル</strong>（重大さ）があります。DEBUG（10）／ INFO（20）／ WARNING（30）／ ERROR（40）／ CRITICAL（50）。数値が大きいほど重大で、コードでは <code>logging.DEBUG</code> のように定数で書くのが型です。</p>
+      <p>何も設定しないときの既定レベルは <strong>WARNING</strong> です。WARNING 以上だけが表示され、INFO・DEBUG は「ふるい」から落ちて何も出ません。<code>logging.info('処理を開始しました')</code> と書いても何も出ないのは、バグではなく仕様です。</p>
+      <p>設定は <code>logging.basicConfig(...)</code> で行います。<code>level</code>（どれを）・<code>format</code>（どんな形で）・<code>filename</code>（どこへ）などを1回で決めます。ルートロガーの設定は、<strong>ログを出す前に、プログラムの先頭で1回だけ</strong>呼ぶのが約束です。2回目以降は無視されます。</p>
+      <p>実務の慣用形は <code>logger = logging.getLogger(__name__)</code> でモジュール名のロガーを作る形です。ログの名前を見れば、どのモジュールからの記録か分かります。また、<code>except</code> 節の中では <code>logger.exception('変換に失敗しました')</code> と書くと、ERROR レベルのメッセージにトレースバックが付いて記録できます。</p>
+      <p>⚠ 先回り：① INFO・DEBUG が出ないときは、まず <code>basicConfig(level=logging.DEBUG)</code> でふるいを開いてみてください。② ログの <code>%</code> 書式と引数の数が合わないと、プログラムは止まらず、そのログだけが消えてしまいます（画面には <code>--- Logging error ---</code> と出ます）。③ <code>logger.exception()</code> は <code>except</code> 節の中でだけ使います。外で呼ぶとトレースバックは出ません。</p>
+      <p>⚠ このレッスンの練習について：このサイト内の実行環境では <code>logging</code> が未実装のため、<code>import logging</code> 自体が失敗します。練習は<strong>自分の PC の Python（実環境）で試す</strong>のがおすすめです。サイト内でエラーになっても、コードが間違っているわけではありません。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">出来事が起きる</div><div class="arrow">↓</div>
+        <div class="node">レベル（重大さ）を付けて logger に渡す</div><div class="arrow">↓</div>
+        <div class="node">ふるい（レベル）で通す・落とす</div><div class="arrow">↓</div>
+        <div class="node">形を整えて送り出す</div><div class="arrow">↓</div>
+        <div class="node">画面（コンソール）またはファイルに残る</div>
+      </div>
+      <p style="margin-top:12px">logger が記録を作り、ふるい（ハンドラのレベル）が通す・落とすを決め、フォーマッタが形を整えて送り出します。この設定を1回で決めるのが <code>basicConfig()</code> です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p>⚠ このレッスンの練習は<strong>実環境（自分の PC の Python）で試す</strong>ことをおすすめします。サイト内の実行環境では <code>logging</code> が未実装のため、下の実行ボタンではエラーになります。</p>
+      <p><strong>① 写経：</strong>実環境で <code>import logging</code> してから <code>logging.warning('Watch out!')</code> と <code>logging.info('I told you so')</code> を実行し、<code>WARNING:root:Watch out!</code> だけが出て、info は何も出ないことを確認しましょう（既定レベル WARNING の証拠です）。</p>
+      <p><strong>② 穴埋め：</strong>下の欄の <code>___</code> を埋めて、「レベル：メッセージ」の形で出すのが目標です。1つ目はレベルを定数で、2つ目はレベルの名前を出す書式キーを入れます。実環境で実行して <code>DEBUG:細かい診断情報</code> と <code>INFO:処理を開始しました</code> が出れば成功です。</p>
+      <p><strong>③ 自力：</strong>6-4 の <code>read_int()</code> に3か所のログを付けてみましょう。変換失敗は ERROR、範囲外は WARNING、受付成功は INFO です。入力は「abc」「150」「85」の順で試し、<code>ERROR:変換に失敗しました: 'abc' は数字ではありません</code>、<code>WARNING:範囲外の入力です: 150（0〜100で入力してください）</code>、<code>INFO:受け付けました: 85点</code> の3行が出るのが目標です（INFO を出すには <code>basicConfig(level=logging.INFO)</code> を先に呼んでおきます）。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">import logging
+logging.basicConfig(level=logging.___, format='___:%(message)s')
+logging.debug('細かい診断情報')
+logging.info('処理を開始しました')</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 何も設定しないとき、表示されるのはどれ？</p>
+        <div class="opts">
+          <button data-opt="0">DEBUG・INFO・WARNING・ERROR・CRITICAL の5つ全部</button><button data-opt="1">WARNING・ERROR・CRITICAL だけ（既定レベルは WARNING）</button><button data-opt="2">ERROR・CRITICAL だけ</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>basicConfig()</code> を呼ぶタイミングで正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0">ログを出したあとで呼ぶ（後から設定を変える）</button><button data-opt="1">ログを出す前に、プログラムの先頭で1回だけ呼ぶ</button><button data-opt="2">ログを出すたびに呼ぶ</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>logger.exception()</code> について正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0">どこからでも呼べて、常にトレースバックが付く</button><button data-opt="1">except 節の中でだけ使い、トレースバック付きで記録する</button><button data-opt="2">print() と同じで、画面に結果を表示する</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 「画面に結果を表示したい」と「後から見返せるよう出来事を残したい」の使い分けは？</p>
+        <div class="opts">
+          <button data-opt="0">どちらも print() で書く</button><button data-opt="1">表示は print()、記録は logging</button><button data-opt="2">どちらも logging で書く</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>ロガー名の階層：</strong><code>getLogger()</code> の名前はドットで区切る階層構造です（<code>foo</code> の子に <code>foo.bar</code>、孫に <code>foo.bar.baz</code>）。<code>logging.getLogger(__name__)</code> と書けば、ロガー名はモジュールの階層をそのままなぞります。子ロガーのメッセージは親ロガーのハンドラへ伝わるので、多くの場合、ルートロガーだけを設定すれば十分です。</p>
+      <p><strong>ハンドラとフォーマッタ（名前だけ）：</strong>ログの部品は4つあります。ロガー（記録の入口）、ハンドラ（行き先：画面・ファイルなど）、フィルタ（通す・落とすの細かい条件）、フォーマッタ（出力の形）。<code>basicConfig()</code> はこのうち「ルートロガーのハンドラとフォーマッタ」を1回で決める簡易な方法です。行き先を分けたいときは、ハンドラを複数作って組み合わせます。</p>
+      <p><strong>warnings モジュールとの違い：</strong>「警告の発行」には <code>warnings.warn()</code> という別の道具もあります。ライブラリのコードが「問題を回避でき、使う側が修正すべき」ことを伝えるときは <code>warnings.warn()</code>、アプリケーションが「その出来事を記録すべき」ときはロガーの <code>warning()</code> を使います。似て非なる道具です。</p>
+      <p><strong>ログに個人情報を載せない：</strong>ログはファイルに残り続けるものです。パスワードや個人情報をそのままログに出すと、あとから誰でも読める記録になってしまいます。入力値をログに残すときは、必要な部分だけに絞る習慣を付けましょう。</p>
+      <p>公式 HOWTO: <a href="https://docs.python.org/ja/3/howto/logging.html" target="_blank" rel="noopener">Logging HOWTO（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/logging.html" target="_blank" rel="noopener">logging — ログ記録手段（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/logging.html#logging.basicConfig" target="_blank" rel="noopener">logging.basicConfig（Python公式ドキュメント）</a>／<a href="https://docs.python.org/ja/3/library/logging.html#logging.Logger.exception" target="_blank" rel="noopener">Logger.exception（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>6-5 logging 入門 — ログの考え方（読むだけ版）</h2>
+    <p><code>print</code> は「画面に表示する」もの、<code>logging</code> は「出来事を残す」ものです。画面に結果を表示したいときは <code>print()</code>、後から見返せるよう残したいときは <code>logging</code> と使い分けます。</p>
+    <p>ログには DEBUG・INFO・WARNING・ERROR・CRITICAL の5つのレベル（重大さ）があります。何も設定しないときの既定レベルは WARNING で、INFO・DEBUG は表示されません。設定は <code>basicConfig()</code> で、ログを出す前に1回だけ行います。</p>
+    <p>例外をトレースバック付きで記録したいときは、<code>except</code> 節の中で <code>logger.exception()</code> を使います。パソコンでは、レベルのふるいの動きをステージで見られます。なお、このレッスンの練習は自分の PC の Python で試すのがおすすめです。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "logging.warning('Watch out!')",
+  tokens: ["logging", ".", "warning", "(", "'", "Watch out!", "'", ")"],
+  steps: [
+    { hl: [0, 1, 2], focus: "用意する", note: "まず import logging で道具を用意します。logging.warning(...) は、ルートロガーという既定の記録係に、警告レベルの出来事を渡す書き方です。", code: "import logging" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7], focus: "警告は通る", note: "warning は「警告」レベルです。何も設定しなくても、既定のふるい（WARNING）を通るので画面に出ます。", code: "logging.warning('Watch out!')", bubble: "WARNING:root:Watch out!" },
+    { hl: [2], focus: "INFO は落ちる", note: "info は「情報」レベルです。既定のふるいは WARNING なので、INFO と DEBUG は通れず、何も出ません。バグではありません。", code: "logging.info('I told you so')" },
+    { hl: [0, 1, 2], focus: "ふるいを開く", note: "basicConfig(level=logging.DEBUG) を先に呼ぶと、ふるいが一番下まで開きます。設定はログを出す前に1回だけです。", code: "logging.basicConfig(level=logging.DEBUG)" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7], focus: "INFO も出る", note: "ふるいが開いたあとは、info の記録も画面に出ます。レベルは「重大さ」の印、ふるいは「どこから出すか」の境界です。", code: "logging.info('I told you so')", bubble: "INFO:root:I told you so" }
+  ],
+  quiz: [
+    { answer: 1, why: "既定レベルは WARNING です。WARNING・ERROR・CRITICAL だけが表示され、INFO・DEBUG は出ません。" },
+    { answer: 1, why: "basicConfig() はログを出す前に、プログラムの先頭で1回だけ呼びます。2回目以降は無視されます。" },
+    { answer: 1, why: "logger.exception() は except 節の中でだけ使い、ERROR レベルのメッセージにトレースバックが付きます。" },
+    { answer: 1, why: "表示は print()、記録は logging です。役割が違うので使い分けます。" }
+  ],
+  answerCode: "import logging\nlogging.basicConfig(level=logging.DEBUG, format='%(levelname)s:%(message)s')\nlogging.debug('細かい診断情報')\nlogging.info('処理を開始しました')",
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンは、止めずに記録するための道具、ロギングの考え方です。画面に表示するものと、出来事を残すものは、役割が違います。ログには、重大さを表すレベルが、五つあります。軽い方から、デバッグ、情報、警告、エラー、そして最も重大なものの順です。何も設定しないときは、警告以上のものだけが表示され、情報やデバッグの記録は、ふるいから落ちて出ません。書いたのに出ない、と慌てる場面ですが、これは仕様です。設定は、プログラムの先頭で、いち回だけ行います。あとから呼んでも、設定は変わりません。例外を記録するときは、受け止める側の中で専用の書き方を使うと、詳しい記録が付きます。左のステージで、レベルのふるいが働く様子を見てから、練習に進みましょう。なお、このレッスンの練習は、自分のパソコンのパイソンで試すのが、おすすめです。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

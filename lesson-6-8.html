@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6-8 例外処理 try-except — エラーを「想定内」にする | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第6章 例外 ／ 6-8 例外処理 try-except — エラーを「想定内」にする</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第6章の復習レッスンです。プログラムは、想定外の入力で簡単に止まります。例外処理は「失敗したらどうするか」を先に書いておく仕組みです。</p>
+      <p>たとえば <code>int("abc")</code> は数字に変換できず、<code>ValueError</code> が起きてプログラムが止まります。でも、ユーザーが数字でない文字を入力するのは、十分にあり得ることです。あり得る失敗は「想定外」ではなく「想定内」として、先に対処を書いておけます。</p>
+      <p>書き方は、失敗するかもしれない処理を <code>try</code> の中に入れ、例外が起きたときの処理を <code>except</code> に書く形です。<code>except ValueError:</code> のように例外の種類を指定すると、その種類の例外だけを受け止めます。受け止めたあとは、プログラムは止まらずに次の処理へ進みます。</p>
+      <p>⚠ 先回り：<code>except:</code> とだけ書いて全てのエラーを握りつぶすと、バグに気づけなくなります。原則として <code>except ValueError:</code> のように種類を指定しましょう（詳しくは 6-2 で学んだ通りです）。</p>
+      <p>左のステージで、例外が起きてもプログラムが続く様子を確認してから、練習に進んでください。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">try の中を実行する</div><div class="arrow">↓</div>
+        <div class="node">エラーは起きた？</div><div class="arrow">↓</div>
+        <div class="node">起きなければ、そのまま続行</div><div class="arrow">↓</div>
+        <div class="node">起きたら、except を実行</div><div class="arrow">↓</div>
+        <div class="node">次の処理へ進む</div>
+      </div>
+      <p style="margin-top:12px">例外が起きても起きなくても、最後は「次の処理へ進む」に合流します。プログラムが途中で止まらないのが、この仕組みの要点です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行してみましょう。「数字に変換できませんでした」と「プログラムは続行します」の2行が出れば成功です。例外が起きても、プログラムが最後まで進むことを確認してください。</p>
+      <p><strong>② 変えてみる：</strong><code>text</code> の中身を <code>"123"</code> に変えて実行してみましょう。今度は例外が起きず、<code>123</code> と「プログラムは続行します」が出るはずです。<code>except</code> の中が実行されないことを確認してください。</p>
+      <p><strong>③ 自力：</strong>今度は割り算で試しましょう。<code>10 / 0</code> の計算を <code>try</code> の中に入れ、<code>ZeroDivisionError</code> を受け止めて「0では割れません」と表示し、プログラムが続行するように書いてみましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">text = "abc"
+try:
+    number = int(text)
+    print(number)
+except ValueError:
+    print("数字に変換できませんでした")
+print("プログラムは続行します")</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>int("abc")</code> を実行すると起きる例外は？</p>
+        <div class="opts">
+          <button data-opt="0">ValueError</button><button data-opt="1">NameError</button><button data-opt="2">SyntaxError</button><button data-opt="3">ZeroDivisionError</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 例外が起きたときに実行されるのは、どのブロック？</p>
+        <div class="opts">
+          <button data-opt="0">try の中身を最初からやり直す</button><button data-opt="1">except の中身</button><button data-opt="2">プログラム全体を終了する</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>except</code> で例外を受け止めたあと、プログラムはどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">その場で止まる</button><button data-opt="1">最初から実行し直す</button><button data-opt="2">止まらずに次の処理へ進む</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>except:</code> とだけ書いて全てのエラーを握りつぶす書き方の問題点は？</p>
+        <div class="opts">
+          <button data-opt="0">実行が遅くなる</button><button data-opt="1">バグに気づけなくなる</button><button data-opt="2">文法エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p>例外処理の詳しい仕組みは、この章の 6-1（例外とは何か）と 6-2（try / except）で学んだ通りです。このレッスンは、その全体像を1つの短い例で思い出すための復習です。</p>
+      <p>考え方の要点は1つだけです。ユーザーの入力ミスのような「あり得る失敗」は、プログラムを止める理由にはしません。「失敗したらどうするか」を先に書いておくことで、失敗は想定内の出来事になります。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/errors.html" target="_blank" rel="noopener">エラーと例外（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/exceptions.html" target="_blank" rel="noopener">組み込み例外（Python公式ドキュメント）</a> — 例外の名前ごとの意味を引けます。</p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>6-8 例外処理 try-except — エラーを「想定内」にする（読むだけ版）</h2>
+    <p>プログラムは、想定外の入力で簡単に止まります。例外処理は「失敗したらどうするか」を先に書いておく仕組みです。</p>
+    <p>失敗するかもしれない処理を専用のブロックに入れておき、例外が起きたら、受け止める側のブロックが実行されます。受け止めたあとは、プログラムは止まらずに次の処理へ進みます。</p>
+    <p>受け止めるときは、例外の種類を指定するのが原則です。全てのエラーを握りつぶすと、不具合に気づけなくなります。パソコンでは、例外が起きてもプログラムが続く様子をステージで見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "number = int(text)",
+  tokens: ["number", " = ", "int", "(", "text", ")"],
+  steps: [
+    { hl: [4], focus: "用意", note: "text には「abc」という、数字ではない文字列が入っています。これを数に変換しようとするのが、このプログラムです。", code: 'text = "abc"' },
+    { hl: [0, 1, 2, 3, 4, 5], focus: "try の中", note: "try の中では int(text) の変換を試します。「abc」は数字に変換できないので、ここで ValueError が起きます。", code: "number = int(text)" },
+    { hl: [2], focus: "例外発生", note: "ValueError が起きたので、try の残りは実行されず、処理は except の側へ移ります。プログラムは止まりません。", code: "number = int(text)", bubble: "ValueError" },
+    { hl: [0], focus: "except の実行", note: "except ValueError: の中身が実行されます。失敗したときの対処を、先に書いてあった通りに行います。", code: 'print("数字に変換できませんでした")', bubble: "数字に変換できませんでした" },
+    { hl: [0], focus: "続行", note: "例外を受け止めたあとは、プログラムは止まらずに次の処理へ進みます。失敗が「想定内」になりました。", code: 'print("プログラムは続行します")', bubble: "プログラムは続行します" }
+  ],
+  quiz: [
+    { answer: 0, why: "数字に変換できない文字列を int() に渡すと ValueError が起きます。" },
+    { answer: 1, why: "例外が起きると、try の残りは実行されず、except の中身が実行されます。" },
+    { answer: 2, why: "受け止めたあとは止まらずに次の処理へ進みます。それが例外処理の要点です。" },
+    { answer: 1, why: "全てのエラーを握りつぶすと、本来気づくべきバグまで隠れてしまいます。種類を指定するのが原則です。" }
+  ],
+  answerCode: 'text = "abc"\ntry:\n    number = int(text)\n    print(number)\nexcept ValueError:\n    print("数字に変換できませんでした")\nprint("プログラムは続行します")',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンは、だいろく章の復習です。プログラムは、想定外の入力で、簡単に止まります。例外処理は、失敗したら、どうするか、を先に書いておく仕組みです。数字ではない文字を、数字に変換しようとすると、値のエラーが起きて、プログラムが止まります。でも、ユーザーが数字でない文字を入力するのは、十分にあり得ることです。あり得る失敗は、想定内として、先に対処を書いておけます。失敗するかもしれない処理を、試す側のブロックに入れ、例外が起きたときの処理を、受け止める側に書きます。受け止めたあとは、プログラムは止まらずに、次の処理へ進みます。大事な注意が、ひとつ。例外の種類を指定せずに、全てのエラーを握りつぶすと、不具合に気づけなくなります。種類を指定するのが、原則です。左のステージで、例外が起きてもプログラムが続く様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6-3 例外を起こす — raise と入力チェック | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第6章 例外 ／ 6-3 例外を起こす — raise と入力チェック</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>6-2 では例外を「受ける側」（<code>try</code> / <code>except</code>）を学びました。このレッスンはその裏側——<strong>自分で例外を起こす側</strong>です。不正な引数を受け取った関数が <code>raise</code> で「この値はおかしい」と宣言する書き方と、どの例外型を選ぶか、そして起こす側と受ける側が<strong>別の場所</strong>にあるという分業を学びます。</p>
+      <p><code>raise</code> は、実在しない例外を作り出すのではなく、その場で例外を発生させる文です。公式チュートリアル 8.4 の例 <code>raise NameError('HiThere')</code> を実行すると、最終行は <code>NameError: HiThere</code> になります。<code>raise</code> に渡した文字列が、そのままエラーメッセージになるのです。実務でよく書く形は、検証用の関数の中での <code>raise</code> です。年齢を検証する関数なら「年齢が0より小さければ <code>raise ValueError("年齢は0以上でなければなりません")</code>、そうでなければ年齢をそのまま返す」と書きます。<code>raise</code> を実行した時点で関数は止まり、それ以降の行は実行されません。</p>
+      <p>起こす例外の型は、状況に合わせて選びます。</p>
+      <table style="border-collapse:collapse;width:100%;font-size:14px">
+        <tr>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">場面</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">起こす型</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">理由</th>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">値が不正（負の年齢、範囲外の点数、変換できない文字列）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>ValueError</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">型は合っているが、値の中身が不適切。<code>int("abc")</code> が <code>ValueError</code> なのと同じ基準</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">型が違う（数値が要る場所に文字列が来た）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>TypeError</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">渡された値の型そのものが想定と違う。入口で宣言する方が親切</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">0割り（自分で割り算をする関数が割る数の0を検出）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>ZeroDivisionError</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">組み込みの割り算が起こす型と揃える</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">むやみに <code>Exception</code> で起こす</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">避ける</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>raise Exception("エラー")</code> では、受ける側が「何のエラーか」で出し分けできない</td>
+        </tr>
+      </table>
+      <p>合言葉は「<code>raise</code> は『この値はおかしい、と関数が宣言する』仕組み」です。<code>return -1</code> や <code>print("エラー")</code> でごまかしてはいけません。戻り値とエラーを混ぜると、呼び出し側が「正常な答えなのか、エラーの合図なのか」を区別できなくなるからです。そして、検証する関数は「起こすだけ」で、受けるかどうか（止めるか、聞き直すか）は呼び出し側が決めます。例外は受け手が現れるまで呼び出し元へ伝播します。なお、引数なしの <code>raise ValueError</code> という書き方もあり、これは <code>raise ValueError()</code> の省略記法です。メッセージを付けたいときは <code>raise ValueError("...")</code> と書きます。</p>
+      <p>⚠ 先回り：① <code>return -1</code> や <code>print("エラー")</code> でごまかさない——チェックを忘れた瞬間に、-1 が「正しい答え」として計算に紛れ込みます。例外なら、受けなければプログラムが止まるので見逃しようがありません。② <code>raise</code> の後ろの行は実行されません。「raise の後に念のためデフォルト値を return する」コードは到達不能です。③ 起こす側は「受ける前提」を勝手に決めない——検証関数が自分で <code>try</code> まで抱えると、「止めたい」呼び出し側の選択肢が消えます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">① 入力を受け取る（input() で文字列として受け取る）</div><div class="arrow">↓</div>
+        <div class="node">② 検証関数に渡す（try の中）</div><div class="arrow">↓</div>
+        <div class="node">値は正しい？（おかしければ関数が raise する）</div><div class="arrow">↓</div>
+        <div class="node">No（例外）→ except ValueError：理由を伝えて聞き直す → 再入力へ戻る</div><div class="arrow">↓</div>
+        <div class="node">Yes → ③ 検証を通った値を使う（break してループを抜ける）</div><div class="arrow">↓</div>
+        <div class="node">本体の処理へ進む</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">読み方のポイント：検証関数は「正しければ値を返し、おかしければ例外を起こす」だけ。ループに戻る判断は受ける側の仕事です。この分業があるから、同じ検証関数を「聞き直す画面」でも「そのまま止めるバッチ処理」でも使い回せます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>年齢チェックの関数を写して、正常系と例外系の両方を見ましょう。下の欄のコードをそのまま実行してください。受ける側（<code>try</code> / <code>except</code>）付きなので、止まらずに最後まで動きます。-5 の行で例外が起き、メッセージが表示されること、そして <code>raise</code> の後ろの行（「この行は表示されません」）が実行されていないことを確認してください。「20 → 例外を受けました: 年齢は0以上でなければなりません → プログラムは続きます」の順に出れば成功です。</p>
+      <p><strong>② 穴埋め：</strong>状況に合った例外型を選びます。下のコードの <code>___</code> に入る例外型を書き換えてください。①文字列が渡された（型が違う）②負の点数（値が不正）——それぞれに合う型は解説の表の通りです。書き換えたら欄に移して実行し、「80 → ValueError → TypeError」の順に出れば成功です。<br>
+      <code>def check_score(score):</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;if not isinstance(score, int):</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;raise ___("点数は整数で渡してください")</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;if score &lt; 0:</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;raise ___("点数は0以上でなければなりません")</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;return score</code><br>
+      <code>for value in [80, -10, "abc"]:</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;try:</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;print(check_score(value))</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;except (ValueError, TypeError) as e:</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;print(type(e).__name__, ":", e)</code></p>
+      <p><strong>③ 自力：</strong>検証関数＋再試行ループを組み合わせましょう。課題：年齢を受け付けるフォームを作ってください。年齢を検証する関数で検証し（負の数なら <code>raise ValueError</code>）、呼び出し側は <code>while True</code> ＋ <code>try</code> / <code>except ValueError</code> で、正しい値が入るまで聞き直します。このページの実行では、入力はダイアログで求められます。最初は <code>-5</code>、次に <code>25</code> と入力しましょう。-5 が弾かれ、25 で抜ければ成功です。数字以外を入れても同じ <code>except</code> で聞き直せることも試しましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def check_age(age):
+    if age &lt; 0:
+        raise ValueError("年齢は0以上でなければなりません")
+    return age
+
+print(check_age(20))
+try:
+    print(check_age(-5))
+    print("この行は表示されません")
+except ValueError as e:
+    print("例外を受けました:", e)
+print("プログラムは続きます")</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+      <p>「解答例を表示」は ③ 自力の解答例（年齢フォームの完成形）です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>raise</code> を実行したあと、同じ関数の次の行はどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">そのまま続けて実行される</button><button data-opt="1">実行されない。return と同じく、関数はその時点で止まる</button><button data-opt="2">プログラム全体が必ず終了する（受け手がいても）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 「年齢が負の数」という不正を表すのに適切な例外型は？</p>
+        <div class="opts">
+          <button data-opt="0">TypeError（型は int で合っているため）</button><button data-opt="1">ValueError（型は合っているが、値が不適切なため）</button><button data-opt="2">Exception（何でも表せるため）</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. エラーを <code>return -1</code> で表してはいけない理由は？</p>
+        <div class="opts">
+          <button data-opt="0">戻り値とエラーが混ざり、呼び出し側が「正常な答え」と区別できなくなるから</button><button data-opt="1">-1 は Python で return できないから</button><button data-opt="2">文法エラーになるから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>check_age()</code> が例外を起こしたとき、受けるかどうかを決めるのは？</p>
+        <div class="opts">
+          <button data-opt="0">check_age() 自身（起こした側が必ず処理する）</button><button data-opt="1">Python が自動で決める</button><button data-opt="2">呼び出し側。起こす側は起こすだけで、受け手がなければ例外は伝播する</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>省略記法の正体：</strong><code>raise ValueError</code> は <code>raise ValueError()</code> と同じです。例外クラスそのものを <code>raise</code> に渡すと、Python が引数なしでインスタンス化してから送出します。メッセージ付きで起こしたい場面がほとんどなので、実務では <code>raise ValueError("理由")</code> の形が基本です。</p>
+      <p><strong>再送出（bare raise）：</strong><code>except</code> 節の中で引数なしの <code>raise</code> だけを書くと、捕まえた例外を<strong>そのまま外へ投げ直し</strong>ます。「ログだけ残して、あとは呼び出し側に任せる」場面の道具です。また、<code>raise 新しい例外 from 元の例外</code> と書くと、例外同士の因果関係（連鎖）を明示できます。どちらも「起こす側の作法」の応用として、存在だけ知っておけば今は十分です。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/errors.html#raising-exceptions" target="_blank" rel="noopener">8.4 例外を送出する（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/errors.html#handling-exceptions" target="_blank" rel="noopener">8.3 例外の処理（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/exceptions.html" target="_blank" rel="noopener">組み込み例外（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>6-3 例外を起こす — raise と入力チェック（読むだけ版）</h2>
+    <p><code>raise</code> は、関数が「この値はおかしい」と宣言して、その場で例外を起こす文です。起こした時点で関数は止まり、あとの行は実行されません。起こす型は状況で選び、値が不適切なら <code>ValueError</code>、型が違うなら <code>TypeError</code> とします。</p>
+    <p>検証する関数は例外を起こすだけ、受けるかどうかは呼び出し側が決める——この分業が設計の基本です。パソコンでは、不正な値がチェックポイントで跳ね返される動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'print(check_age(-5))',
+  tokens: ["print", "(", "check_age", "(", "-5", ")", ")"],
+  steps: [
+    { hl: [2, 3, 4, 5], focus: "呼び出し", code: "check_age(-5)", note: "年齢を検証する関数に、負の数である -5 が渡されました。" },
+    { hl: [2], focus: "チェックポイント", code: "if age < 0:", note: "関数の入口で値を検証します。年齢が0より小さいので、この条件に引っかかります。" },
+    { hl: [], focus: "raise で起こす", code: 'raise ValueError("年齢は0以上でなければなりません")', bubble: "ValueError", note: "raise で ValueError が起こされます。raise のあとの行は実行されず、関数はその時点で止まります。" },
+    { hl: [0, 1, 6], focus: "呼び出し側へ伝播", code: "print(check_age(-5))", bubble: "ValueError: 年齢は0以上でなければなりません", note: "例外は呼び出し側へ伝わります（伝播）。受けるかどうかは、呼び出し側が決めます。" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "起こす側／受ける側の分業", note: "起こす側は「おかしい」と宣言するだけ。止めるか聞き直すかは呼び出し側の仕事です。この分業が raise の設計です。" }
+  ],
+  quiz: [
+    { answer: 1, why: "raise を実行した時点で関数は止まり、そのあとの行は実行されません。受け手が現れるまで例外は伝播します。" },
+    { answer: 1, why: "年齢は int 型で合っていますが、負の数という「値」が不適切なので ValueError です。" },
+    { answer: 0, why: "戻り値とエラーが混ざると、呼び出し側がチェックを忘れた瞬間に -1 が「正しい答え」として計算に紛れ込みます。" },
+    { answer: 2, why: "起こす側は起こすだけ。止めるか聞き直すかは呼び出し側が決めます。受け手がなければ例外は呼び出し元へ伝播します。" }
+  ],
+  answerCode: 'def check_age(age):\n    if age < 0:\n        raise ValueError("年齢は0以上でなければなりません")\n    return age\n\nwhile True:\n    try:\n        age = check_age(int(input("年齢を入力してください: ")))\n        break\n    except ValueError as e:\n        print("入力エラー:", e)\nprint("年齢:", age)',
+  /* 読み上げ専用テキスト（表示用とは別。読むのは解説だけ） */
+  speechText: "今度は、例外を受ける側ではなく、起こす側を学びます。検証する関数は、値がおかしいと判断したら、その場で例外を起こします。例外を起こした時点で関数は止まり、そのあとの行は実行されません。起こす例外の型は、状況に合わせて選びます。型は合っているのに値が不適切なら、バリューエラーです。型そのものが違うなら、タイプエラーです。大雑把な例外で起こしてしまうと、受ける側が、何の失敗かで出し分けできなくなります。また、エラーを戻り値に混ぜてごまかしてはいけません。正常な答えと区別できなくなるからです。起こす側は宣言するだけ、受けるかどうかは呼び出し側が決める。この分業が大切です。左のステージでは、負の年齢が関数の入口で跳ね返される様子を見られます。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>よくあるエラー集 — 第6章の逆引き表 | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第6章 例外 ／ よくあるエラー集</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第6章で出会うエラーと「エラーにならない誤動作」を1つの表に集約しました。症状が出たら、この表で引き、「意味」と「直し方」を確認してください。読み方の基本手順は 0-3 の通り（最終行 → 行番号 → 該当行）です。どの行も、第6章のどこかのレッスンで一度は扱ったものばかりです。</p>
+      <table style="border-collapse:collapse;width:100%;font-size:14px">
+        <tr>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">症状・エラーメッセージ</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">意味（何が起きたか）</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">直し方</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">該当レッスン</th>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">INFO / DEBUG のログが出ない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">既定レベルは <code>WARNING</code>。INFO・DEBUG はふるいから落ちる（バグではない）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>basicConfig(level=logging.DEBUG)</code> でふるいを開く。設定はログを出す前に1回だけ</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">6-5 logging 入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>basicConfig(level=logging.DEBUG)</code> を後から呼んでも設定が変わらない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">2回目以降の <code>basicConfig()</code> は無視される。先に <code>logging.warning()</code> などを呼んでいると、そちらが設定を決めてしまう</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">設定はプログラムの先頭にまとめて1回だけ書く。ログを出す前に呼ぶ</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">6-5 logging 入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>AssertionError: 点数は0〜100の範囲でなければなりません</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>assert</code> の条件が <code>False</code> になった。開発者の前提が崩れた合図</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">前提が正しいか、値がおかしいかを確認する。入力の検証なら <code>raise ValueError</code> に書き換える</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">6-6 assert 入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>-O</code> で実行したら <code>assert</code> のチェックが働かない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>-O</code> では <code>assert</code> 文にコードが生成されない。仕様</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">ユーザー入力の検証は <code>raise</code> で書く。<code>assert</code> は開発中の前提チェック専用</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">6-6 assert 入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>assert (条件, "メッセージ")</code> と書いたら通ってしまった</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">括弧の中身は2要素のタプルになり、タプルは常に真。Python 3.12 では <code>SyntaxWarning: assertion is always true</code> が出る</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">括弧を外して <code>assert 条件, "メッセージ"</code> と書く</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">6-6 assert 入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>--- Logging error ---</code>（<code>TypeError: not enough arguments for format string</code>）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">ログの <code>%</code> 書式と引数の数が合わない。ログの失敗ではプログラムは止まらないが、そのログは残らない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>%s</code> の数と引数の数を合わせる。書式は <code>logger.warning('%s', value)</code> の形で統一する</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">6-5 logging 入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>--- Logging error ---</code>（<code>ValueError: Formatting field not found in record: 'badkey'</code>）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>format</code> に存在しないキー <code>%(badkey)s</code> を書いた</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>%(levelname)s</code>・<code>%(message)s</code>・<code>%(asctime)s</code> など、LogRecord 属性の一覧にあるキーだけを使う</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">6-5 logging 入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>logger.exception()</code> を呼んだのにトレースバックが出ない（<code>NoneType: None</code>）</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>except</code> 節の外で呼んだ。<code>exception()</code> は例外ハンドラの中だけで使う</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>logger.exception(...)</code> を <code>except</code> 節の中に置く</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">6-5 logging 入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">ログファイルに古いログが残り続ける</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>filename=</code> は既定で追記される</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>filemode='w'</code> を付けて上書きにする。追記のまま残す場合は、ログの整理方法を別途決める</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">6-5 logging 入門</td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>NameError: name 'logging' is not defined</code> ／ <code>import logging</code> しても使えない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>import logging</code> を書き忘れた。サイト内の実行環境では <code>logging</code> は未実装のため、<code>import</code> 自体が失敗する</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">ファイルの先頭に <code>import logging</code> を書く。サイト内では動かないので、実環境で試す</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px">6-5 logging 入門</td>
+        </tr>
+      </table>
+      <p>表にないエラーに出会ったら、0-3 の手順（最終行 → 行番号 → 該当行を読む）で読み解くのが基本です。ログに残ったトレースバックも、同じ手順で読めます。</p>
+      <p>⚠ 先回り：第6章のエラーは「出ない・変わらない・消える」という、音のしない失敗が多いのが特徴です。プログラムが止まらない分、気づきにくいので、ログやチェックが「働いているか」を確かめる習慣をつけましょう。左のステージでは、代表的なエラーとして <code>AssertionError</code> の出方を見せます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 誤動作を体験：</strong>下の欄のコードをそのまま実行してみましょう。<code>check(150)</code> は範囲外のはずなのに、エラーにならず <code>150</code> が表示されてしまいます。これが「エラーにならない誤動作」——タプルの罠です。</p>
+      <p><strong>② 直してみる：</strong>原因は、条件とメッセージを括弧で囲んでタプルにしてしまったことです。括弧を外して <code>assert 条件, "メッセージ"</code> の形に直しましょう。今度は <code>check(150)</code> で <code>AssertionError</code> が起きるのが、正しい働きです。</p>
+      <p><strong>③ 確かめる：</strong><code>check(85)</code> では今まで通り通ることも確認しましょう。解答例では、85 の通過と 150 の停止（<code>try</code> で受けて表示）を両方確かめられる形にしています。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def check(score):
+    assert (score <= 100, "点数は0〜100の範囲でなければなりません")
+    return score
+
+print(check(150))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>logging.info(...)</code> と書いたのに、ログが何も出ません。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">既定レベルが WARNING で、INFO がふるいから落ちたから</button><button data-opt="1">info の綴りを間違えたから</button><button data-opt="2">ログはファイルにしか出ないから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>assert (条件, "メッセージ")</code> と書いたら、条件が <code>False</code> でも通ってしまいました。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">-O で実行したから</button><button data-opt="1">括弧の中身がタプルになり、タプルは常に真だから</button><button data-opt="2">メッセージが短すぎたから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>logger.exception()</code> を呼んだのに <code>NoneType: None</code> と出て、トレースバックが出ません。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">except 節の外で呼んだから</button><button data-opt="1">ログのレベルが WARNING だから</button><button data-opt="2">ファイルへの出力に切り替えたから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>basicConfig(level=logging.DEBUG)</code> を後から呼んでも設定が変わりません。原因は？</p>
+        <div class="opts">
+          <button data-opt="0">DEBUG は存在しないレベルだから</button><button data-opt="1">レベルは数値で書かなければならないから</button><button data-opt="2">basicConfig は最初の1回だけ有効で、2回目以降は無視されるから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>トレースバックの読み方。</strong>エラーが出ると、Pythonは「トレースバック」という記録を表示します。読む順番は、まず<strong>最終行</strong>です。そこにエラーの名前（<code>AssertionError</code> など）と理由が書かれています。次に、その少し上にある<strong>行番号</strong>を確認し、自分のコードのその行を読むと、原因の箇所が分かります。上から全部を読む必要はありません。</p>
+      <p>たとえば左のステージの例では、最終行が <code>AssertionError: 点数は0〜100の範囲でなければなりません</code> です。「開発者が書いた前提（点数は0〜100の範囲）が崩れた」という意味で、値がおかしいのか、前提の書き方がおかしいのかを確認します。入力の検証が目的なら、<code>raise ValueError</code> に書き換えるのが直し方です。</p>
+      <p>ログに残ったトレースバックも読み方は同じです。6-5 の <code>logger.exception()</code> で記録したものは、ファイルの中でも最終行から読めます。</p>
+      <p>公式ドキュメント: <a href="https://docs.python.org/ja/3/library/exceptions.html" target="_blank" rel="noopener">組み込み例外（Python公式ドキュメント）</a> — エラーの名前ごとの意味を引けます。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/errors.html" target="_blank" rel="noopener">エラーと例外（Python公式ドキュメント）</a> — トレースバックの読み方の公式解説です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/logging.html" target="_blank" rel="noopener">logging — ログ記録手段（Python公式ドキュメント）</a> — ログまわりの症状は、まずここで仕様を確認できます。</p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>よくあるエラー集 — 第6章の逆引き表（読むだけ版）</h2>
+    <p>第6章で出会うエラーと、エラーにならない誤動作を集めた逆引き表です。症状が出たら、表で引いて、意味と直し方を確認してください。</p>
+    <p>この章の失敗は、音のしないものが多いのが特徴です。情報レベルのログが出ないのは、既定のふるいのためで、仕様です。設定を後から呼んでも変わらない、前提の確認が最適化で消える、括弧で囲んだ確認が常に通ってしまう、といった誤動作も、表に載せています。</p>
+    <p>直し方の代表例は、設定を先頭で一度だけ行うこと、入力の検証は例外を起こす書き方で書くこと、前提の確認では括弧を付けないことです。パソコンでは、エラーが出る様子をステージで見たり、誤動作するコードを直す練習ができます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: "assert 0 <= score <= 100",
+  tokens: ["assert", " ", "0", " <= ", "score", " <= ", "100"],
+  steps: [
+    { hl: [4], focus: "値の用意", note: "点数には 150 が入っています。範囲は 0 から 100 のはず、というのが開発者の前提です。", code: "score = 150" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "前提の確認", note: "assert が条件を調べます。0 <= 150 は本当ですが、150 <= 100 はうそなので、条件全体はうそ（False）になります。", code: "assert 0 <= score <= 100" },
+    { hl: [0], focus: "AssertionError", note: "条件がうそになったので、AssertionError が起きてその場で止まります。開発者の前提が崩れた合図です。", code: "assert 0 <= score <= 100", bubble: "AssertionError" },
+    { hl: [0], focus: "直し方", note: "前提が正しいか、値がおかしいかを確認します。もしユーザー入力の検証が目的なら、assert ではなく raise ValueError に書き換えるのが直し方です。", code: 'raise ValueError("点数は0〜100で入力してください")' }
+  ],
+  quiz: [
+    { answer: 0, why: "既定レベルは WARNING です。INFO・DEBUG はふるいから落ちます。basicConfig(level=logging.DEBUG) でふるいを開きます。" },
+    { answer: 1, why: "括弧で囲むと中身は2要素のタプルになり、タプルは常に真です。括弧を外して assert 条件, \"メッセージ\" と書きます。" },
+    { answer: 0, why: "logger.exception() は except 節の中でだけ使うものです。外で呼ぶとトレースバックは出ません。" },
+    { answer: 2, why: "basicConfig() は最初の1回だけが有効です。設定はプログラムの先頭にまとめて1回だけ書きます。" }
+  ],
+  answerCode: 'def check(score):\n    assert score <= 100, "点数は0〜100の範囲でなければなりません"\n    return score\n\nprint(check(85))\ntry:\n    print(check(150))\nexcept AssertionError as e:\n    print("AssertionError:", e)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このページは、だいろく章で出会うエラーと、エラーにならない誤動作を集めた、逆引き表です。この章の失敗は、音のしないものが多いのが特徴です。情報レベルのログが、書いたのに出ないのは、既定のふるいのためで、不具合ではありません。設定を、プログラムの途中で呼んでも、設定は変わりません。設定は、先頭で、いち回だけ行うものです。前提を確認する文は、最適化の指定で実行すると消えてしまいます。また、条件とメッセージを括弧で囲むと、組として扱われて常に本当になり、確認が働かなくなります。エラーが出たときは、まず、メッセージの最後の行を見てください。そこに、エラーの名前と、理由が書かれています。左のステージで、前提が崩れたときのエラーの出方を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

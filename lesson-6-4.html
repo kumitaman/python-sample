@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6-4 章末演習：落ちない入力フォーム | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第6章 例外 ／ 6-4 章末演習：落ちない入力フォーム</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第6章の総仕上げ、「作って動かす」型のレッスンです。新しい文法は出てきません。6-2 の再試行ループと 6-3 の <code>raise</code> を組み合わせて、<strong>数字でない入力でも、範囲外の入力でも、落ちずに聞き直してくれるフォーム</strong>を完成させます。あわせて、エラーメッセージを<strong>ユーザー向けに言い換える</strong>作法が、このレッスンのもう1つの主役です。</p>
+      <p>中心になるのは、数字が入力されるまで聞き直して <code>int</code> で返す関数 <code>read_int()</code> です。骨組みは <code>while True</code> の中で <code>try: return int(input(...))</code> と書き、変換に失敗したら <code>except ValueError</code> で受けて案内を表示し、先頭に戻って聞き直します。変換に成功したときは <code>return</code> が関数ごと終了させるので、<code>return</code> がループの出口も兼ねます。案内文はデフォルト引数にしておくと、「年齢用」「点数用」に使い回せる再利用可能な部品になります。</p>
+      <p>設計の合言葉は「<strong>起こす側が型をそろえると、受ける側が楽になる</strong>」です。<code>int()</code> の変換失敗も、範囲チェックの <code>raise</code> も、どちらも <code>ValueError</code> です。だから受ける側は <code>except ValueError</code> の<strong>1つの網</strong>で両方を受けられます。範囲チェックを別の例外型で起こしていたら、網が2つ必要になっていたところです。型をそろえるのは、6-3 の「型を選ぶ」作法の実践編です。</p>
+      <p>メッセージの言い換えが、フォームの品質を決めます。<code>int("abc")</code> が起こす例外の中身は <code>ValueError: invalid literal for int() with base 10: 'abc'</code> という開発者向けの文面です。これをそのまま画面に出しても、入力した人には何を直せばいいか伝わりません。だから <code>except</code> 節では「<strong>数字を入力してください</strong>」と、次に何をすればいいかが分かる言葉に言い換えます。トレースバックは開発者が直すための情報、画面のメッセージはユーザーが行動するための情報——役割が違うので、文面も分けるのが正解です。</p>
+      <p>なお、Ctrl+C の <code>KeyboardInterrupt</code> は <code>ValueError</code> ではないので、このフォームでは捕まりません。つまりユーザーはいつでも中断できます。これは欠陥ではなく、正しい設計です。</p>
+      <p>⚠ 先回り：① 出口を忘れると無限ループになります。<code>while True</code> のループは、<code>return</code> か <code>break</code> で抜ける道がなければ永遠に終わりません。成功したときに必ず出口を通るか、書いた直後に確認しましょう。② 「絶対に落ちない」を目指して網を広げすぎないこと。このフォームが捕まえるのは <code>ValueError</code> だけです。「落ちない」とは「想定内の失敗では落ちない」という意味で、バグ（想定外の例外）はトレースバックで気づける方が健全です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">入力を受け取る（input() は常に文字列）</div><div class="arrow">↓</div>
+        <div class="node">int() に変換できる？（できなければ ValueError）</div><div class="arrow">↓</div>
+        <div class="node">No → except ValueError「数字を入力してください」→ 先頭に戻って聞き直し</div><div class="arrow">↓</div>
+        <div class="node">Yes → 範囲内（0〜100）？（外なら raise ValueError）</div><div class="arrow">↓</div>
+        <div class="node">No → 同じ except へ集約（理由を表示して聞き直す）</div><div class="arrow">↓</div>
+        <div class="node">Yes → return で値を返す（return がループの出口も兼ねる）</div><div class="arrow">↓</div>
+        <div class="node">フォーム完成：値を確定</div>
+      </div>
+      <p style="margin-top:12px">2種類の失敗（変換できない／範囲外）が、同じ <code>except</code> に集まる形に注目してください。これが「型をそろえる」設計の見た目です。なお、このフォームでは出口が <code>return</code> なので <code>break</code> は不要ですが、値を変数に残してから抜ける形では <code>break</code> が出口になります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>数字が入力されるまで聞き直す関数の完成形を動かします。下の欄のコードをそのまま実行してください。このページの実行では、入力はダイアログで求められます。最初は <code>abc</code>、次に <code>20</code> と入力しましょう。「数字を入力してください」の後に「年齢: 20」と出れば成功です。</p>
+      <p><strong>② 穴埋め：</strong>範囲チェックを同じ <code>except</code> に集約します。下のコードの <code>___</code> の部分を埋めてください。範囲外のときに起こす例外は、変換失敗と同じ <code>ValueError</code> にそろえるのがポイントです。書き換えたら欄に移して実行しましょう。入力ダイアログでは最初に <code>150</code>（範囲外）、次に <code>85</code> と入力します。範囲外の理由が表示され、「点数: 85」と出れば成功です。入力を <code>abc</code> に変えると、変換失敗も同じ網で受けられることも確認しましょう。<br>
+      <code>def read_score():</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;while True:</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;try:</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;score = int(input("点数を入力: "))</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if not 0 &lt;= score &lt;= 100:</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;raise ___("0〜100の範囲で入力してください")</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;return score</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;except ValueError as e:</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;print(e)</code><br>
+      <code>print("点数:", read_score())</code></p>
+      <p><strong>③ 自力：</strong>名前と点数の2項目フォームを完成させましょう。課題：名前（文字列、そのまま受け取る）と点数（0〜100、検証付き）を聞き、最後に「◯◯さんの点数は◯◯点です」と表示するフォームを書いてください。点数の入力では、数字以外と範囲外の両方を聞き直せるようにしましょう。実行すると入力ダイアログが順に出ます。名前は <code>クミ</code>、点数は <code>abc</code>、<code>120</code>、<code>90</code> の順に入力しましょう。2回の聞き直しのあとに「クミさんの点数は90点です」と出れば成功です。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">def read_int(prompt="数値を入力: "):
+    while True:
+        try:
+            return int(input(prompt))
+        except ValueError:
+            print("数字を入力してください")
+
+age = read_int("年齢を入力: ")
+print("年齢:", age)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+      <p>「解答例を表示」は ③ 自力の解答例（名前と点数のフォームの完成形）です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>read_int()</code> で、変換に成功したときループを抜ける仕組みは？</p>
+        <div class="opts">
+          <button data-opt="0">except 節が実行されるから</button><button data-opt="1">try 節の中の return が、関数ごと終了させる（出口を兼ねる）から</button><button data-opt="2">while True は自動で1回だけ回るから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 範囲チェックで <code>ValueError</code> を起こす設計の利点は？</p>
+        <div class="opts">
+          <button data-opt="0">変換失敗と同じ except ValueError でまとめて受けられ、受ける側が楽になる</button><button data-opt="1">エラーが一切出なくなる</button><button data-opt="2">実行速度が上がる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. ユーザーに <code>ValueError: invalid literal for int()...</code> をそのまま見せない理由は？</p>
+        <div class="opts">
+          <button data-opt="0">文法エラーになるから</button><button data-opt="1">文字数が長いから</button><button data-opt="2">それは開発者向けの情報で、ユーザーには「どう直せばいいか」が伝わらないから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. Ctrl+C（<code>KeyboardInterrupt</code>）が <code>except ValueError</code> で捕まらないことについて、正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0">正しい設計。ユーザーがいつでも中断できるままにしておくべき</button><button data-opt="1">欠陥なので、裸の except: で捕まえるべき</button><button data-opt="2">KeyboardInterrupt は ValueError の一種である</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p>例外の型は、自分で作ることもできます。たとえば「入力が短すぎる」という独自の失敗を表したいときは、<code>class ShortInputError(ValueError):</code> の下に <code>pass</code> と書く3行だけです。</p>
+      <p>ポイントは括弧の中の <code>ValueError</code> です。これは「<code>ShortInputError</code> は <code>ValueError</code> の仲間（サブクラス）である」という宣言で、この関係を<strong>継承</strong>と呼びます。おかげで、<code>raise ShortInputError("入力が短すぎます")</code> と起こした例外は、<code>except ShortInputError:</code> でも、<code>except ValueError:</code> でも捕まります。「細かく出し分けたい場所では専用の型で受け、まとめて処理したい場所では親の型で受ける」という二段構えが可能になるわけです。ただし、型を増やすほど設計は複雑になります。まずは組み込みの型で足りるかを考え、名前を付けたい失敗がはっきりあるときだけ作る——そのくらいの距離感で紹介にとどめます。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/errors.html#handling-exceptions" target="_blank" rel="noopener">8.3 例外の処理（Python公式ドキュメント）</a></p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/errors.html#user-defined-exceptions" target="_blank" rel="noopener">ユーザー定義例外（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/exceptions.html" target="_blank" rel="noopener">組み込み例外（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>6-4 章末演習：落ちない入力フォーム（読むだけ版）</h2>
+    <p>数字でない入力でも、範囲外の入力でも、落ちずに聞き直してくれるフォームを作ります。変換の失敗も範囲チェックの失敗も同じ <code>ValueError</code> で受ければ、受ける側は1つの網で済みます。</p>
+    <p>もう1つの作法は、メッセージの言い換えです。例外の文面は開発者向けなので、そのまま見せず、「数字を入力してください」のように、次に何をすればいいか分かる言葉で案内します。パソコンでは、ダイアログで入力しながらフォームの動きを練習できます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'return int(input(prompt))',
+  tokens: ["return", " ", "int", "(", "input", "(", "prompt", ")", ")"],
+  steps: [
+    { hl: [4, 5, 6, 7], focus: "入力を受け取る", code: 'input("年齢を入力: ")', bubble: "abc", note: "input() で入力を受け取ります。返ってくるのは常に文字列です。ここでは「abc」が入りました。" },
+    { hl: [2, 3, 8], focus: "int() で変換", code: 'int("abc")', note: "数字に変換しようとしますが、「abc」は変換できません。" },
+    { hl: [2], focus: "例外が発生", code: 'int("abc") → ValueError', bubble: "ValueError", note: "ValueError が発生します。ここでフォームが落ちてしまっては意味がありません。" },
+    { hl: [], focus: "except で言い換える", code: "except ValueError:", bubble: "数字を入力してください", note: "except 節で受け止め、開発者向けの文面ではなく「数字を入力してください」と、ユーザー向けに言い換えて表示します。" },
+    { hl: [4, 5, 6, 7], focus: "聞き直す", code: 'input("年齢を入力: ") → "20"', bubble: "20", note: "while True の先頭に戻って聞き直します。今度は「20」が入りました。" },
+    { hl: [0, 1, 2, 3, 8], focus: "return で確定", code: "return int(input(prompt)) → 20", bubble: "年齢: 20", note: "変換に成功したので、return で値を返して関数とループを抜けます。return が出口を兼ねる形です。" }
+  ],
+  quiz: [
+    { answer: 1, why: "変換に成功すると、try 節の中の return が関数ごと終了させます。この形では return がループの出口を兼ねるので、break は要りません。" },
+    { answer: 0, why: "変換失敗も範囲外も同じ ValueError なら、受ける側は except ValueError の1つの網で両方を受けられます。" },
+    { answer: 2, why: "あれは開発者が直すための情報です。ユーザーには「数字を入力してください」のように、次に何をすればいいかが分かる言葉で伝えます。" },
+    { answer: 0, why: "KeyboardInterrupt は ValueError ではないので捕まりません。ユーザーがいつでも中断できるのが正しい設計です。" }
+  ],
+  answerCode: 'def read_int(prompt="数値を入力: "):\n    while True:\n        try:\n            return int(input(prompt))\n        except ValueError:\n            print("数字を入力してください")\n\ndef read_score():\n    while True:\n        try:\n            score = read_int("点数を入力: ")\n            if not 0 <= score <= 100:\n                raise ValueError("0〜100の範囲で入力してください")\n            return score\n        except ValueError as e:\n            print(e)\n\nname = input("名前を入力: ")\nscore = read_score()\nprint(f"{name}さんの点数は{score}点です")',
+  /* 読み上げ専用テキスト（表示用とは別。読むのは解説だけ） */
+  speechText: "この章の総仕上げとして、落ちない入力フォームを作ります。数字でないものが入力されても、範囲外の数字が入力されても、止まらずに聞き直してくれるフォームです。ポイントは、みっつあります。ひとつめは、聞き直しのループを関数にまとめることです。変換に成功したら、そのまま値を返して関数を抜けます。ふたつめは、失敗の種類を同じ例外にそろえることです。変換の失敗も、範囲チェックの失敗も、同じ型で起こせば、受ける側は、ひとつの網で両方を受けられます。みっつめは、メッセージの言い換えです。例外の文面は開発者向けなので、そのまま見せず、次に何をすればいいか分かる言葉で案内します。左のステージでは、変換に失敗した入力が、言い換えた案内とともに聞き直される様子を見られます。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

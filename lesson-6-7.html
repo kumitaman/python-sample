@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6-7 ログ付き入力チェックツール | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第6章 例外 ／ 6-7 ログ付き入力チェックツール</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第6章の総仕上げです。6-4 の落ちない入力フォーム（<code>read_int</code>）に、6-5 のログと 6-6 の <code>assert</code> を組み立てます。失敗のたびにログを残し、受け付けた点数は <code>assert</code> で前提を確認してから集計します。新しい文法は出てきません。</p>
+      <p><strong>仕様は3ステップです。</strong>① 入力を受け付ける（6-4 の <code>read_int</code> の形。変換失敗と範囲外を聞き直す）。② 失敗も成功も記録する（変換失敗は ERROR、範囲外は WARNING、受付は INFO。6-5）。③ 前提を確認して集計する（受け付けた点数は <code>assert</code> で前提を確認してから、合計・平均・最大・最小を出す。6-6）。</p>
+      <p>完成形の中心は、入力の列を受け取って検証済みの点数を1つ返す <code>read_score()</code> です。変換に失敗したら ERROR ログを残して次の入力へ、範囲外なら WARNING ログを残して次の入力へ、問題なければ INFO ログを残して値を返します。「abc」「150」「85」と試すと、2回失敗してから 85 を受け付けます。</p>
+      <p>集計の前に置く <code>assert</code> は、ここから先が「開発者の前提」の領域であることの印です。点数が1件以上あること、全て範囲内であることを確認してから計算します。ユーザー入力の検証はすでに <code>read_score()</code> が済ませているので、ここは <code>raise</code> ではなく <code>assert</code> が正解です（6-6 の住み分け）。</p>
+      <p>読み方のポイント：<code>'abc'</code> の失敗は ERROR、150 の範囲外は WARNING、受付は INFO と、レベルで「何が起きたか」が一目で分かるのがログの価値です。失敗のたびに聞き直す（6-4）だけでなく、失敗の記録が残る——これが「落ちないフォーム」と「記録の残るフォーム」の違いです。</p>
+      <p>⚠ このプロジェクトは<strong>実環境（自分の PC の Python）で試してください</strong>。サイト内の実行環境では <code>logging</code> が未実装のため、下の実行ボタンではエラーになります。完成形の数値とログは、すべて実環境の Python で検証済みの値です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">① 入力を受け付ける（変換失敗・範囲外は聞き直す）</div><div class="arrow">↓</div>
+        <div class="node">② 失敗も成功も記録する（ERROR／WARNING／INFO）</div><div class="arrow">↓</div>
+        <div class="node">③ 前提を assert で確認する</div><div class="arrow">↓</div>
+        <div class="node">集計する（合計・平均・最大・最小）</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">6-4（受け付ける）→ 6-5（記録する）→ 6-6（前提を確認する）の3つを、この順番に組み立てたものが完成形です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p>⚠ このプロジェクトは<strong>実環境（自分の PC の Python）で試す</strong>ことをおすすめします。サイト内の実行環境では <code>logging</code> が未実装のため、下の実行ボタンではエラーになります。</p>
+      <p><strong>① 土台を作る：</strong>入力の列を受け取り、変換失敗と範囲外を飛ばして、検証済みの点数を1つ返す <code>read_score()</code> を書きましょう。下の欄の TODO が手順です。まずはログなしで、「abc」「150」「85」から 85 が返るところまでを目標にします。</p>
+      <p><strong>② ログを付ける：</strong>変換失敗の場所に ERROR、範囲外の分岐に WARNING、受付の直後に INFO のログを付けましょう。<code>logging.basicConfig(level=logging.INFO, format='%(levelname)s:%(message)s')</code> を先に呼んでおくと、<code>ERROR:変換に失敗しました: 'abc' は数字ではありません</code>、<code>WARNING:範囲外の入力です: 150（0〜100で入力してください）</code>、受付のたびに <code>INFO:受け付けました: ○点</code> と出ます。INFO が出ないときは、設定を先に呼んでいるか確認してください（6-5 の警告1）。</p>
+      <p><strong>③ 前提を確認して集計する：</strong>3件の点数を受け取ったら、集計の前に <code>assert</code> で「1件以上あること」「全て範囲内であること」の前提を書き、合計・平均・最大・最小を表示しましょう。「合計: 245 平均: 81.7 最大: 90 最小: 70」が出れば完成です。確認として、<code>assert</code> の行を消して実行しても結果が変わらないこと、逆に範囲外の値を混ぜると <code>AssertionError</code> になることも試してみてください。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">import logging
+
+logger = logging.getLogger("score_tool")
+logger.setLevel(logging.INFO)
+# TODO: 実環境では basicConfig で画面／ファイルへの出し方を決める
+
+def read_score(inputs):
+    """inputs: 入力の列。検証済みの点数を1つ返す（ログ付き）。"""
+    # TODO: for raw in inputs: の中で int(raw) を試す
+    # TODO: 変換失敗は logger.error(...) を残して continue
+    # TODO: 範囲外は logger.warning(...) を残して continue
+    # TODO: 受け付けたら logger.info(...) を残して return
+    pass
+
+scores = [
+    read_score(["abc", "150", "85"]),
+    read_score(["90"]),
+    read_score(["70"]),
+]
+# TODO: ここから先は「開発者の前提」。assert で2つの前提を確認する
+# TODO: 合計・平均・最大・最小を表示する</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. このツールで、数字に変換できなかった入力を記録するログのレベルは？</p>
+        <div class="opts">
+          <button data-opt="0">ERROR</button><button data-opt="1">WARNING</button><button data-opt="2">INFO</button><button data-opt="3">DEBUG</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 範囲外の入力（150 など）を記録するログのレベルは？</p>
+        <div class="opts">
+          <button data-opt="0">ERROR</button><button data-opt="1">WARNING</button><button data-opt="2">INFO</button><button data-opt="3">CRITICAL</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. 集計の前の前提確認に <code>assert</code> を使うのはなぜ？</p>
+        <div class="opts">
+          <button data-opt="0">ユーザー入力の検証だから</button><button data-opt="1">入力の検証は済んでいて、ここは開発者の前提の確認だから</button><button data-opt="2">-O で消したいから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>assert</code> の行を消して実行しても結果が変わらないのはなぜ？</p>
+        <div class="opts">
+          <button data-opt="0">前提が正しい限り、assert は何もしない「前提の宣言」だから</button><button data-opt="1">assert はもともと実行されない文だから</button><button data-opt="2">集計の計算に assert が含まれているから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>発展課題1 — ログをファイルに残す：</strong><code>basicConfig(filename='scores.log', encoding='utf-8', level=logging.INFO)</code> を先に呼んで、ログをファイルに残してみましょう。画面には何も出なくなりますが、ファイルに5行の記録が残ります（6-5 のファイル出力）。</p>
+      <p><strong>発展課題2 — <code>logger.exception()</code> でトレースバック付きの記録を試す：</strong>変換失敗の <code>except ValueError:</code> の中で <code>logger.exception("変換に失敗しました")</code> を呼ぶと、トレースバック付きの記録が残ります。ERROR の1行だけの場合と、どちらが後から原因を追いやすいか比べてみましょう。</p>
+      <p><strong>発展課題3 — 平均が 60 未満なら警告を出す：</strong>集計のあとに <code>if avg &lt; 60: logger.warning("平均点が低めです: %.1f", avg)</code> を追加してみましょう。INFO と WARNING の使い分け（「想定通り」と「想定外」）の練習になります。</p>
+      <p><strong>発展課題4 — 入力を <code>input()</code> で受け取る版にする：</strong><code>read_score()</code> の <code>inputs</code> 引数を <code>input()</code> に置き換え、6-4 の <code>read_int()</code> と同じ形に発展させましょう。数字でない入力で落ちない作り方は、すでに 6-4 で学んだ通りです。</p>
+      <p><strong><code>-O</code> で確かめる：</strong>実環境で <code>python -O</code> で実行すると、結果は同じでも <code>assert</code> の行が評価されなくなります。ユーザー入力の検証を <code>assert</code> に頼ってはいけない理由が、ここで体感できます（6-6 の警告2）。</p>
+      <p>公式 HOWTO: <a href="https://docs.python.org/ja/3/howto/logging.html" target="_blank" rel="noopener">Logging HOWTO（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/reference/simple_stmts.html#the-assert-statement" target="_blank" rel="noopener">言語リファレンス 7.3 assert 文（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>6-7 ログ付き入力チェックツール（読むだけ版）</h2>
+    <p>第6章の総仕上げのプロジェクトです。落ちない入力フォームに、ログと前提の確認を組み立てます。新しい文法は出てきません。</p>
+    <p>流れは3ステップです。入力を受け付けて、変換の失敗や範囲外の入力は聞き直します。その失敗と受付の出来事を、重大さのレベルを付けて記録として残します。受け付けた点数は、前提を確認してから集計します。</p>
+    <p>入力の検証は例外を起こす書き方が担い、集計の前の前提の確認は、開発者向けの宣言の文が担います。役割の住み分けが、このプロジェクトの要点です。パソコンでは、集計までの流れをステージで見られます。なお、実際に動かすときは自分の PC の Python で試すのがおすすめです。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'print("合計:", total, "平均:", f"{avg:.1f}")',
+  tokens: ["print", "(", '"', "合計:", '"', ", ", "total", ", ", '"', "平均:", '"', ", ", "f\"{avg:.1f}\"", ")"],
+  steps: [
+    { hl: [6], focus: "受け付けた点数", note: "「abc」は変換失敗、「150」は範囲外として記録され、聞き直しの末に 85・90・70 の3件を受け付けました。失敗のたびにログが残っています。", code: "scores = [85, 90, 70]" },
+    { hl: [6], focus: "前提の確認", note: "集計の前に、点数が1件以上あることと、全て範囲内であることを assert で確認します。ここは開発者の前提の領域です。", code: 'assert all(0 <= s <= 100 for s in scores)' },
+    { hl: [6], focus: "合計", note: "合計は sum(scores) で 245 です。前提が正しい限り、assert は何もしません。", code: "total = sum(scores)" },
+    { hl: [12], focus: "平均", note: "平均は合計を件数で割って 81.666...。表示では小数第1位までに整えます。", code: "avg = total / len(scores)" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], focus: "集計結果", note: "最大・最小も添えて、集計結果を表示します。これで「落ちない・記録が残る・前提を確認する」フォームの完成です。", code: 'print("合計:", total, "平均:", f"{avg:.1f}", "最大:", max(scores), "最小:", min(scores))', bubble: "合計: 245 平均: 81.7 最大: 90 最小: 70" }
+  ],
+  quiz: [
+    { answer: 0, why: "変換失敗は ERROR です。失敗した入力値を %r でメッセージに入れると、原因が後から分かります。" },
+    { answer: 1, why: "範囲外は WARNING です。変換失敗（ERROR）とはレベルを分けるのがポイントです。" },
+    { answer: 1, why: "ユーザー入力の検証は read_score() が済ませています。集計の前は開発者の前提の確認なので assert が正解です。" },
+    { answer: 0, why: "前提が正しい限り assert は何もしません。それが「前提の宣言」であることの証拠です。" }
+  ],
+  answerCode: 'import logging\n\nlogging.basicConfig(level=logging.INFO, format=\'%(levelname)s:%(message)s\')\nlogger = logging.getLogger("score_tool")\n\ndef read_score(inputs):\n    """inputs: 入力の列。検証済みの点数を1つ返す（ログ付き）。"""\n    for raw in inputs:\n        try:\n            value = int(raw)\n        except ValueError:\n            logger.error("変換に失敗しました: %r は数字ではありません", raw)\n            continue\n        if not 0 <= value <= 100:\n            logger.warning("範囲外の入力です: %s（0〜100で入力してください）", value)\n            continue\n        logger.info("受け付けました: %s点", value)\n        return value\n    raise ValueError("有効な入力がありませんでした")\n\nscores = [\n    read_score(["abc", "150", "85"]),\n    read_score(["90"]),\n    read_score(["70"]),\n]\n\nassert len(scores) > 0, "点数が1件もありません"\nassert all(0 <= s <= 100 for s in scores), "範囲外の点数が混ざっています"\n\ntotal = sum(scores)\navg = total / len(scores)\nprint("scores:", scores)\nprint("合計:", total, "平均:", f"{avg:.1f}", "最大:", max(scores), "最小:", min(scores))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このプロジェクトは、だいろく章の総仕上げです。落ちない入力フォームに、記録と、前提の確認を組み立てます。新しい文法は、出てきません。流れは、みっつのステップです。まず、入力を受け付けます。数字に変換できない入力や、範囲から外れた入力は、聞き直します。つぎに、失敗も成功も、記録に残します。変換の失敗は重いレベル、範囲外は中くらいのレベル、受け付けは軽いレベルと、重大さで分けて記録するので、あとから何が起きたかが、一目で分かります。最後に、受け付けた点数は、前提を確認してから集計します。入力の検証は、すでに受け付けの段階で済んでいるので、ここでの確認は、開発者の前提として書くのが正解です。左のステージで、集計までの流れを見てから、練習に進みましょう。なお、実際に動かすときは、自分のパソコンのパイソンで試すのが、おすすめです。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

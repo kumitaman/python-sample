@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6-1 例外とは何か — エラーの種類を整理する | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第6章 例外 ／ 6-1 例外とは何か — エラーの種類を整理する</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>第6章の入口です。公式チュートリアルはこう切り出します。「エラーには（少なくとも）二つのはっきり異なる種類があります。それは<strong>構文エラー（SyntaxError）</strong>と<strong>例外（exception）</strong>です。」このレッスンでは、その2種類の違いと、これまで出会った例外の顔ぶれに名前と整理を与えます。新出の例外名はありません——すべて過去のレッスンで既に出会ったものばかりです。</p>
+      <p>対比の合言葉は「<strong>SyntaxError は実行前、例外は実行中</strong>」です。文法が壊れていればプログラムは1行も動きません。文法が正しくても、実行してみて初めて分かる失敗（0で割る、無い名前を使う、型が合わない）が例外です。公式の3例を見てみましょう。<code>10 * (1/0)</code> は <code>ZeroDivisionError</code>、<code>4 + spam*3</code> は <code>NameError</code>、<code>'2' + 2</code> は <code>TypeError</code> になります。</p>
+      <p>例外の顔ぶれ6種——すべて出会ったことのある顔です。</p>
+      <table style="border-collapse:collapse;width:100%;font-size:14px">
+        <tr>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">例外</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">起こる操作（例）</th>
+          <th style="border:1px solid #b9c6d8;padding:6px 8px;text-align:left;background:#eef3ff">最終行の例</th>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>ValueError</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>int("abc")</code> — 型は合っているが値が不適切</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>invalid literal for int() with base 10: 'abc'</code></td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>TypeError</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>'2' + 2</code> — 型の組み合わせが合わない</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>can only concatenate str (not "int") to str</code></td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>KeyError</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>{}["ないキー"]</code> — 辞書にないキーを引く</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>KeyError: 'ないキー'</code></td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>IndexError</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>[1, 2][5]</code> — 範囲外の番号を指定</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>list index out of range</code></td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>NameError</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>4 + spam*3</code> — 定義されていない名前を使う</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>name 'spam' is not defined</code></td>
+        </tr>
+        <tr>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>ZeroDivisionError</code></td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>10 * (1/0)</code> — 0で割る</td>
+          <td style="border:1px solid #b9c6d8;padding:6px 8px"><code>division by zero</code></td>
+        </tr>
+      </table>
+      <p>例外はオブジェクトです。すべての例外の基底クラスは <code>BaseException</code>、そのうち「致命的でない例外すべて」の基底クラスが <code>Exception</code> です。たとえば <code>ValueError</code> は <code>Exception</code> の仲間ですが、<code>KeyboardInterrupt</code>（Ctrl+C）は <code>Exception</code> のサブクラスでは<strong>ありません</strong>——だから通常は処理せず、プログラムを止める操作として残しておきます。この階層が、次の 6-2 の「広すぎる except は危険」の根拠になります。トレースバックは、例外が発生した経路（どの呼び出しを経てそこに来たか）を示す部分です。</p>
+      <p>⚠ 先回り：① SyntaxError は実行前、他の例外は実行中——プログラムが「1行も動いていない」なら文法を、「途中まで動いて止まった」なら例外を疑う、という切り分けが最初の一手です。② NameError は、名前のタイプミスか、定義（代入）忘れか、の2択をまず疑いましょう。③ 例外名を暗記するのではなく、どんな例外でも「最終行で型と理由を読む」手順を毎回回すことが本体です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">プログラムを実行する</div><div class="arrow">↓</div>
+        <div class="node">エラーが出た</div><div class="arrow">↓</div>
+        <div class="node">① 最終行を読む（例外の型と理由を確認）</div><div class="arrow">↓</div>
+        <div class="node">② 「何をしたか」から原因を逆引きする</div><div class="arrow">↓</div>
+        <div class="node">③ トレースバックで経路を確認する</div><div class="arrow">↓</div>
+        <div class="node">原因を直す</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">逆引きの目安：文法が壊れている（コロン抜け等）→ <code>SyntaxError</code>（実行前。矢印の行とその手前を見る）。変換できない文字列を <code>int()</code> した → <code>ValueError</code>。型の違うもの同士を演算した → <code>TypeError</code>。辞書にないキーを引いた → <code>KeyError</code>（<code>.get()</code> を使う／綴りを確認）。リストの範囲外を指した → <code>IndexError</code>（<code>len()</code> と番号の範囲を確認）。未定義の名前を使った → <code>NameError</code>。0で割った → <code>ZeroDivisionError</code>。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>公式の3例を写して最終行を読みましょう。下の欄のコードをそのまま実行してください。最初の <code>ZeroDivisionError</code> で実行が止まること自体が観察ポイントです。止まったら最終行を声に出して読み、次に最初の行を <code>#</code> でコメントにして、残りの2例も1つずつ試してください。</p>
+      <p><strong>② 穴埋め：</strong>6種の例外と発生条件の対応を埋めます。下のコードの <code>___</code> に入る例外名を、当てはまるものに書き換えてから実行してください（今のままでは全て同じ表示になります）。<br>
+      <code>pairs = [</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;("int('abc')", "___"),&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# 変換できない値</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;("{}['ないキー']", "___"),&nbsp;&nbsp;# 辞書にないキー</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;("[1, 2][5]", "___"),&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# 範囲外の番号</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;("1 / 0", "___"),&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# 0で割る</code><br>
+      <code>]</code><br>
+      <code>for what, name in pairs:</code><br>
+      <code>&nbsp;&nbsp;&nbsp;&nbsp;print(what, "→", name)</code></p>
+      <p><strong>③ 自力：</strong>次の3つの最終行だけを見て、「例外名」と「原因」を考えてみましょう。① <code>ValueError: invalid literal for int() with base 10: 'abc'</code> ② <code>IndexError: list index out of range</code> ③ <code>NameError: name 'mesage' is not defined</code>（message のタイプミス）。書けたら、<code>int("abc")</code>、<code>[1, 2][5]</code>、未定義の名前を使うコードを1つずつ実行して、実際に再現して確かめましょう。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">print(10 * (1/0))
+# 止まったら最終行を読む: ZeroDivisionError: division by zero
+# 次に上の行をコメントにして、下の2例も1つずつ試す
+# print(4 + spam*3)   # NameError
+# print('2' + 2)      # TypeError</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+      <p>「解答例を表示」は ② 穴埋めの解答です。欄のコードを ② のコードに書き換えてから押すと、埋めた状態のコードが入ります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. SyntaxError と例外の違いは？</p>
+        <div class="opts">
+          <button data-opt="0">SyntaxError は実行前に起き、例外は実行中に起きる</button><button data-opt="1">SyntaxError は実行中に起き、例外は実行前に起きる</button><button data-opt="2">どちらも実行中に起きる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>int("abc")</code> で起きる例外は？</p>
+        <div class="opts">
+          <button data-opt="0">TypeError</button><button data-opt="1">ValueError</button><button data-opt="2">KeyError</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>KeyboardInterrupt</code> について正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0">Exception のサブクラスなので、普段から捕まえて処理する</button><button data-opt="1">Exception のサブクラスではなく、通常は処理しない</button><button data-opt="2">SyntaxError の一種である</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. SyntaxError の矢印 <code>^</code> について正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0">矢印の場所が常に本当の修正箇所である</button><button data-opt="1">矢印は文法がおかしいと気づいた場所で、原因（コロン抜けなど）は手前にあることがある</button><button data-opt="2">矢印は飾りなので無視してよい</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p>例外の家系図の要点はこの形です。いちばん上の親が <code>BaseException</code>（すべての例外の基底クラス）。その子に <code>Exception</code>（致命的でない例外すべての基底クラス）があり、<code>ValueError</code> / <code>TypeError</code> / <code>NameError</code> / <code>KeyError</code> / <code>IndexError</code> はその仲間です。<code>ZeroDivisionError</code> は <code>ArithmeticError</code> の子として <code>Exception</code> の仲間に入ります。一方、<code>KeyboardInterrupt</code>（Ctrl+C）と <code>SystemExit</code>（プログラム終了）は <code>Exception</code> の外にあります。</p>
+      <p>全種類の一覧と発生条件は、公式の「組み込み例外」にまとまっています。今は6種で十分です。新しい例外に出会ったら、一覧で「どの仲間か」を確認する読み方をしてください。</p>
+      <p>公式チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/errors.html" target="_blank" rel="noopener">8. エラーと例外（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/exceptions.html" target="_blank" rel="noopener">組み込み例外（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>6-1 例外とは何か — エラーの種類を整理する（読むだけ版）</h2>
+    <p>エラーには大きく2種類あります。文法の誤りである <code>SyntaxError</code> は実行前に起き、プログラムは1行も動きません。もう一方の例外は実行中に起き、0で割る、無い名前を使う、型が合わない、といった失敗がこれにあたります。</p>
+    <p>例外は型で区別され、エラーメッセージの最終行にその型と理由が出ます。大事なのは例外名の暗記ではなく、最終行を読む習慣です。パソコンでは、例外が発生してプログラムが止まる動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: '10 * (1/0)',
+  tokens: ["10", " * ", "(", "1", "/", "0", ")"],
+  steps: [
+    { hl: [3, 4, 5], focus: "1 ÷ 0 の計算", note: "まず（ ）の中の 1/0 が計算されます。0で割れるかどうかは、実行してみるまで分かりません。" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "例外が発生！", bubble: "ZeroDivisionError: division by zero", note: "0では割れないので、ZeroDivisionError が発生します。これが「実行中に起きる例外」です。" },
+    { hl: [0], focus: "実行は止まる", bubble: "ZeroDivisionError: division by zero", note: "例外を受け止める仕組みが無いと、プログラムはその場で止まります。この後の行は実行されません。" },
+    { hl: [0, 1], focus: "伝播（でんぱ）", code: "内側の関数 → 呼び出し元 → さらに外側", note: "関数の中で起きた例外は、受け止められなければ呼び出し元へ、さらにその外側へと遡っていきます。この動きを「伝播」といいます。" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "最終行を読む", bubble: "ZeroDivisionError: division by zero", note: "エラーメッセージの最終行に、例外の型と理由が出ています。まず最終行を読むのが鉄則です。受け止め方は次のレッスンで学びます。" }
+  ],
+  quiz: [
+    { answer: 0, why: "SyntaxError は実行前、例外は実行中に起きます。「1行も動いていない」なら文法、「途中まで動いて止まった」なら例外を疑うのが切り分けの第一歩です。" },
+    { answer: 1, why: "型は文字列で合っていますが、値が数字として不適切なので ValueError です。" },
+    { answer: 1, why: "KeyboardInterrupt は Exception の仲間ではないので、通常は捕まえず、プログラムを止める操作として残しておきます。" },
+    { answer: 1, why: "矢印は「文法がおかしいと気づいた場所」です。コロン抜けのように、原因はその手前にあることがあります。" }
+  ],
+  answerCode: 'pairs = [\n    ("int(\'abc\')", "ValueError"),\n    ("{}[\'ないキー\']", "KeyError"),\n    ("[1, 2][5]", "IndexError"),\n    ("1 / 0", "ZeroDivisionError"),\n]\nfor what, name in pairs:\n    print(what, "→", name)',
+  /* 読み上げ専用テキスト（表示用とは別。読むのは解説だけ） */
+  speechText: "この章では、エラーの種類を整理します。エラーには、大きく分けて、ふたつの種類があります。ひとつは、プログラムが動き出す前に見つかる、文法の誤りです。文法が壊れていると、プログラムは、いち行も動きません。もうひとつは、実行中に起きる例外です。文法は正しくても、ゼロで割ったり、無い名前を使ったりすると、実行して初めて失敗が分かります。例外には、値が不適切なとき、型が合わないとき、辞書に無いキーを引いたときなど、いくつかの顔ぶれがあります。大事なのは、名前を暗記することではなく、エラーメッセージの最終行を読む習慣です。最終行には、例外の型と理由が書かれています。左のステージでは、ゼロで割ったときに例外が発生して、プログラムが止まる様子を見られます。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>
