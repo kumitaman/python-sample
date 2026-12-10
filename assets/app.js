@@ -6,20 +6,34 @@
   var L = window.LESSON || {};
   var $ = function (id) { return document.getElementById(id); };
 
-  /* ---------- パネル切替 ---------- */
+  /* ---------- パネル切替 ----------
+     通常幅: 1パネルだけ表示してタブで切り替える
+     広い画面(1900px以上): 全パネルを横に並べ、タブはそのパネルへの移動ボタンになる */
   var panels = ["explain", "flow", "practice", "quiz", "deep"];
+  var wideMq = window.matchMedia("(min-width: 1900px)");
   function showPanel(name) {
+    var wrap = $("panels");
     panels.forEach(function (p) {
       var el = $("panel-" + p);
-      if (el) el.style.display = (p === name) ? "flex" : "none";
+      if (!el) return;
+      if (wideMq.matches) {
+        el.style.display = "flex";
+      } else {
+        el.style.display = (p === name) ? "flex" : "none";
+      }
       var btn = $("tab-" + p);
       if (btn) btn.classList.toggle("on", p === name);
     });
+    if (wideMq.matches && wrap) {
+      var target = $("panel-" + name);
+      if (target) wrap.scrollTo({ left: target.offsetLeft - wrap.offsetLeft - 12, behavior: "smooth" });
+    }
   }
   panels.forEach(function (p) {
     var btn = $("tab-" + p);
     if (btn) btn.addEventListener("click", function () { showPanel(p); });
   });
+  if (wideMq.addEventListener) wideMq.addEventListener("change", function () { showPanel("explain"); });
   showPanel("explain");
 
   /* ---------- Canvasステップ ---------- */

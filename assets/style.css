@@ -64,7 +64,20 @@ nav.tabbar select { font-size: 14px; padding: 6px; border-radius: 8px; }
 .flow { display: flex; flex-direction: column; align-items: center; gap: 0; }
 .flow .node { background: #e9fbf5; border: 2px solid #0e7a63; border-radius: 12px; padding: 8px 18px; font-size: 15px; }
 .flow .arrow { color: #0e7a63; font-size: 18px; line-height: 1.2; }
+.panels { display: contents; }
 .digest { display: none; }
+/* 広い画面: 幅に合わせて情報が横に伸びる（4K全画面対応）
+   パネルを隠さず横に並べ、タブは「そのパネルへ移動」の役割になる */
+@media (min-width: 1900px) {
+  main { grid-template-columns: minmax(560px, 5fr) 7fr; }
+  .panels { display: flex; gap: 12px; overflow: hidden; min-height: 0; position: relative; }
+  .panels .panel { flex: 0 0 400px; display: flex !important; }
+}
+@media (min-width: 3000px) {
+  .panels .panel { flex-basis: 470px; }
+  body { font-size: 17px; }
+  .codebar { font-size: 24px; }
+}
 /* 携帯向け: 読むだけ版(解説ピックアップのみ、入力・実行なし) */
 @media (max-width: 760px) {
   body { overflow: auto; height: auto; }
