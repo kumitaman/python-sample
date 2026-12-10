@@ -74,7 +74,30 @@
     var wrap = $("panels");
     if (!wrap) return;
     applyLayout();
-    wrap.querySelectorAll(".panel").forEach(function (panel) {
+    wrap.querySelectorAll(".panel").forEach(function (panel) { setupPanel(panel); });
+    /* ---------- パネルの複製（同じ内容の窓を増やす） ---------- */
+    var copySeq = 0;
+    function duplicatePanel(src) {
+      var clone = src.cloneNode(true);
+      copySeq += 1;
+      clone.id = src.id + "-copy" + copySeq;
+      clone.querySelectorAll("[id]").forEach(function (el) { el.id = el.id + "-c" + copySeq; });
+      var srcBody = src.querySelector(".body");
+      src.parentNode.insertBefore(clone, src.nextSibling);
+      var cloneBody = clone.querySelector(".body");
+      if (srcBody && cloneBody) cloneBody.scrollTop = srcBody.scrollTop;
+      setupPanel(clone);
+      var h2 = clone.querySelector("h2");
+      if (h2) {
+        var closeBtn = document.createElement("button");
+        closeBtn.className = "mini-btn close-copy";
+        closeBtn.textContent = "✕ 閉じる";
+        closeBtn.addEventListener("click", function () { clone.remove(); });
+        h2.appendChild(closeBtn);
+      }
+      if (wideMq.matches) clone.style.display = "flex";
+    }
+    function setupPanel(panel) {
       var h2 = panel.querySelector("h2");
       if (h2) {
         var handle = document.createElement("span");
@@ -82,6 +105,12 @@
         handle.textContent = "⠿";
         handle.title = "ドラッグで並び替え";
         h2.insertBefore(handle, h2.firstChild);
+        var dupBtn = document.createElement("button");
+        dupBtn.className = "mini-btn dup-btn";
+        dupBtn.textContent = "＋ 複製";
+        dupBtn.title = "このパネルの窓をもう1つ作る";
+        dupBtn.addEventListener("click", function () { duplicatePanel(panel); });
+        h2.appendChild(dupBtn);
         handle.addEventListener("pointerdown", function (ev) {
           if (!wideMq.matches) return;
           ev.preventDefault();
@@ -151,7 +180,7 @@
         window.addEventListener("pointermove", onMove);
         window.addEventListener("pointerup", onUp);
       });
-    });
+    }
     var reset = $("btn-layout-reset");
     if (reset) reset.addEventListener("click", function () {
       try { localStorage.removeItem(LAYOUT_KEY); } catch (e) {}
@@ -251,29 +280,30 @@
   if ($("btn-tts")) $("btn-tts").addEventListener("click", speakText);
   if (window.speechSynthesis) speechSynthesis.getVoices();
 
-  /* ---------- クイズ ---------- */
-  (L.quiz || []).forEach(function (q, qi) {
-    var box = $("quiz-" + qi);
+  /* ---------- クイズ（委譲方式：複製したパネルでもそのまま動く） ---------- */
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest ? ev.target.closest("button[data-opt]") : null;
+    if (!b) return;
+    var box = b.closest(".quiz-q");
     if (!box) return;
-    box.querySelectorAll("button[data-opt]").forEach(function (b) {
-      b.addEventListener("click", function () {
-        var fb = box.querySelector(".fb");
-        var correct = parseInt(b.getAttribute("data-opt"), 10) === q.answer;
-        box.querySelectorAll("button[data-opt]").forEach(function (x) { x.classList.remove("ok", "ng"); });
-        b.classList.add(correct ? "ok" : "ng");
-        if (fb) fb.textContent = correct ? ("✅ 正解！ " + q.why) : ("❌ 残念。 " + q.why);
-      });
-    });
+    var q = (L.quiz || [])[parseInt(box.getAttribute("data-q"), 10)];
+    if (!q) return;
+    var fb = box.querySelector(".fb");
+    var correct = parseInt(b.getAttribute("data-opt"), 10) === q.answer;
+    box.querySelectorAll("button[data-opt]").forEach(function (x) { x.classList.remove("ok", "ng"); });
+    b.classList.add(correct ? "ok" : "ng");
+    if (fb) fb.textContent = correct ? ("✅ 正解！ " + q.why) : ("❌ 残念。 " + q.why);
   });
 
-  /* ---------- 練習: Skulpt実行 ---------- */
-  function runSkulpt() {
-    var out = $("out");
-    var codeEl = $("code-input");
+  /* ---------- 練習: Skulpt実行（パネル単位：複製してもそれぞれ動く） ---------- */
+  function runSkulpt(box) {
+    var out = box.querySelector("pre.out");
+    var codeEl = box.querySelector("textarea");
     if (!out || !codeEl) return;
     if (typeof Sk === "undefined") { out.textContent = "実行環境を読み込めませんでした。通信環境を確認してください。"; return; }
     out.textContent = "";
-    Sk.pre = "out";
+    if (!out.id) out.id = "out-" + Math.random().toString(36).slice(2, 8);
+    Sk.pre = out.id;
     Sk.configure({
       output: function (t) { out.textContent += t; },
       read: function (x) {
@@ -287,10 +317,16 @@
       return Sk.importMainWithBody("<stdin>", false, codeEl.value, true);
     }).then(function () {}, function (e) { out.textContent += "\n" + e.toString(); });
   }
-  if ($("btn-run")) $("btn-run").addEventListener("click", runSkulpt);
-  if ($("btn-answer")) $("btn-answer").addEventListener("click", function () {
-    var codeEl = $("code-input");
-    if (codeEl && L.answerCode) codeEl.value = L.answerCode;
+  document.addEventListener("click", function (ev) {
+    if (!ev.target.closest) return;
+    var runBtn = ev.target.closest(".btn-run");
+    if (runBtn) { var pb = runBtn.closest(".practice-box"); if (pb) runSkulpt(pb); return; }
+    var ansBtn = ev.target.closest(".btn-answer");
+    if (ansBtn) {
+      var pb2 = ansBtn.closest(".practice-box");
+      var codeEl = pb2 ? pb2.querySelector("textarea") : null;
+      if (codeEl && L.answerCode) codeEl.value = L.answerCode;
+    }
   });
 
   fitCanvas();

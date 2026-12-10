@@ -80,7 +80,13 @@ nav.tabbar select { font-size: 14px; padding: 6px; border-radius: 8px; }
   .codebar { font-size: 24px; }
 }
 /* パネルの配置カスタマイズ（広い画面のみ）: ドラッグで並び替え、右端ドラッグで幅変更 */
-.drag-handle, .resize-handle, .resize-handle-b { display: none; }
+.drag-handle, .resize-handle, .resize-handle-b, .mini-btn { display: none; }
+@media (min-width: 1900px) {
+  .mini-btn {
+    display: inline-block; background: #eef3ff; color: #234; font-size: 12px;
+    padding: 3px 10px; margin-left: 10px; vertical-align: middle;
+  }
+}
 @media (min-width: 1900px) {
   .panels .panel { position: relative; }
   .drag-handle {
