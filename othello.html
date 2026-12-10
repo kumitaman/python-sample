@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>オセロ｜ブラウザで動くPython</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --green: #178a4c;
+      --green-dark: #0d5c32;
+      --green-light: #25a85d;
+      --ink: #17211a;
+      --muted: #5b6a60;
+      --paper: #f7f5ed;
+      --card: #ffffff;
+      --line: #d9ddd5;
+      --accent: #f2c94c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(23, 138, 76, .16), transparent 34rem),
+        var(--paper);
+    }
+
+    main {
+      width: min(1040px, 100%);
+      margin: 0 auto;
+      padding: 28px 18px 40px;
+    }
+
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 6vw, 4rem);
+      line-height: 1;
+      letter-spacing: .04em;
+    }
+
+    .lead {
+      margin: 10px 0 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .badge {
+      flex: 0 0 auto;
+      padding: 8px 12px;
+      border: 1px solid #b9d8c3;
+      border-radius: 999px;
+      background: #eaf6ee;
+      color: var(--green-dark);
+      font-size: .9rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 620px) minmax(240px, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .board-wrap {
+      position: relative;
+      padding: 14px;
+      border-radius: 24px;
+      background: #6b4423;
+      box-shadow: 0 18px 45px rgba(42, 63, 47, .22);
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 3px;
+      width: 100%;
+      aspect-ratio: 1;
+      padding: 3px;
+      border-radius: 12px;
+      background: var(--green-dark);
+    }
+
+    .cell {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 5px;
+      background: linear-gradient(145deg, var(--green-light), var(--green));
+      cursor: default;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .cell.legal { cursor: pointer; }
+    .cell.legal:hover,
+    .cell.legal:focus-visible {
+      outline: 3px solid rgba(255, 255, 255, .9);
+      outline-offset: -5px;
+      background: #2fba68;
+    }
+
+    .cell.last {
+      box-shadow: inset 0 0 0 3px var(--accent);
+    }
+
+    .stone {
+      width: 78%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .stone.black {
+      background: radial-gradient(circle at 32% 28%, #666, #050505 58%);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, .35);
+    }
+
+    .stone.white {
+      background: radial-gradient(circle at 32% 28%, #fff, #d8d8d0 68%);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, .28);
+    }
+
+    .hint {
+      width: 24%;
+      aspect-ratio: 1;
+      border: 3px solid rgba(255, 255, 255, .82);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    #loading {
+      position: absolute;
+      inset: 14px;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      border-radius: 14px;
+      background: rgba(13, 92, 50, .9);
+      color: #fff;
+      text-align: center;
+      line-height: 1.8;
+    }
+
+    #loading[hidden] { display: none; }
+
+    .spinner {
+      width: 42px;
+      height: 42px;
+      margin: 0 auto 14px;
+      border: 5px solid rgba(255, 255, 255, .3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .9s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .panel {
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, .92);
+      box-shadow: 0 10px 30px rgba(42, 63, 47, .08);
+    }
+
+    .score {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .player {
+      padding: 14px;
+      border: 2px solid transparent;
+      border-radius: 16px;
+      background: #f1f4ef;
+      text-align: center;
+    }
+
+    .player.active { border-color: var(--green); background: #eaf6ee; }
+    .player .name { color: var(--muted); font-size: .9rem; font-weight: 700; }
+    .player .count { display: block; margin-top: 4px; font-size: 2rem; font-weight: 800; line-height: 1; }
+
+    #turn {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    #message {
+      min-height: 3.4em;
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    button.action {
+      width: 100%;
+      margin-top: 18px;
+      padding: 13px 16px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--green-dark);
+      color: #fff;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    button.action:hover { background: var(--green); }
+    button.action:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+    .note {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: .92rem;
+      line-height: 1.75;
+    }
+
+    @media (max-width: 760px) {
+      main { padding: 20px 12px 32px; }
+      header { align-items: start; flex-direction: column; }
+      .layout { grid-template-columns: 1fr; }
+      .board-wrap { padding: 9px; border-radius: 18px; }
+      #loading { inset: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>オセロ</h1>
+        <p class="lead">あなたは黒、CPUは白です。相手の石をはさめる場所に置いて、盤面を自分の色に変えていきましょう。</p>
+      </div>
+      <div class="badge">Pythonで判定中</div>
+    </header>
+
+    <div class="layout">
+      <section class="board-wrap" aria-label="オセロ盤">
+        <div id="board" role="grid" aria-label="8×8のオセロ盤"></div>
+        <div id="loading" role="status" aria-live="polite">
+          <div>
+            <div class="spinner" aria-hidden="true"></div>
+            <strong>Pythonを読み込んでいます</strong><br>
+            初回は少し時間がかかることがあります。
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel" aria-label="対局情報">
+        <div class="score">
+          <div id="player-black" class="player active">
+            <span class="name">● 黒（あなた）</span>
+            <span id="count-black" class="count">2</span>
+          </div>
+          <div id="player-white" class="player">
+            <span class="name">○ 白（CPU）</span>
+            <span id="count-white" class="count">2</span>
+          </div>
+        </div>
+
+        <p id="turn">準備中</p>
+        <p id="message" aria-live="polite">Pythonの準備ができると対局が始まります。</p>
+
+        <button id="reset" class="action" type="button">最初からやり直す</button>
+
+        <p class="note">
+          置ける場所、石の反転、パス、勝敗、CPUの手選びは、すべてこのページの中で動くPythonが判定しています。サーバ側のプログラムは使っていません。
+        </p>
+      </aside>
+    </div>
+  </main>
+
+  <script type="text/python" id="python-code">
+# === GAME LOGIC START ===
+EMPTY = 0
+BLACK = 1
+WHITE = -1
+SIZE = 8
+DIRECTIONS = [
+    (-1, -1), (-1, 0), (-1, 1),
+    (0, -1),           (0, 1),
+    (1, -1),  (1, 0),  (1, 1),
+]
+
+
+class Othello:
+    """オセロの盤面とルールを管理するクラス。"""
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.board = [[EMPTY for _ in range(SIZE)] for _ in range(SIZE)]
+        self.board[3][3] = WHITE
+        self.board[3][4] = BLACK
+        self.board[4][3] = BLACK
+        self.board[4][4] = WHITE
+        self.turn = BLACK
+        self.last_move = None
+
+    @staticmethod
+    def inside(row, col):
+        return 0 <= row < SIZE and 0 <= col < SIZE
+
+    def flips_for(self, row, col, color):
+        """(row, col) に color を置いたときに返る石の座標一覧を返す。"""
+        if not self.inside(row, col) or self.board[row][col] != EMPTY:
+            return []
+
+        opponent = -color
+        flips = []
+
+        for dr, dc in DIRECTIONS:
+            line = []
+            r, c = row + dr, col + dc
+
+            while self.inside(r, c) and self.board[r][c] == opponent:
+                line.append((r, c))
+                r += dr
+                c += dc
+
+            if line and self.inside(r, c) and self.board[r][c] == color:
+                flips.extend(line)
+
+        return flips
+
+    def legal_moves(self, color):
+        """置ける場所と、そこで返る石の一覧を辞書で返す。"""
+        moves = {}
+        for row in range(SIZE):
+            for col in range(SIZE):
+                flips = self.flips_for(row, col, color)
+                if flips:
+                    moves[(row, col)] = flips
+        return moves
+
+    def has_move(self, color):
+        return bool(self.legal_moves(color))
+
+    def apply_move(self, row, col, color):
+        """合法手なら石を置いて反転し、返した枚数を返す。不正なら0。"""
+        flips = self.flips_for(row, col, color)
+        if not flips:
+            return 0
+
+        self.board[row][col] = color
+        for r, c in flips:
+            self.board[r][c] = color
+        self.last_move = (row, col)
+        return len(flips)
+
+    def counts(self):
+        black = sum(row.count(BLACK) for row in self.board)
+        white = sum(row.count(WHITE) for row in self.board)
+        return black, white
+
+    def is_game_over(self):
+        return not self.has_move(BLACK) and not self.has_move(WHITE)
+
+    def winner(self):
+        """終局していれば勝者の色、引き分けならEMPTY、対局中ならNone。"""
+        if not self.is_game_over():
+            return None
+        black, white = self.counts()
+        if black > white:
+            return BLACK
+        if white > black:
+            return WHITE
+        return EMPTY
+
+    def choose_move(self, color):
+        """一番多くひっくり返せる手を選ぶ。なければNone。"""
+        moves = self.legal_moves(color)
+        if not moves:
+            return None
+        return max(sorted(moves), key=lambda move: len(moves[move]))
+# === GAME LOGIC END ===
+
+
+# ここから下は画面表示と操作。判定そのものは上のOthelloクラスが行う。
+try:
+    from js import document, window
+    from pyodide.ffi import create_proxy
+    IN_BROWSER = True
+except ImportError:
+    IN_BROWSER = False
+
+
+if IN_BROWSER:
+    game = Othello()
+    cells = []
+    proxies = []
+    cpu_waiting = False
+    generation = 0
+    message = "光っている場所を選んでください。"
+
+    board_el = document.getElementById("board")
+    loading_el = document.getElementById("loading")
+    turn_el = document.getElementById("turn")
+    message_el = document.getElementById("message")
+    count_black_el = document.getElementById("count-black")
+    count_white_el = document.getElementById("count-white")
+    player_black_el = document.getElementById("player-black")
+    player_white_el = document.getElementById("player-white")
+    reset_el = document.getElementById("reset")
+
+    def coordinate(row, col):
+        return f"{chr(ord('A') + col)}{row + 1}"
+
+    def render():
+        black_count, white_count = game.counts()
+        count_black_el.textContent = str(black_count)
+        count_white_el.textContent = str(white_count)
+
+        if game.is_game_over():
+            turn_text = "対局終了"
+        elif cpu_waiting or game.turn == WHITE:
+            turn_text = "白（CPU）の番"
+        else:
+            turn_text = "黒（あなた）の番"
+        turn_el.textContent = turn_text
+        message_el.textContent = message
+
+        player_black_el.className = "player" + (
+            " active" if not game.is_game_over() and game.turn == BLACK and not cpu_waiting else ""
+        )
+        player_white_el.className = "player" + (
+            " active" if not game.is_game_over() and (game.turn == WHITE or cpu_waiting) else ""
+        )
+
+        legal = game.legal_moves(BLACK) if game.turn == BLACK and not cpu_waiting else {}
+
+        for row in range(SIZE):
+            for col in range(SIZE):
+                cell = cells[row][col]
+                value = game.board[row][col]
+                classes = ["cell"]
+                if (row, col) in legal:
+                    classes.append("legal")
+                if game.last_move == (row, col):
+                    classes.append("last")
+                cell.className = " ".join(classes)
+                cell.innerHTML = ""
+
+                if value != EMPTY:
+                    stone = document.createElement("span")
+                    stone.className = "stone " + ("black" if value == BLACK else "white")
+                    cell.appendChild(stone)
+                    color_name = "黒" if value == BLACK else "白"
+                    cell.setAttribute("aria-label", f"{coordinate(row, col)}、{color_name}の石")
+                elif (row, col) in legal:
+                    hint = document.createElement("span")
+                    hint.className = "hint"
+                    cell.appendChild(hint)
+                    cell.setAttribute("aria-label", f"{coordinate(row, col)}、置けます")
+                else:
+                    cell.setAttribute("aria-label", f"{coordinate(row, col)}、空き")
+
+    def finish_if_needed():
+        global message
+        result = game.winner()
+        if result is None:
+            return False
+
+        black_count, white_count = game.counts()
+        if result == BLACK:
+            message = f"あなたの勝ちです！ 黒 {black_count} 対 白 {white_count} でした。"
+        elif result == WHITE:
+            message = f"CPUの勝ちです。黒 {black_count} 対 白 {white_count} でした。"
+        else:
+            message = f"引き分けです。黒 {black_count} 対 白 {white_count} でした。"
+        return True
+
+    def schedule_cpu(delay=650):
+        global cpu_waiting
+        cpu_waiting = True
+        current_generation = generation
+
+        def run_cpu():
+            global cpu_waiting, message
+            if current_generation != generation:
+                return
+            cpu_waiting = False
+            play_cpu()
+
+        proxy = create_proxy(run_cpu)
+        proxies.append(proxy)
+        window.setTimeout(proxy, delay)
+        render()
+
+    def after_move(moved_color, move):
+        """手番交代・パス・終局を判定する。"""
+        global message
+
+        if finish_if_needed():
+            render()
+            return
+
+        next_color = -moved_color
+        if game.has_move(next_color):
+            game.turn = next_color
+            if next_color == WHITE:
+                message = "CPUが考えています…"
+                schedule_cpu()
+            else:
+                message = f"CPUは {coordinate(*move)} に置きました。あなたの番です。"
+                render()
+            return
+
+        # 次の色に置ける場所がなければパス。置いた側がもう一度打つ。
+        game.turn = moved_color
+        if moved_color == BLACK:
+            message = "CPUは置ける場所がないためパスしました。あなたの番です。"
+            render()
+        else:
+            message = "あなたは置ける場所がないためパスです。CPUが続けます。"
+            schedule_cpu(delay=950)
+
+    def play_cpu():
+        global message
+        if game.is_game_over():
+            finish_if_needed()
+            render()
+            return
+
+        move = game.choose_move(WHITE)
+        if move is None:
+            # 通常はafter_moveで処理されるが、念のためパスとして扱う。
+            game.turn = BLACK
+            message = "CPUは置ける場所がないためパスしました。あなたの番です。"
+            render()
+            return
+
+        game.apply_move(move[0], move[1], WHITE)
+        after_move(WHITE, move)
+
+    def on_cell_click(row, col):
+        global message
+        if cpu_waiting or game.turn != BLACK or game.is_game_over():
+            return
+
+        if game.apply_move(row, col, BLACK) == 0:
+            message = "そこには置けません。相手の石をはさめる場所を選んでください。"
+            render()
+            return
+
+        after_move(BLACK, (row, col))
+
+    def on_reset(event=None):
+        global cpu_waiting, generation, message
+        generation += 1
+        cpu_waiting = False
+        game.reset()
+        message = "光っている場所を選んでください。"
+        render()
+
+    for row in range(SIZE):
+        cell_row = []
+        for col in range(SIZE):
+            cell = document.createElement("button")
+            cell.type = "button"
+            cell.className = "cell"
+            cell.setAttribute("role", "gridcell")
+
+            def make_handler(r=row, c=col):
+                def handler(event):
+                    on_cell_click(r, c)
+                return handler
+
+            proxy = create_proxy(make_handler())
+            proxies.append(proxy)
+            cell.addEventListener("click", proxy)
+            board_el.appendChild(cell)
+            cell_row.append(cell)
+        cells.append(cell_row)
+
+    reset_proxy = create_proxy(on_reset)
+    proxies.append(reset_proxy)
+    reset_el.addEventListener("click", reset_proxy)
+
+    loading_el.hidden = True
+    render()
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+  <script>
+    // JavaScriptの役割は、ブラウザ内Python（Pyodide）を起動することだけです。
+    // オセロの判定・表示・操作は、上のPythonコードが担当します。
+    (async () => {
+      const loading = document.getElementById("loading");
+      try {
+        const pyodide = await loadPyodide({
+          indexURL: "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/"
+        });
+        const pythonCode = document.getElementById("python-code").textContent;
+        await pyodide.runPythonAsync(pythonCode);
+      } catch (error) {
+        console.error(error);
+        loading.innerHTML =
+          "<div><strong>Pythonを読み込めませんでした</strong><br>" +
+          "通信環境を確認して、ページを再読み込みしてください。</div>";
+      }
+    })();
+  </script>
+</body>
+</html>
