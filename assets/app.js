@@ -1,0 +1,159 @@
+/* Python徹底入門 新構成プロトタイプ 共通スクリプト
+   役割: パネル切替 / Canvasステップ再生 / 読み上げ(Web Speech) / クイズ / Skulpt実行
+   レッスン固有データは各HTML内の window.LESSON に置く */
+(function () {
+  "use strict";
+  var L = window.LESSON || {};
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- パネル切替 ---------- */
+  var panels = ["explain", "flow", "practice", "quiz", "deep"];
+  function showPanel(name) {
+    panels.forEach(function (p) {
+      var el = $("panel-" + p);
+      if (el) el.style.display = (p === name) ? "flex" : "none";
+      var btn = $("tab-" + p);
+      if (btn) btn.classList.toggle("on", p === name);
+    });
+  }
+  panels.forEach(function (p) {
+    var btn = $("tab-" + p);
+    if (btn) btn.addEventListener("click", function () { showPanel(p); });
+  });
+  showPanel("explain");
+
+  /* ---------- Canvasステップ ---------- */
+  var steps = L.steps || [];
+  var idx = 0, timer = null;
+  var cv = $("cv"), ctx = cv ? cv.getContext("2d") : null;
+  function fitCanvas() {
+    if (!cv) return;
+    var r = cv.getBoundingClientRect();
+    cv.width = Math.max(320, r.width); cv.height = Math.max(240, r.height);
+    draw();
+  }
+  function draw() {
+    if (!ctx) return;
+    var s = steps[idx] || {};
+    var W = cv.width, H = cv.height;
+    ctx.fillStyle = "#062a30"; ctx.fillRect(0, 0, W, H);
+    /* コード側 */
+    ctx.fillStyle = "#9fe8d8"; ctx.font = "bold 20px sans-serif";
+    ctx.fillText("プログラム", 24, 40);
+    ctx.fillStyle = "#0d3d45"; ctx.fillRect(24, 56, W * 0.52, 64);
+    ctx.strokeStyle = "#2b6f79"; ctx.strokeRect(24, 56, W * 0.52, 64);
+    ctx.font = "22px Consolas, monospace"; ctx.fillStyle = "#e8f6ff";
+    ctx.fillText(s.code || L.code || "", 40, 96);
+    if (s.focus) {
+      ctx.fillStyle = "rgba(255,217,77,.9)"; ctx.font = "15px sans-serif";
+      ctx.fillText("▲ " + s.focus, 40, 148);
+    }
+    /* コンソール側 */
+    var cx = W * 0.60;
+    ctx.fillStyle = "#9fe8d8"; ctx.font = "bold 20px sans-serif";
+    ctx.fillText("画面（コンソール）", cx, 40);
+    ctx.fillStyle = "#000"; ctx.fillRect(cx, 56, W * 0.36, 120);
+    ctx.strokeStyle = "#2b6f79"; ctx.strokeRect(cx, 56, W * 0.36, 120);
+    if (s.bubble) {
+      ctx.fillStyle = "#7dffb0"; ctx.font = "26px Consolas, monospace";
+      ctx.fillText(s.bubble, cx + 16, 126);
+    } else {
+      ctx.fillStyle = "#456"; ctx.font = "15px sans-serif";
+      ctx.fillText("（まだ何も出ていない）", cx + 16, 126);
+    }
+    var note = $("stepnote");
+    if (note) note.textContent = "ステップ " + (idx + 1) + "/" + steps.length + "：" + (s.note || "");
+    var prev = $("btn-prev"), next = $("btn-next");
+    if (prev) prev.disabled = idx <= 0;
+    if (next) next.disabled = idx >= steps.length - 1;
+    /* コードバーのハイライト */
+    var bar = $("codebar");
+    if (bar && L.tokens) {
+      bar.innerHTML = L.tokens.map(function (t, i) {
+        var on = (s.hl || []).indexOf(i) >= 0;
+        return '<span class="tk' + (on ? " on" : "") + '">' + t + "</span>";
+      }).join("");
+    }
+  }
+  function go(n) { idx = Math.max(0, Math.min(steps.length - 1, n)); draw(); }
+  if ($("btn-next")) $("btn-next").addEventListener("click", function () { go(idx + 1); });
+  if ($("btn-prev")) $("btn-prev").addEventListener("click", function () { go(idx - 1); });
+  if ($("btn-play")) $("btn-play").addEventListener("click", function () {
+    if (timer) { clearInterval(timer); timer = null; this.textContent = "▶ 再生"; return; }
+    this.textContent = "⏸ 止める";
+    timer = setInterval(function () {
+      if (idx >= steps.length - 1) { clearInterval(timer); timer = null; var b = $("btn-play"); if (b) b.textContent = "▶ 再生"; return; }
+      go(idx + 1);
+    }, 1600);
+  });
+  window.addEventListener("resize", fitCanvas);
+
+  /* ---------- 読み上げ (Web Speech API) ---------- */
+  var speaking = false;
+  function speakText() {
+    var btn = $("btn-tts");
+    if (speaking) { speechSynthesis.cancel(); speaking = false; if (btn) btn.textContent = "🔊 読み上げ"; return; }
+    var panel = $("panel-explain");
+    if (!panel) return;
+    /* 読み上げ専用テキストがあればそれを使う（表示用とは分ける：研究の原則） */
+    var text = L.speechText || panel.innerText.replace(/\s+/g, " ").trim();
+    if (!text) return;
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "ja-JP";
+    var sel = $("tts-rate");
+    u.rate = sel ? parseFloat(sel.value) : 1.0;
+    var voices = speechSynthesis.getVoices();
+    for (var i = 0; i < voices.length; i++) { if (voices[i].lang && voices[i].lang.indexOf("ja") === 0) { u.voice = voices[i]; break; } }
+    u.onend = function () { speaking = false; if (btn) btn.textContent = "🔊 読み上げ"; };
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+    speaking = true;
+    if (btn) btn.textContent = "⏹ 止める";
+  }
+  if ($("btn-tts")) $("btn-tts").addEventListener("click", speakText);
+  if (window.speechSynthesis) speechSynthesis.getVoices();
+
+  /* ---------- クイズ ---------- */
+  (L.quiz || []).forEach(function (q, qi) {
+    var box = $("quiz-" + qi);
+    if (!box) return;
+    box.querySelectorAll("button[data-opt]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var fb = box.querySelector(".fb");
+        var correct = parseInt(b.getAttribute("data-opt"), 10) === q.answer;
+        box.querySelectorAll("button[data-opt]").forEach(function (x) { x.classList.remove("ok", "ng"); });
+        b.classList.add(correct ? "ok" : "ng");
+        if (fb) fb.textContent = correct ? ("✅ 正解！ " + q.why) : ("❌ 残念。 " + q.why);
+      });
+    });
+  });
+
+  /* ---------- 練習: Skulpt実行 ---------- */
+  function runSkulpt() {
+    var out = $("out");
+    var codeEl = $("code-input");
+    if (!out || !codeEl) return;
+    if (typeof Sk === "undefined") { out.textContent = "実行環境を読み込めませんでした。通信環境を確認してください。"; return; }
+    out.textContent = "";
+    Sk.pre = "out";
+    Sk.configure({
+      output: function (t) { out.textContent += t; },
+      read: function (x) {
+        if (Sk.builtinFiles && Sk.builtinFiles.files[x]) return Sk.builtinFiles.files[x];
+        throw new Error("not found: " + x);
+      },
+      inputfun: function () { return Promise.resolve(window.prompt("入力してください") || ""); },
+      inputfunTakesPrompt: true
+    });
+    Sk.misceval.asyncToPromise(function () {
+      return Sk.importMainWithBody("<stdin>", false, codeEl.value, true);
+    }).then(function () {}, function (e) { out.textContent += "\n" + e.toString(); });
+  }
+  if ($("btn-run")) $("btn-run").addEventListener("click", runSkulpt);
+  if ($("btn-answer")) $("btn-answer").addEventListener("click", function () {
+    var codeEl = $("code-input");
+    if (codeEl && L.answerCode) codeEl.value = L.answerCode;
+  });
+
+  fitCanvas();
+})();

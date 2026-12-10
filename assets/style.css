@@ -1,0 +1,77 @@
+/* Python徹底入門 新構成プロトタイプ 共通スタイル
+   方針: PC前提・1画面固定(スクロールなし)・今やっていることを大きく・他はボタンにしまう */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  background: #0f2e35; color: #123; display: flex; flex-direction: column; height: 100vh; overflow: hidden;
+}
+header {
+  height: 48px; flex: 0 0 48px; display: flex; align-items: center; gap: 16px;
+  padding: 0 16px; background: #0b2329; color: #eafffa;
+}
+header .home { color: #9fe8d8; text-decoration: none; font-size: 14px; }
+header h1 { font-size: 18px; font-weight: 700; }
+header .crumb { margin-left: auto; font-size: 13px; color: #bfe9df; }
+main { flex: 1; display: grid; grid-template-columns: 1fr 400px; gap: 12px; padding: 12px; min-height: 0; }
+.stage {
+  background: #e9fbf5; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; min-height: 0;
+}
+.stage h2 { font-size: 15px; color: #0b6b57; margin-bottom: 8px; }
+canvas#cv { width: 100%; flex: 1; min-height: 0; background: #062a30; border-radius: 12px; }
+.codebar {
+  margin-top: 10px; background: #10222b; color: #e8f6ff; border-radius: 10px;
+  padding: 10px 14px; font-family: Consolas, Menlo, monospace; font-size: 20px; white-space: nowrap; overflow: hidden;
+}
+.codebar .tk { padding: 1px 2px; border-radius: 4px; }
+.codebar .tk.on { background: #ffd94d; color: #221; }
+.stepnote { margin-top: 8px; font-size: 16px; min-height: 24px; color: #134; }
+.stepctl { margin-top: 8px; display: flex; gap: 8px; align-items: center; }
+button {
+  font: inherit; cursor: pointer; border: none; border-radius: 999px;
+  padding: 8px 16px; background: #0e7a63; color: #fff; font-size: 15px;
+}
+button.sub { background: #d7f0e8; color: #0b4f41; }
+button:disabled { opacity: .45; cursor: default; }
+.panel {
+  background: #ffffff; border-radius: 16px; padding: 16px; overflow: hidden; display: flex; flex-direction: column; min-height: 0;
+}
+.panel h2 { font-size: 17px; margin-bottom: 10px; color: #0b4f41; }
+.panel .body { overflow-y: auto; font-size: 15px; line-height: 1.75; min-height: 0; }
+.panel .body p { margin-bottom: 10px; }
+.panel .body code { background: #eef6ff; padding: 0 4px; border-radius: 4px; font-family: Consolas, Menlo, monospace; }
+.panel textarea {
+  width: 100%; height: 150px; font-family: Consolas, Menlo, monospace; font-size: 15px;
+  border: 2px solid #bcd; border-radius: 10px; padding: 10px; resize: none;
+}
+.panel pre.out {
+  background: #10222b; color: #d9ffe9; border-radius: 10px; padding: 10px;
+  min-height: 64px; font-size: 14px; white-space: pre-wrap; margin-top: 8px;
+}
+.quiz-q { margin-bottom: 14px; }
+.quiz-q .opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.quiz-q .opts button { background: #eef3ff; color: #234; padding: 6px 12px; font-size: 14px; }
+.quiz-q .opts button.ok { background: #1d9e75; color: #fff; }
+.quiz-q .opts button.ng { background: #e05d44; color: #fff; }
+.quiz-q .fb { font-size: 14px; margin-top: 4px; min-height: 20px; }
+nav.tabbar {
+  flex: 0 0 64px; display: flex; gap: 10px; align-items: center; padding: 0 16px; background: #0b2329;
+}
+nav.tabbar button { background: #17424c; color: #dff7ef; font-size: 16px; padding: 10px 20px; }
+nav.tabbar button.on { background: #ffd94d; color: #221; font-weight: 700; }
+nav.tabbar .tts { margin-left: auto; display: flex; gap: 8px; align-items: center; color: #dff7ef; font-size: 14px; }
+nav.tabbar select { font-size: 14px; padding: 6px; border-radius: 8px; }
+.flow { display: flex; flex-direction: column; align-items: center; gap: 0; }
+.flow .node { background: #e9fbf5; border: 2px solid #0e7a63; border-radius: 12px; padding: 8px 18px; font-size: 15px; }
+.flow .arrow { color: #0e7a63; font-size: 18px; line-height: 1.2; }
+.digest { display: none; }
+/* 携帯向け: 読むだけ版(解説ピックアップのみ、入力・実行なし) */
+@media (max-width: 760px) {
+  body { overflow: auto; height: auto; }
+  main { display: block; padding: 10px; }
+  .stage, .panel, nav.tabbar { display: none; }
+  .digest { display: block; background: #fff; border-radius: 16px; padding: 18px; line-height: 1.9; font-size: 16px; }
+  .digest h2 { font-size: 18px; margin-bottom: 8px; color: #0b4f41; }
+  .digest p { margin-bottom: 10px; }
+  .digest code { background: #eef6ff; padding: 0 4px; border-radius: 4px; }
+}
