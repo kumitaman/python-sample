@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-7 re（正規表現）— 文字列から探す・抜く・置き換える | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-7 re（正規表現）— 文字列から探す・抜く・置き換える</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p><code>re</code>（正規表現）は、「文字列の中から、形で探す」ための道具です。基礎編の <code>split</code> や <code>replace</code> ではできなかった、「形に合う部分を全部抜き出す」「文字列全体が形に合っているか確かめる」「形に合う部分だけ置き換える」ができます。探したい形の指定のしかたが「パターン」です。</p>
+      <p><strong>パターンの読み方：</strong><code>[A-Za-z0-9]</code> は「英字と数字のどれか1文字」という文字クラスです。後ろの記号で回数を指定します。<code>+</code> は1回以上、<code>*</code> は0回以上、<code>?</code> は0回または1回、<code>{2,}</code> は2回以上です。<code>\d</code> は数字1文字、<code>.</code> は任意の1文字を表します。メールアドレスのパターン <code>r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"</code> は、「英数字と <code>._%+-</code> が1回以上、<code>@</code>、英数字と <code>.-</code> が1回以上、ドット、英字が2文字以上」と読みます。</p>
+      <p><strong>4つの道具：</strong><code>findall(パターン, 文字列)</code> は合う部分を全部抜いてリストで返します。<code>search()</code> は最初に合った1件を探し、見つからなければ <code>None</code> を返します。<code>match()</code> は文字列の先頭から合うかだけを見ます。<code>fullmatch()</code> は文字列全体が合うかを確かめる検証用です。<code>sub(パターン, 置き換え, 文字列)</code> は合う部分を置き換えます。</p>
+      <p><strong>グループで抜き出す：</strong>パターンの一部を <code>()</code> で囲むと、その部分だけを取り出せます。<code>search()</code> の結果に対して <code>m.group(1)</code> と書くと、1番目の <code>()</code> の中身が取れます。<code>m.group(0)</code> はマッチした全体です。ログの行から日付や時刻の数字だけを抜くときに使います。</p>
+      <p>⚠ 先回り1（中心）：<strong>検証には <code>fullmatch()</code> を使います。</strong><code>search()</code> は部分一致でも通ってしまうため、<code>"kumi@example.com "</code> のように末尾に空白があっても「見つかった」になってしまいます。フォームの入力チェックのように「全体が正しい形か」を見るときは <code>fullmatch()</code> です。</p>
+      <p>⚠ 先回り2：<strong><code>.</code> は任意の1文字です。</strong>ドットそのものを表したいときは <code>\.</code> と書きます。パターンを <code>example.com</code> と書くと、<code>exampleXcom</code> にもマッチしてしまいます。</p>
+      <p>⚠ 先回り3：<strong><code>match()</code> は先頭からしか見ません。</strong>文の途中にあるメールアドレスを探すのに <code>match()</code> を使うと見つかりません。文中を探すのは <code>search()</code> か <code>findall()</code> です。</p>
+      <p>⚠ 先回り4：<strong>パターンは raw 文字列 <code>r"..."</code> で書くのが定番です。</strong><code>\d</code> などをそのまま書けて、エスケープの書き間違いを防げます。また、文字クラスの <code>[</code> を閉じ忘れると <code>re.error</code> になります。エラーメッセージの「position 0」は、開いた <code>[</code> の位置を指しています。</p>
+      <p>なお、このレッスンのメールアドレスのパターンは「よくある形」を確かめるためのもので、規格に完全準拠した厳密な検証ではありません。その点は深掘りで触れます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">パターン（形）を用意する</div><div class="arrow">↓</div>
+        <div class="node">文字列を左から右へなぞる</div><div class="arrow">↓</div>
+        <div class="node">形に合う部分を見つける</div><div class="arrow">↓</div>
+        <div class="node">抜く・確かめる・置き換える</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">パターンは「形の指定書」です。同じ指定書で、抜き出す（findall）、確かめる（fullmatch）、置き換える（sub）の3役がこなせます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p>①と②はこのページで実行できます。③で使う <code>sub()</code> と <code>fullmatch()</code> はこのページの実行環境では使えないため、③は自分のパソコン（実環境）で試す課題です。</p>
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行して、「見つかった: ['kumi@example.com', 'aku+news@sample.co.jp']」と「数字だけ抜く: ['12', '3450']」が出ることを確認しましょう。</p>
+      <p><strong>② 穴埋め：</strong>ログの行から日付と時刻を抜きます。<code>m = re.search(r"(\d{___})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})", log)</code> の <code>___</code> に年の桁数を入れ、<code>m.___(1)</code> の <code>___</code> に「1番目のグループを取り出す」名前を入れて、「日付: 2026 12 10 時刻: 09 15」と表示してみましょう（対象の文字列は <code>log = "2026-12-10 09:15:22 ユーザー090-1234-5678がログインしました"</code> です）。</p>
+      <p><strong>③ 自力（実環境で試す）：</strong>2つの仕事をしてください。(1) メールアドレスの検証：<code>"kumi@example.com"</code>、<code>"aku@sample"</code>、<code>"kumi@example.com "</code>（末尾に空白）の3件を <code>fullmatch()</code> で判定し、True、False、False になることを確認する。(2) 電話番号の処理：文 <code>"問い合わせは 090-1234-5678 まで"</code> から電話番号を <code>findall()</code> で抜き出し、<code>sub()</code> で <code>"***-****-****"</code> に伏せ字にする。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">import re
+
+text = "連絡先: kumi@example.com と aku+news@sample.co.jp です"
+pattern = r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
+found = re.findall(pattern, text)
+print("見つかった:", found)
+print("数字だけ抜く:", re.findall(r"\d+", "注文12個で合計3450円"))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>findall()</code> と <code>search()</code> の違いは？</p>
+        <div class="opts">
+          <button data-opt="0">どちらも同じで、名前が違うだけ</button><button data-opt="1">findall() は合う部分を全部リストで返し、search() は最初に合った1件を返す</button><button data-opt="2">search() は合う部分を全部リストで返す</button><button data-opt="3">findall() は置き換え、search() は削除をする</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. メールアドレスの検証に <code>fullmatch()</code> を使う理由は？</p>
+        <div class="opts">
+          <button data-opt="0">fullmatch() の方が実行が速いから</button><button data-opt="1">search() はメールアドレスには使えないから</button><button data-opt="2">search() は部分一致なので、末尾の空白などがあっても通ってしまうから</button><button data-opt="3">fullmatch() は大文字と小文字を区別しないから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. パターンの <code>\.</code> は何を表す？</p>
+        <div class="opts">
+          <button data-opt="0">任意の1文字</button><button data-opt="1">ドット（ピリオド）そのもの</button><button data-opt="2">文の終わり</button><button data-opt="3">バックスラッシュそのもの</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. パターンを <code>r"..."</code>（raw文字列）で書く理由は？</p>
+        <div class="opts">
+          <button data-opt="0">正規表現は raw 文字列でないと動かないから</button><button data-opt="1">\d などをそのまま書けて、エスケープの書き間違いを防げるから</button><button data-opt="2">実行が速くなるから</button><button data-opt="3">日本語が書けるようになるから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>非貪欲な量指定子：</strong><code>+</code> は「できるだけ長く」マッチします（貪欲）。パターン <code>".+"</code> は、最初の引用符から最後の引用符までを1つにまとめてしまいます。最短でマッチさせたいときは <code>".+?"</code> のように <code>?</code> を付けます。</p>
+      <p><strong>名前付きグループ：</strong><code>(?P&lt;year&gt;\d{4})</code> のようにグループに名前を付けると、<code>m.group("year")</code> で取り出せます。番号よりも読みやすいコードになります。</p>
+      <p><strong>パターンの再利用：</strong><code>re.compile(パターン)</code> でパターンを先に組み立てておくと、たくさんの行を同じパターンで処理するときに使い回せます。</p>
+      <p><strong>メール検証の厳密さ：</strong>メールアドレスの規格は複雑で、完全に準拠したパターンを書くのは現実的ではありません。実務では「よくある形の確認」＋「確認メールを送る」などを組み合わせます。このレッスンのパターンは形の確認用です。</p>
+      <p><strong>fullmatch の代替：</strong><code>re.search(r"^...$", 文字列)</code> のように <code>^</code>（先頭）と <code>$</code>（末尾）で囲んでも全体一致を表せます。<code>fullmatch()</code> が使えない環境での書き方として覚えておくと便利です。</p>
+      <p>まとめ：正規表現は「形」で探す道具です。抜く・確かめる・置き換えるの3役を、1つのパターンでこなします。対象バージョンは Python 3.15 です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/re.html" target="_blank" rel="noopener">re（Python公式ドキュメント）</a></p>
+      <p>公式ガイド: <a href="https://docs.python.org/ja/3/howto/regex.html" target="_blank" rel="noopener">正規表現 HOWTO（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-7 re（正規表現）— 文字列から探す・抜く・置き換える（読むだけ版）</h2>
+    <p><code>re</code>（正規表現）は、文字列の中から「形に合う部分」を探す道具です。文字クラスと繰り返しの記号を組み合わせた「パターン」で形を指定すると、文章の中からメールアドレスだけを全部抜き出す、といったことができます。</p>
+    <p>抜き出しは <code>findall()</code>、全体が形に合っているかの検証は <code>fullmatch()</code>、置き換えは <code>sub()</code> を使います。検証に部分一致の道具を使うと、末尾に空白がある文字列まで通してしまうので注意が必要です。</p>
+    <p>パターンの中のドットは「任意の1文字」という意味なので、ドットそのものを表すには書き方を変えます。パソコンでは、パターンが文字列をなぞって合う部分を見つける様子を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 're.findall(pattern, text)',
+  tokens: ["re", ".", "findall", "(", "pattern", ", ", "text", ")"],
+  steps: [
+    { hl: [4], focus: "パターンは「形」の指定", note: "pattern はメールアドレスの形を指定した文字列です。[A-Za-z0-9._%+-]+ は「英数字と記号が1回以上」という意味です。", code: 'pattern = r"[A-Za-z0-9._%+-]+@..."' },
+    { hl: [0, 1, 2, 3], focus: "左から右へなぞる", note: "findall は文字列を左から右へなぞり、パターンの形に合う部分を探します。", code: "re.findall(pattern, text)" },
+    { hl: [6], focus: "1件目が見つかる", note: "文の前半で、kumi@example.com が形に合いました。", code: "text の前半", bubble: "kumi@example.com" },
+    { hl: [6], focus: "2件目が見つかる", note: "続けてなぞると、aku+news@sample.co.jp も見つかります。プラス記号も形に含まれています。", code: "text の後半", bubble: "aku+news@sample.co.jp" },
+    { hl: [2, 3, 4, 5, 6, 7], focus: "結果はリストで返る", note: "見つかった部分は、すべてリストになって返ってきます。", code: "found", bubble: "2件のリスト" }
+  ],
+  quiz: [
+    { answer: 1, why: "findall() は合う部分を全部リストで返します。search() は最初に合った1件を返し、group() で中身を取り出します。" },
+    { answer: 2, why: "検証は「全体が合うか」を見る必要があります。search() は部分一致でも通るため、末尾の空白を見逃します。" },
+    { answer: 1, why: "ドットそのものを表すには \\. と書きます。. だけだと任意の1文字になり、exampleXcom のような文字列にもマッチします。" },
+    { answer: 1, why: "raw文字列では \\d を \\\\d と二重に書かずに済むため、読みやすく、エスケープの間違いが減ります。" }
+  ],
+  answerCode: 'import re\n\npattern = r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"\nfor mail in ["kumi@example.com", "aku@sample", "kumi@example.com "]:\n    print(mail, "は有効か:", bool(re.fullmatch(pattern, mail)))\n\ntext = "問い合わせは 090-1234-5678 まで"\nprint("抜き出し:", re.findall(r"\\d{3}-\\d{4}-\\d{4}", text))\nprint("伏せ字:", re.sub(r"\\d{3}-\\d{4}-\\d{4}", "***-****-****", text))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "正規表現は、文字列の中から、形で探すための道具です。文字の種類と、繰り返しの回数を組み合わせて、探したい形を指定します。たとえば、メールアドレスの形を指定すれば、文章の中から、アドレスだけを全部抜き出すことができます。反対に、文字列全体が、その形に合っているかを、確かめることもできます。このとき、部分的に合っているだけでは不十分で、全体が合っているかを見る道具を使います。ドットひとつにも注意が必要です。そのまま書くと、任意のいち文字という意味になってしまうため、ドットそのものを表す書き方をします。左のステージで、パターンが文字列をなぞって、合う部分を見つける様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

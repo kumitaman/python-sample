@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-8 pathlib＋csv＋json 実務応用 — 家計簿CSVを集計してJSONに保存する | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-8 pathlib＋csv＋json 実務応用 — 家計簿CSVを集計してJSONに保存する</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>ファイル操作の総仕上げです。<code>pathlib</code>（パスの扱い）、<code>csv</code>（表データ）、<code>json</code>（データ交換の形式）を組み合わせて、「家計簿CSVを集計して、結果をJSONファイルに保存する」という1つの実用品を作ります。ここで学ぶのは個々の使い方ではなく、「目的から道具の組み合わせを決める」設計です。</p>
+      <p><strong>CSVを読む：</strong><code>csv.DictReader(f)</code> は、1行目を列名として、各行を辞書で返します。<code>row["金額"]</code> のように列名で値が取れるので、列の順番を覚える必要がありません。開くときは <code>open(..., encoding="utf-8", newline="")</code> が定番の形です。</p>
+      <p><strong>集計の型：</strong>費目別の合計は、辞書に「なければ0から始めて足す」という型で作ります。<code>totals[row["費目"]] = totals.get(row["費目"], 0) + amount</code> の <code>get</code> の第2引数が「まだ無い費目のときの開始値」です。このレッスンの家計簿（7行）では、食費6450円・交通費1700円・娯楽1800円、合計9950円になります。以前、データをコードに直接書いて集計した家計簿と同じ数字です。データの置き場所がファイルに変わっただけで、集計の考え方は同じです。</p>
+      <p><strong>JSONで保存する：</strong><code>json.dumps(データ, ensure_ascii=False, indent=2)</code> で、辞書を読みやすいJSON文字列に変えます。<code>ensure_ascii=False</code> は日本語をそのまま出す指定、<code>indent=2</code> は改行と字下げで整形する指定です。できた文字列を <code>Path("summary.json").write_text(..., encoding="utf-8")</code> でファイルに書けば、他のプログラムからも使える集計結果の完成です。費目を金額の多い順に並べるには <code>sorted(totals.items(), key=lambda kv: kv[1], reverse=True)</code> を使います。</p>
+      <p><strong>ファイル整理ツール：</strong>同じ道具の組み合わせで、フォルダの中身を拡張子ごとに振り分ける道具も作れます。<code>p.suffix</code> で拡張子を取り、対応表にない拡張子は <code>folders.get(p.suffix, "その他")</code> の既定値で「その他」に入れます。移動先のフォルダを <code>mkdir(exist_ok=True)</code> で作ってから <code>p.rename(移動先)</code> で移動するのが順序です。完成形は深掘りに置きました。</p>
+      <p>⚠ 先回り1（中心）：<strong>CSVの値はすべて文字列です。</strong><code>row["金額"]</code> は <code>"3200"</code> という文字列なので、そのまま足すと <code>"3200" + "500"</code> が <code>"3200500"</code> という文字列の連結になってしまいます。計算の前に必ず <code>int()</code> で数に直します。</p>
+      <p>⚠ 先回り2：<strong><code>newline=""</code> と列名に注意。</strong><code>open()</code> の <code>newline=""</code> を忘れると、WindowsでCSVの書き出しに空行が入ります。また、<code>row["費目"]</code> の列名がCSV側の列名と1文字でも違うと <code>KeyError</code> になります。</p>
+      <p>⚠ 先回り3：<strong>JSONに書けないものがあります。</strong>JSONはダブルクォートだけの形式で、シングルクォートはエラーになります。また、集合（set）はJSONに対応する型に無いため、<code>json.dumps()</code> に渡すと <code>TypeError</code> になります。集合を保存したいときは <code>sorted()</code> でリストに変えてから渡します。</p>
+      <p>⚠ 先回り4：<strong><code>rename()</code> の前に <code>mkdir()</code>。</strong>移動先のフォルダが無いまま <code>Path.rename()</code> を呼ぶと <code>FileNotFoundError</code> になります。先にフォルダを作るのが順序です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">CSVファイルを開く</div><div class="arrow">↓</div>
+        <div class="node">DictReader で1行ずつ辞書に</div><div class="arrow">↓</div>
+        <div class="node">int() して費目別に加算</div><div class="arrow">↓</div>
+        <div class="node">合計と費目別が完成</div><div class="arrow">↓</div>
+        <div class="node">json.dumps で整形する</div><div class="arrow">↓</div>
+        <div class="node">ファイルに保存</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">「読む（csv）→ 集める（辞書）→ 保存する（json＋pathlib）」が実務の基本の流れです。道具は流れの各場所に1つずつはまります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p>このページの実行環境では <code>csv</code>・<code>json</code>・<code>pathlib</code> は使えません。そこで、①と②は「集計の考え方」を辞書だけで再現してこのページで試し、実際にファイルを読み書きする③は自分のパソコン（実環境）で試す課題に分けています。</p>
+      <p><strong>① 写経（このページで実行できます）：</strong>下の欄のコードをそのまま実行して、「費目別: {'食費': 6450, '交通費': 1700, '娯楽': 1800} 合計: 9950 円」が出ることを確認しましょう。CSVの行を辞書のリストで代用していますが、集計の型は本物と同じです。</p>
+      <p><strong>② 穴埋め（このページで実行できます）：</strong><code>amount = ___(row["金額"])</code> の <code>___</code> に文字列を数に直す名前を入れ、<code>totals.get(row["費目"], ___)</code> の <code>___</code> に「まだ無い費目のときの開始値」を入れて、①と同じ結果にしてみましょう。</p>
+      <p><strong>③ 自力（実環境で試す）：</strong>家計簿ファイルを実際に読み書きします。(1) 次の7行を <code>kakeibo.csv</code> という名前で保存します（1行目は列名です）。「日付,費目,内容,金額」「2026-12-01,食費,スーパー,3200」「2026-12-02,交通費,電車,500」「2026-12-03,食費,コンビニ,850」「2026-12-04,娯楽,映画,1800」「2026-12-05,食費,スーパー,2400」「2026-12-06,交通費,バス,300」「2026-12-07,交通費,電車,900」。(2) <code>csv.DictReader</code> で読んで費目別と合計を集計し、①と同じ数字になることを確認します。(3) 結果を金額の多い順に並べ、<code>json.dumps(..., ensure_ascii=False, indent=2)</code> で整形して <code>summary.json</code> に保存します。解答例が③の完成形です。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">rows = [
+    {"日付": "2026-12-01", "費目": "食費", "内容": "スーパー", "金額": "3200"},
+    {"日付": "2026-12-02", "費目": "交通費", "内容": "電車", "金額": "500"},
+    {"日付": "2026-12-03", "費目": "食費", "内容": "コンビニ", "金額": "850"},
+    {"日付": "2026-12-04", "費目": "娯楽", "内容": "映画", "金額": "1800"},
+    {"日付": "2026-12-05", "費目": "食費", "内容": "スーパー", "金額": "2400"},
+    {"日付": "2026-12-06", "費目": "交通費", "内容": "バス", "金額": "300"},
+    {"日付": "2026-12-07", "費目": "交通費", "内容": "電車", "金額": "900"},
+]
+totals = {}
+total = 0
+for row in rows:
+    amount = int(row["金額"])
+    totals[row["費目"]] = totals.get(row["費目"], 0) + amount
+    total += amount
+print("費目別:", totals, "合計:", total, "円")</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>csv</code> で読んだ金額が文字列（str）なのはなぜ？</p>
+        <div class="opts">
+          <button data-opt="0">Python の不具合だから</button><button data-opt="1">CSV は文字の表で、どの列が数値かは読み手が int() で決める形式だから</button><button data-opt="2">金額の列だけ特別な扱いだから</button><button data-opt="3">DictReader の設定を間違えたから</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>int()</code> を忘れて <code>"3200" + "500"</code> を計算するとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">3700 になる</button><button data-opt="1">エラーになる</button><button data-opt="2">"3200500" になる（文字列が連結される）</button><button data-opt="3">0 になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>json.dumps(..., ensure_ascii=False)</code> の <code>ensure_ascii=False</code> の役割は？</p>
+        <div class="opts">
+          <button data-opt="0">改行を整える</button><button data-opt="1">ファイルを圧縮する</button><button data-opt="2">数値を文字列に変える</button><button data-opt="3">日本語をそのままの文字で出す</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. 集合（set）を <code>json.dumps()</code> に渡すとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">TypeError になる（JSONに対応する型に集合が無いため）</button><button data-opt="1">リストとして保存される</button><button data-opt="2">辞書として保存される</button><button data-opt="3">その部分だけ無視される</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>ファイル整理ツールの完成形：</strong>拡張子でフォルダに振り分ける道具です。<code>downloads</code> フォルダに report.pdf、photo.jpg、song.mp3、notes.txt、data.csv、photo2.png の6ファイルがある状態で実行すると、文書（data.csv、notes.txt、report.pdf）、画像（photo.jpg、photo2.png）、音楽（song.mp3）に分かれます。</p>
+      <pre>from pathlib import Path
+
+work = Path("downloads")
+folders = {".pdf": "文書", ".jpg": "画像", ".png": "画像",
+           ".mp3": "音楽", ".txt": "文書", ".csv": "文書"}
+for p in sorted(work.iterdir()):
+    if p.is_file():
+        dest = work / folders.get(p.suffix, "その他")
+        dest.mkdir(exist_ok=True)
+        p.rename(dest / p.name)</pre>
+      <p><strong>Counter 版との対比：</strong>件数を数える集計は <code>collections.Counter</code> が得意ですが、金額のような「値を足す」集計は、このレッスンの <code>get</code> の型がそのまま使えます。道具は目的で選びます。</p>
+      <p><strong>CSVへの書き出し：</strong>逆向きの書き出しは <code>csv.DictWriter(f, fieldnames=[...])</code> で行い、最初に <code>writeheader()</code> で列名の行を書きます。開き方は読み込みと同じく <code>newline=""</code> です。</p>
+      <p><strong>JSONの読み直し：</strong>保存した <code>summary.json</code> は <code>json.load(f)</code> や <code>json.loads(文字列)</code> で辞書に戻せます。次のレッスンのグラフ描画では、この集計結果を読んでグラフにする発展課題があります。</p>
+      <p><strong>複数のCSVをまとめる：</strong><code>Path.glob("*.csv")</code> で月ごとのCSVを全部拾い、同じ集計を繰り返せば、年間の集計も同じ型で作れます。</p>
+      <p>まとめ：「読む→集める→保存する」の流れに、道具を1つずつはめるのが実務の設計です。対象バージョンは Python 3.15 です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/csv.html" target="_blank" rel="noopener">csv（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/json.html" target="_blank" rel="noopener">json（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/pathlib.html" target="_blank" rel="noopener">pathlib（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-8 pathlib＋csv＋json 実務応用 — 家計簿CSVを集計してJSONに保存する（読むだけ版）</h2>
+    <p>家計簿のCSVファイルを読み、費目ごとに集計して、結果をJSONファイルに保存する実用品を作ります。CSVを読む道具、集計する辞書、保存する道具を、目的に合わせて組み合わせるのが設計の中心です。</p>
+    <p>CSVから読んだ値はすべて文字列なので、金額は計算の前に数に直します。直し忘れると、数字同士がくっついた文字列になってしまいます。集計は「なければ0から始めて足す」という型で書きます。</p>
+    <p>結果は、日本語をそのまま残す指定と、見やすく整形する指定を付けてJSONにし、ファイルへ保存します。パソコンでは、CSVの行が流れて集計の数字が増えていく様子を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'totals[row["費目"]] = totals.get(row["費目"], 0) + amount',
+  tokens: ["totals", "[", 'row["費目"]', "]", " = ", "totals.get", "(", 'row["費目"]', ", 0)", " + ", "amount"],
+  steps: [
+    { hl: [5, 6, 7, 8, 9], focus: "初めての費目は0から", note: "1行目は食費3200円です。totals はまだ空なので、get は既定値の 0 を返し、そこへ 3200 が足されます。", code: "1行目: 食費 3200", bubble: "食費: 3200" },
+    { hl: [0, 1, 2, 3], focus: "新しい費目の箱ができる", note: "2行目は交通費500円です。新しい費目の箱ができて、500 が入ります。", code: "2行目: 交通費 500", bubble: "交通費: 500" },
+    { hl: [5, 6, 7, 8, 9, 10], focus: "ある費目は今の値に足す", note: "3行目は食費850円です。get が今の値 3200 を返すので、4050 になります。", code: "3行目: 食費 850", bubble: "食費: 4050" },
+    { hl: [0, 10], focus: "7行で集計が完成", note: "残りの行も同じ型で足していくと、食費6450円・交通費1700円・娯楽1800円、合計9950円で集計が完成します。", code: "全7行の集計", bubble: "合計: 9950" },
+    { hl: [5], focus: "JSONに整形して保存", note: "集計結果は json.dumps で整形し、ファイルに保存します。他のプログラムからも使える形になります。", code: "json.dumps(result, ensure_ascii=False, indent=2)", bubble: "summary.json" }
+  ],
+  quiz: [
+    { answer: 1, why: "CSV は文字の表です。数値として使う列は、読み手が int() で直して初めて計算できます。" },
+    { answer: 2, why: "文字列同士の + は連結です。\"3200\" + \"500\" は \"3200500\" になり、計算にはなりません。" },
+    { answer: 3, why: "ensure_ascii=False にすると、日本語が \\uXXXX の形ではなく、そのままの文字で出ます。読みやすさのための指定です。" },
+    { answer: 0, why: "JSONに対応する型は dict・list・str・int・float・bool・None です。集合は sorted() でリストに変えてから渡します。" }
+  ],
+  answerCode: 'import csv\nimport json\nfrom pathlib import Path\n\ncsv_path = Path("kakeibo.csv")\ntotals = {}\ntotal = 0\nwith open(csv_path, encoding="utf-8", newline="") as f:\n    for row in csv.DictReader(f):\n        amount = int(row["金額"])\n        totals[row["費目"]] = totals.get(row["費目"], 0) + amount\n        total += amount\nprint("費目別:", totals, "合計:", total, "円")\n\nresult = {"合計": total, "費目別": dict(sorted(totals.items(), key=lambda kv: kv[1], reverse=True))}\njson_text = json.dumps(result, ensure_ascii=False, indent=2)\nprint(json_text)\nPath("summary.json").write_text(json_text, encoding="utf-8")',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "表のファイルは、文字の表として読み込まれます。金額も、最初は文字として届くので、計算の前に、数に直す必要があります。直し忘れると、数字同士がくっついた文字になってしまいます。集計は、費目ごとの入れ物を用意して、読んだ行を、ひとつずつ加えていくのが型です。初めて見る費目では、ゼロから始める工夫が要ります。この家計簿では、合計が、きゅうせんきゅうひゃくごじゅう円になります。集計の結果は、日本語をそのまま残す指定と、見やすく改行する指定を付けて整え、ファイルに保存します。そうすると、ほかの道具からも使える形になります。左のステージで、行が流れて、集計の数字が増えていく様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

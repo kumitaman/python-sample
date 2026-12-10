@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-6 collections でアンケート集計と履歴を作る | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-6 collections でアンケート集計と履歴を作る</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>「数える・分ける・覚える」は、集計仕事の基本の3動作です。<code>collections</code> モジュールには、そのための専用の道具が揃っています。中心は3点です。① 数える <code>Counter</code>、② キーごとに分ける <code>defaultdict</code>、③ 直近だけ覚える <code>deque</code>。</p>
+      <p><strong>数えられる：</strong><code>Counter(answers)</code> に回答のリストを渡すだけで、<code>{'満足': 4, '普通': 2, '不満': 1, 'とても満足': 1}</code> のように出現回数を数えた辞書ができます。<code>c.most_common(2)</code> は多い順に2件を <code>[('満足', 4), ('普通', 2)]</code> の形（要素と回数のペアのリスト）で返します。割合は <code>c['満足'] / sum(c.values())</code> で出せて、この例では50%です。<strong>分けられる：</strong><code>defaultdict(list)</code> は、まだないキーにアクセスすると自動で空リストを用意してくれる辞書です。「回答ごとに、答えた人をリストに分ける」が、初期化の心配なしに書けます。<strong>覚えられる：</strong><code>deque(maxlen=3)</code> は、最大で3件だけを覚える列です。4件目を入れると、一番古いものが自動で捨てられます。ブラウザの「最近見たページ」と同じ仕組みです。</p>
+      <p>取り込み方は <code>from collections import Counter, defaultdict, deque</code> の形です。<code>import collections</code> と書いただけでは、<code>Counter</code> という名前は使えません。</p>
+      <p>⚠ 先回り1（中心）：<strong>Counter は、存在しないキーを読んでもエラーになりません。</strong>普通の辞書なら <code>KeyError</code> になるところで、<code>Counter</code> は <code>0</code> を返します。便利な反面、「0回＝まだ1回も出ていない」のか「そもそも集計対象にない項目か」の区別がつきません。大事な判定では <code>in</code> で存在を確認する習慣をつけましょう。</p>
+      <p>⚠ 先回り2：<strong>defaultdict は、読むだけでキーが作られます。</strong><code>by_answer["すごく不満"]</code> と読んだ瞬間に、そのキーと空リストが登録されてしまいます。「あるかどうか確かめただけ」のつもりが、辞書を書き換えているのです。存在確認だけなら <code>in</code> を使います。</p>
+      <p>⚠ 先回り3：<strong>deque は、maxlen を超えた分を黙って捨てます。</strong>警告もエラーも出ません。「履歴が全部残っている」と思い込んでいると事故になります。<code>maxlen</code> を決めた理由は、コメントに書いておくのが安全です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">回答のリストを用意する</div><div class="arrow">↓</div>
+        <div class="node">Counter で数える</div><div class="arrow">↓</div>
+        <div class="node">most_common で多い順に並べる</div><div class="arrow">↓</div>
+        <div class="node">defaultdict で人ごとに分ける</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">集計の流れは「集めて、数えて、並べる」です。数える係が Counter、並べるのが most_common、分けるのが defaultdict だと覚えると、道具の選択で迷いません。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行して、「集計: {'満足': 4, '普通': 2, '不満': 1, 'とても満足': 1}」「満足と答えた人: ['A', 'C', 'E', 'H']」などが出ることを確認しましょう（A〜Hは回答者の記号です）。</p>
+      <p><strong>② 穴埋め：</strong>2か所を補います。多い順に取り出す <code>top = c.___(2)</code> の <code>___</code> に命令の名前を入れてください。もう1つ、「キーごとにリストに分ける辞書」を作る <code>by_answer = ___(list)</code> の <code>___</code> にも、道具の名前が入ります。</p>
+      <p><strong>③ 自力：</strong>給食メニューの人気投票を集計しましょう。<code>votes = ["カレー", "ラーメン", "カレー", "寿司", "カレー", "ラーメン", "うどん", "カレー", "寿司"]</code> を <code>Counter</code> で数え、1位のメニューと、その割合（<code>:.0%</code> の書式）を表示してください（1位はカレーで4票、割合は44%が正解です）。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">from collections import Counter, defaultdict, deque
+
+answers = ["満足", "普通", "満足", "不満", "満足", "とても満足", "普通", "満足"]
+c = Counter(answers)
+print("集計:", dict(c))
+print("多い順:", c.most_common(2))
+print("満足の割合:", f"{c['満足'] / sum(c.values()):.0%}")
+
+people = ["A", "B", "C", "D", "E", "F", "G", "H"]
+by_answer = defaultdict(list)
+for person, ans in zip(people, answers):
+    by_answer[ans].append(person)
+print("満足と答えた人:", by_answer["満足"])
+print("存在しないキーを読む:", c["すごく不満"], by_answer["すごく不満"])
+
+history = deque(maxlen=3)
+for page in ["トップ", "商品一覧", "商品A", "カート", "注文完了"]:
+    history.append(page)
+    print("訪問:", page, "→ 履歴:", list(history))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>Counter</code> で、まだ1回も出ていないキーを読むとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">KeyError になる</button><button data-opt="1">0 が返る（エラーにならない）</button><button data-opt="2">None が返る</button><button data-opt="3">キーが削除される</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>defaultdict</code> が、普通の辞書の <code>.get()</code> と一番違う点は？</p>
+        <div class="opts">
+          <button data-opt="0">読むだけで、新しいキーが自動で作られる</button><button data-opt="1">キーを数字しか使えない</button><button data-opt="2">値が自動で2倍になる</button><button data-opt="3">読み取りが禁止されている</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>deque(maxlen=3)</code> に4件目を追加するとどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">エラーになる</button><button data-opt="1">一番新しいものが入らない</button><button data-opt="2">一番古いものが自動で捨てられる</button><button data-opt="3">maxlen が自動で4に増える</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>c.most_common(2)</code> の戻り値の形は？</p>
+        <div class="opts">
+          <button data-opt="0">辞書 {要素: 回数}</button><button data-opt="1">（要素, 回数）のペアのリストで、多い順</button><button data-opt="2">要素だけのリストで、五十音順</button><button data-opt="3">回数だけの合計値</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>Counter.update() は「置き換え」ではなく「加算」：</strong>辞書の <code>update()</code> は値を上書きしますが、<code>Counter.update()</code> は回数を足し合わせます。集計を2回に分けて行い、あとで合算したいときに便利です。同じ名前で意味が違うので、対象が <code>Counter</code> かどうかを意識します。</p>
+      <p><strong>OrderedDict と namedtuple：</strong><code>collections</code> には、並び順を保つ辞書 <code>OrderedDict</code>（今の Python では普通の辞書も順序を保つため、出番は減りました）や、名前付きのタプル <code>namedtuple</code> もあります。どちらも「専用の道具が用意されている」ことだけ覚えておけば十分です。</p>
+      <p><strong>deque の得意・不得意：</strong><code>deque</code> は両端の出し入れが速い代わりに、真ん中の要素を取り出すのは遅い作りです。「直近の履歴」のように端だけを触る仕事に向いています。真ん中をよく触るなら、普通のリストの方が向いています。</p>
+      <p>まとめ：数える Counter、分ける defaultdict、直近だけ覚える deque。集計の3動作に、それぞれ専用の道具があります。対象バージョンは Python 3.15 です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/collections.html" target="_blank" rel="noopener">collections（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-6 collections でアンケート集計と履歴を作る（読むだけ版）</h2>
+    <p><code>Counter</code> は、リストを渡すだけで出現回数を数えてくれる辞書です。<code>most_common()</code> で多い順に並べられます。存在しないキーを読んでもエラーにならず、0が返るのが特徴です。</p>
+    <p><code>defaultdict</code> は、まだないキーに触ると初期値を自動で用意してくれる辞書で、「キーごとにリストに分ける」仕事に向いています。ただし、読むだけでキーが作られる点に注意が必要です。</p>
+    <p><code>deque</code> に最大件数を決めておくと、古いものから自動で捨てられ、直近の履歴だけを覚えられます。パソコンでは、回答が集計表に加算されていく様子を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'c = Counter(answers)',
+  tokens: ["c", " = ", "Counter", "(", "answers", ")"],
+  steps: [
+    { hl: [4], focus: "回答が1つずつ届く", note: "アンケートの回答がリストに並んでいます。8人分の回答を数えるのが仕事です。", code: "answers" },
+    { hl: [2, 3, 4], focus: "Counter が数える", note: "Counter にリストを渡すと、回答ごとに出現回数を数えます。新しい回答が来るたびに、その欄が +1 されます。", code: "Counter(answers)" },
+    { hl: [0, 1], focus: "集計表ができる", note: "集計は {'満足': 4, '普通': 2, '不満': 1, 'とても満足': 1} です。「満足」が一番多いことが一目で分かります。", code: "c", bubble: "満足: 4" },
+    { hl: [2], focus: "多い順に並べる", note: "most_common(2) で多い順に2件を取り出します。[('満足', 4), ('普通', 2)] の形で返ります。", code: "c.most_common(2)", bubble: "[('満足', 4), ('普通', 2)]" },
+    { hl: [4], focus: "履歴は直近3件だけ", note: "deque(maxlen=3) は、新しいページが入ると一番古いものを左から押し出します。直近3件だけが残ります。", code: "deque(maxlen=3)", bubble: "['商品A', 'カート', '注文完了']" }
+  ],
+  quiz: [
+    { answer: 1, why: "Counter は存在しないキーでも 0 を返します。普通の辞書の KeyError とは違うので、区別が必要なときは in で確認します。" },
+    { answer: 0, why: "defaultdict は、ないキーに触れた時点で初期値ごとキーを作ってしまいます。.get() は読むだけです。" },
+    { answer: 2, why: "maxlen を超えると、古い方（左端）から自動で捨てられます。警告は出ません。" },
+    { answer: 1, why: "most_common は（要素, 回数）のタプルを多い順に並べたリストを返します。" }
+  ],
+  answerCode: 'from collections import Counter\n\nvotes = ["カレー", "ラーメン", "カレー", "寿司", "カレー", "ラーメン", "うどん", "カレー", "寿司"]\nc = Counter(votes)\nprint("集計:", dict(c))\ntop, count = c.most_common(1)[0]\nprint("1位:", top, count, "票")\nprint("1位の割合:", f"{count / sum(c.values()):.0%}")',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "数える、分ける、覚える。この、みっつの動作には、それぞれ専用の道具があります。数える道具は、リストを渡すだけで、ものごとの出現回数を数えてくれます。多い順に並べることもできます。ただし、まだ出ていないものを読んでも、エラーにはならず、ゼロが返ります。分ける道具は、まだない項目に触ると、初期値を自動で用意してくれる辞書です。便利な反面、読むだけで項目が作られてしまう点に注意が必要です。覚える道具は、最大の件数を決めておくと、古いものから自動で捨ててくれます。最近見たページの履歴と、同じ仕組みです。左のステージで、回答が集計表に加わっていく様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-9 requests＋json（Web API）— インターネットからデータを取る | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-9 requests＋json（Web API）— インターネットからデータを取る</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>ここからは、自分のパソコンの中にないデータを扱います。Web API は、決まったURLにアクセスすると、決まった形（JSON）でデータを返してくれる窓口です。<code>requests</code> は、その窓口へデータを取りに行くための外部ライブラリです。</p>
+      <p><strong>取りに行く流れ：</strong>まず、結果が毎回同じになる練習用API（JSONPlaceholder）のTODOデータで流れをつかみます。<code>requests.get(url, timeout=10)</code> で取りに行き、届いた応答の <code>r.status_code</code> で成功・失敗を確かめ、<code>r.json()</code> でJSONを辞書に変えます。あとは辞書のキーをたどるだけです。<code>data["title"]</code> のように、JSONの構造は「辞書の入れ子」として読めます。</p>
+      <p><strong>条件を付けて取る：</strong>天気予報API（Open-Meteo、キー不要）では、場所や欲しい項目を <code>params</code> に辞書で渡します。辞書はURLの <code>?latitude=35.68&amp;longitude=139.69&amp;...</code> という形に自動で変換されます。URLを文字列で組み立てるより安全で読みやすい方法です。応答は <code>w["current"]["temperature_2m"]</code> のように入れ子をたどって読みます。天気の値は実行のたびに変わります。変わらないのは「キーと単位の形」の方なので、教材では形が同じことを確かめます。</p>
+      <p>⚠ 先回り1（中心）：<strong><code>timeout</code> は必ず付けます。</strong><code>timeout=10</code> は「応答を待つのは10秒まで」という指定です。付けないと、サーバーが応答しないときにプログラムがずっと待ち続けてしまいます。</p>
+      <p>⚠ 先回り2：<strong><code>status_code</code> を確かめてから <code>.json()</code> を呼びます。</strong>200は成功、404は「見つからない」、500はサーバー側のエラーです。存在しないIDでは本文が空の辞書 <code>{}</code> になるため、確かめずに使うと <code>KeyError</code> になります。<code>if r.status_code == 200:</code> で分岐するのが型です。</p>
+      <p>⚠ 先回り3：<strong>失敗は「自分のせい」とは限りません。</strong>接続できないときは <code>requests.exceptions.ConnectionError</code> になります。また、応答のキー名の綴りを間違えると <code>KeyError</code> になります。APIの応答の構造は、使う前に確かめておくものです（深掘り参照）。</p>
+      <p>⚠ 先回り4：<strong>APIには利用規約と回数制限があります。</strong>このレッスンでは1回ずつ呼ぶ例だけを扱います。ループで大量に呼ぶような使い方はしません。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">URLと params を用意する</div><div class="arrow">↓</div>
+        <div class="node">requests.get で取りに行く</div><div class="arrow">↓</div>
+        <div class="node">status_code を確かめる</div><div class="arrow">↓</div>
+        <div class="node">200なら .json() で辞書にする</div><div class="arrow">↓</div>
+        <div class="node">キーをたどって値を取り出す</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">「取りに行く→番号を確かめる→辞書にしてたどる」がAPI利用の型です。確かめる工程を省かないことが、事故を防ぐ要点です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><code>requests</code> は外部ライブラリで、インターネットへの通信も必要なため、このページの実行環境では動きません。練習は「考え方を追う部分（このページで実行できます）」と「実環境で試す課題」に分けています。</p>
+      <p><strong>考え方を追う（このページで実行できます）：</strong>下の欄のコードは、本物のAPIの応答を辞書で再現したものです。実行すると、実環境でTODOデータを取ったときと同じ「タイトル: delectus aut autem 完了: False ユーザー: 1」が出ます。応答が辞書になれば、あとはキーをたどるだけだということを確かめましょう。</p>
+      <p><strong>実環境の準備：</strong>まだ <code>requests</code> が入っていない場合は、コマンドラインで <code>python -m pip install requests</code> を実行して入れてください（必要な仲間のライブラリも一緒に入ります）。</p>
+      <p><strong>① 写経（実環境で試す）：</strong>次のコードをファイルに保存して実行し、「status: 200」「タイトル: delectus aut autem 完了: False ユーザー: 1」「Content-Type: application/json; charset=utf-8」「存在しないIDのstatus: 404」が出ることを確認しましょう。このAPIの返すデータは固定されているため、結果は毎回同じです。</p>
+      <pre>import requests
+
+r = requests.get("https://jsonplaceholder.typicode.com/todos/1", timeout=10)
+print("status:", r.status_code)
+data = r.json()
+print("タイトル:", data["title"], "完了:", data["completed"], "ユーザー:", data["userId"])
+print("Content-Type:", r.headers.get("Content-Type"))
+
+r404 = requests.get("https://jsonplaceholder.typicode.com/todos/999999", timeout=10)
+print("存在しないIDのstatus:", r404.status_code)</pre>
+      <p><strong>② 穴埋め（実環境で試す）：</strong>天気を取るコードの <code>___</code> を補います。<code>requests.get(url, params={...}, timeout=___)</code> には待つ秒数を、<code>if r.___ == 200:</code> には成功・失敗を表す番号の名前を入れて、東京の現在気温が表示されるようにしてみましょう（気温の値は実行のたびに変わります）。</p>
+      <p><strong>③ 自力（実環境で試す）：</strong>自分の街の緯度・経度を調べ（調べ方は深掘り参照）、天気APIから現在気温と今日の最高・最低気温を表示するプログラムを作りましょう。解答例は東京（緯度35.68、経度139.69）の完成形です。緯度・経度を自分の街のものに変えれば、そのまま使えます。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">data = {"userId": 1, "id": 1, "title": "delectus aut autem", "completed": False}
+print("タイトル:", data["title"], "完了:", data["completed"], "ユーザー:", data["userId"])</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>requests.get()</code> の <code>params</code> の役割は？</p>
+        <div class="opts">
+          <button data-opt="0">応答を待つ秒数を決める</button><button data-opt="1">辞書で渡した条件が、URLの ?key=value の形に変換されて送られる</button><button data-opt="2">応答をJSONに変える</button><button data-opt="3">エラーを防ぐおまじない</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>timeout=10</code> を付ける理由は？</p>
+        <div class="opts">
+          <button data-opt="0">10秒で必ずデータが届くから</button><button data-opt="1">サーバーが応答しないときに、ずっと待ち続けないため</button><button data-opt="2">通信が速くなるから</button><button data-opt="3">10回まで再試行するため</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>status_code</code> の 200 と 404 の意味は？</p>
+        <div class="opts">
+          <button data-opt="0">200はエラー、404は成功</button><button data-opt="1">どちらも成功で、速さの違い</button><button data-opt="2">200は成功、404は「見つからない」</button><button data-opt="3">200は午前、404は午後の応答</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>response.json()</code> と <code>json.loads()</code> の関係は？</p>
+        <div class="opts">
+          <button data-opt="0">まったく別の働きで、関係はない</button><button data-opt="1">どちらもJSONを辞書などに変える働きで、response.json() は応答の本文に対してそれを行う</button><button data-opt="2">json.loads() は通信専用である</button><button data-opt="3">response.json() は辞書をJSONに変える</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>応答を先に目で確かめる：</strong>APIのURLは、ブラウザで直接開いて中身を見ることができます。使う前に応答のJSONを開き、キー名と入れ子の構造を確かめておくと、<code>KeyError</code> の多くは防げます。</p>
+      <p><strong>緯度・経度の調べ方：</strong>地図サービスで場所を表示し、地点の情報や右クリックメニューから緯度・経度を確認できます。東京は緯度35.68、経度139.69です。自分の街の値を <code>params</code> に入れれば、その街の天気になります。</p>
+      <p><strong>取るだけでなく送る：</strong>データを送る側の操作（POST）は発展編の題材です。このレッスンでは「取る」（GET）だけを扱います。</p>
+      <p><strong>取ったデータの保存：</strong>応答の辞書は、前のレッスンの <code>json</code> の道具でそのままファイルに保存できます。「APIで取る→ファイルに残す」を組み合わせると、天気の記録のような実用品になります。</p>
+      <p><strong>利用規約と回数制限：</strong>APIごとに利用規約と、呼べる回数の上限が決まっています。公開されている範囲で、必要な回数だけ呼ぶのがマナーです。</p>
+      <p>まとめ：「取りに行く→番号を確かめる→辞書にしてたどる」がAPIの型です。対象バージョンは Python 3.15 です。</p>
+      <p>公式ガイド: <a href="https://requests.readthedocs.io/en/latest/user/quickstart/" target="_blank" rel="noopener">requests クイックスタート</a></p>
+      <p>公式ドキュメント: <a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener">Open-Meteo API ドキュメント</a></p>
+      <p>公式ガイド: <a href="https://jsonplaceholder.typicode.com/guide/" target="_blank" rel="noopener">JSONPlaceholder ガイド</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/json.html" target="_blank" rel="noopener">json（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-9 requests＋json（Web API）— インターネットからデータを取る（読むだけ版）</h2>
+    <p>Web APIは、決まったURLにアクセスすると、決まった形でデータを返してくれる窓口です。<code>requests</code> というライブラリで取りに行き、届いたデータを辞書として読みます。天気予報のような、自分のパソコンの中にないデータが扱えるようになります。</p>
+    <p>取りに行くときは、応答を待つ秒数の上限を必ず決めます。また、データを読む前に、成功したかどうかを番号で確かめます。成功は200、見つからない場合は404です。確かめてから中身を読むのが、事故を防ぐ型です。</p>
+    <p>中身は入れ子になった辞書として届くので、キーを順にたどって欲しい値を取り出します。パソコンでは、データの箱が返ってくる様子を見ながら、読み取りの考え方を練習できます。実際の通信を伴う課題は、自分のパソコンで試す形になっています。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'data = r.json()',
+  tokens: ["data", " = ", "r", ".", "json", "(", ")"],
+  steps: [
+    { hl: [2, 3, 4, 5, 6], focus: "取りに行く", note: "requests.get でAPIの窓口へデータを取りに行きます。timeout=10 は「待つのは10秒まで」の指定です。", code: 'requests.get("https://jsonplaceholder.typicode.com/todos/1", timeout=10)', bubble: "送信" },
+    { hl: [2], focus: "番号を確かめる", note: "届いた応答の status_code を確かめます。200 は成功です。", code: "r.status_code", bubble: "200" },
+    { hl: [0, 1, 2, 3, 4, 5, 6], focus: "JSONを辞書にする", note: ".json() で応答の本文を辞書に変えます。ここからは、普通の辞書と同じ読み方です。", code: "data = r.json()", bubble: "辞書になった" },
+    { hl: [0], focus: "キーをたどる", note: "キーを指定して値を取り出します。TODOのタイトルは delectus aut autem です。", code: 'data["title"]', bubble: "delectus aut autem" },
+    { hl: [2], focus: "404のときは読まない", note: "存在しないIDでは status_code が 404 になります。本文を読む前に番号を確かめるのが型です。", code: "r.status_code", bubble: "404" }
+  ],
+  quiz: [
+    { answer: 1, why: "params に辞書を渡すと、URLの ? 以降の条件に自動で変換されます。文字列で組み立てるより安全で読みやすい方法です。" },
+    { answer: 1, why: "timeout は応答を待つ上限です。付けないと、応答のないサーバーの前でプログラムが待ち続けてしまいます。" },
+    { answer: 2, why: "200は成功、404は「見つからない」です。.json() を呼ぶ前に status_code を確かめるのが型です。" },
+    { answer: 1, why: "response.json() は、応答の本文に対して json.loads() と同じ「JSONを辞書などに変える」働きをします。" }
+  ],
+  answerCode: 'import requests\n\nr = requests.get(\n    "https://api.open-meteo.com/v1/forecast",\n    params={"latitude": 35.68, "longitude": 139.69, "current": "temperature_2m",\n            "daily": "temperature_2m_max,temperature_2m_min", "timezone": "Asia/Tokyo"},\n    timeout=10)\nprint("status:", r.status_code)\nw = r.json()\nprint("現在気温:", w["current"]["temperature_2m"], w["current_units"]["temperature_2m"])\nprint("今日の最高/最低:", w["daily"]["temperature_2m_max"][0], "/", w["daily"]["temperature_2m_min"][0])\nprint("取得日:", w["daily"]["time"][0])',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "このレッスンでは、インターネットの向こうにあるデータを、取りに行きます。相手は、決まった住所に、決まった形でデータを返してくれる窓口です。取りに行くときは、待ち時間の上限を必ず決めます。相手が応答しないときに、待ち続けてしまわないためです。データが届いたら、まず成功したかどうかを、番号で確かめます。成功の番号は、にひゃくです。見つからない場合は、よんひゃくよんが返ります。確かめてから中身を読むのが、事故を防ぐ型です。中身は、入れ子になった辞書として届くので、キーを順にたどって、欲しい値を取り出します。左のステージで、データの箱が返ってくる様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

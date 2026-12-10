@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-10 matplotlib（グラフ描画）— 得点の棒グラフと月別支出の折れ線グラフ | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-10 matplotlib（グラフ描画）— 得点の棒グラフと月別支出の折れ線グラフ</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>応用編の締めくくりは「見える化」です。集計した数字は、グラフにすると一目で伝わります。<code>matplotlib</code> はグラフ描画の定番ライブラリで、<code>matplotlib.pyplot</code> を <code>plt</code> という略称で読み込むのが決まりの形です。外部ライブラリとしては、前のレッスンの <code>requests</code> に続く2つ目です。</p>
+      <p><strong>棒グラフの型：</strong><code>plt.figure()</code> で新しい図を用意し、<code>plt.bar(ラベル, 値)</code> で棒を描きます。平均のような基準線は <code>plt.axhline(値, color="red", linestyle="--", label="平均")</code> で引きます。仕上げに <code>plt.title()</code> でタイトル、<code>plt.ylabel()</code> で軸の名前、<code>plt.legend()</code> で凡例を付け、<code>plt.savefig("scores.png")</code> で画像ファイルに保存して <code>plt.close()</code> で閉じます。得点 [82, 65, 90, 74, 58] の平均は73.8なので、平均線はその高さに引かれます。</p>
+      <p><strong>折れ線グラフ：</strong>月ごとの変化は <code>plt.plot(x, y, marker="o", label="食費")</code> の折れ線が向いています。<code>marker</code> は点の形（<code>"o"</code> は丸、<code>"s"</code> は四角）、<code>label</code> は凡例に出る名前です。<code>plot</code> を2回呼べば、食費と交通費のような2系列を重ねて描けます。</p>
+      <p><strong>画面なしでも描く指定：</strong>冒頭の <code>matplotlib.use("Agg")</code> は「画面を使わずに描く」ための指定です。これがあると、画面のない環境でも <code>savefig()</code> で画像を書き出せます。このレッスンでは、表示ではなく保存を主とするため、この指定を使う形に統一します。</p>
+      <p>⚠ 先回り1（中心）：<strong>日本語のタイトルやラベルは、環境によっては文字化けします。</strong>既定のフォントに日本語が無い環境では、文字が□（四角）になってしまいます。その場合は、ラベルを英字にする（"Score"、"Month" など）のが簡単な対処です。日本語フォントを指定する方法は深掘りで名前だけ紹介します。</p>
+      <p>⚠ 先回り2：<strong>x と y の長さはそろえます。</strong>月の数が6で金額の数が5のように長さが違うと、<code>ValueError: x and y must have same first dimension</code> になります。描く前に <code>len()</code> で長さが同じか確かめるのが習慣です。</p>
+      <p>⚠ 先回り3：<strong><code>use("Agg")</code> の順序と、<code>figure()</code> の呼び忘れ。</strong><code>matplotlib.use("Agg")</code> は <code>import matplotlib.pyplot</code> の後に書くと効きません。必ず前に書きます。また、2つ目のグラフを描く前に <code>plt.figure()</code> を呼ばないと、1つ目の図に重なって描かれてしまいます。</p>
+      <p>⚠ 先回り4：<strong><code>show()</code> だけでは何も残らないことがあります。</strong><code>plt.show()</code> は画面への表示用で、画面のない環境では画像が残りません。結果を残すなら <code>savefig()</code> が主役です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">データを用意する</div><div class="arrow">↓</div>
+        <div class="node">figure() で新しい図を作る</div><div class="arrow">↓</div>
+        <div class="node">bar() / plot() で描く</div><div class="arrow">↓</div>
+        <div class="node">タイトル・軸・凡例を付ける</div><div class="arrow">↓</div>
+        <div class="node">savefig() でPNGに保存</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">「図を用意→描く→整える→保存する」がグラフ作成の型です。集計のレッスンで作った数字が、ここで目に見える形になります。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><code>matplotlib</code> は外部ライブラリのため、このページの実行環境では動きません。練習は「考え方を追う部分（このページで実行できます）」と「実環境で試す課題」に分けています。</p>
+      <p><strong>考え方を追う（このページで実行できます）：</strong>下の欄のコードを実行して、「得点の平均: 73.8」と「月と食費の長さは同じか: True」が出ることを確認しましょう。平均線を引く高さと、グラフで事故になりやすい「xとyの長さ違い」を、描く前に確かめる習慣の練習です。</p>
+      <p><strong>実環境の準備：</strong>まだ <code>matplotlib</code> が入っていない場合は、コマンドラインで <code>python -m pip install matplotlib</code> を実行して入れてください。</p>
+      <p><strong>① 写経（実環境で試す）：</strong>次のコードをファイルに保存して実行し、<code>scores.png</code> という画像ファイルができることを確認しましょう。開くと、5本の棒と赤い破線の平均線が見えます（環境によっては日本語のタイトルが□になることがあります。その場合は、先回りのとおりラベルを英字に変えてください）。</p>
+      <pre>import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import statistics
+
+plt.figure()
+plt.bar(["A", "B", "C", "D", "E"], [82, 65, 90, 74, 58])
+plt.axhline(statistics.mean([82, 65, 90, 74, 58]), color="red", linestyle="--", label="平均")
+plt.title("テストの得点")
+plt.ylabel("点")
+plt.legend()
+plt.savefig("scores.png")
+plt.close()</pre>
+      <p><strong>② 穴埋め（実環境で試す）：</strong>月別支出の折れ線グラフの <code>___</code> を補います。<code>plt.___(months, food, marker="o", label="食費")</code> には折れ線を描く名前を、<code>plt.___("monthly.png")</code> には画像として保存する名前を入れて、食費 [3200, 2800, 3500, 3000, 3300, 2900] と交通費 [1500, 1200, 1800, 1600, 1400, 1700] の2系列のグラフを完成させましょう（months は1月から6月までの6件です）。</p>
+      <p><strong>③ 自力（実環境で試す）：</strong>自分の得点（5件）を棒グラフにし、平均線を入れて <code>my_scores.png</code> に保存するプログラムを作りましょう。解答例は得点 [70, 85, 60, 95, 78]（平均77.6）の完成形です。数値を自分のものに変えれば、そのまま使えます。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">scores = [82, 65, 90, 74, 58]
+months = ["1月", "2月", "3月", "4月", "5月", "6月"]
+food = [3200, 2800, 3500, 3000, 3300, 2900]
+print("得点の平均:", sum(scores) / len(scores))
+print("月と食費の長さは同じか:", len(months) == len(food))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>bar()</code> と <code>plot()</code> の使い分けは？</p>
+        <div class="opts">
+          <button data-opt="0">bar() はカテゴリごとの量の比較、plot() は時間の流れに沿った変化に向く</button><button data-opt="1">bar() は3D専用、plot() は2D専用</button><button data-opt="2">どちらも同じで、見た目の好みだけの違い</button><button data-opt="3">plot() は棒グラフ、bar() は折れ線グラフ</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>legend()</code> の役割は？</p>
+        <div class="opts">
+          <button data-opt="0">グラフを画像に保存する</button><button data-opt="1">タイトルを大きくする</button><button data-opt="2">label で付けた名前を、凡例として表示する</button><button data-opt="3">平均を自動で計算する</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>savefig()</code> と <code>show()</code> の違いは？</p>
+        <div class="opts">
+          <button data-opt="0">savefig() は画面表示、show() はファイル保存</button><button data-opt="1">savefig() は画像ファイルに保存し、show() は画面に表示する（画面のない環境では残らない）</button><button data-opt="2">どちらもファイルに保存する</button><button data-opt="3">show() の方が高画質になる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>matplotlib.use("Agg")</code> の役割は？</p>
+        <div class="opts">
+          <button data-opt="0">グラフの色を変える</button><button data-opt="1">日本語フォントを指定する</button><button data-opt="2">集計を自動で行う</button><button data-opt="3">画面を使わずに描く指定で、pyplot の import の前に書く</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>日本語フォントの指定：</strong>環境に日本語フォントが入っている場合は、フォントの指定（<code>rcParams</code> のフォント設定）で日本語のタイトルも表示できます。使えるフォント名は環境に依存するため、このレッスンでは扱いません。確実なのは英字ラベルです。</p>
+      <p><strong>色と点の形：</strong><code>color="red"</code> のような色の指定や、<code>marker</code> の形の変更で、系列の見分けが付けやすくなります。色は名前のほか、16進数の記法でも指定できます。</p>
+      <p><strong>ほかのグラフ：</strong>点の集まりを見る散布図（<code>scatter</code>）や、割合を見る円グラフ（<code>pie</code>）もあります。描き方の型は「図を用意→描く→整える→保存」で共通です。</p>
+      <p><strong>集計結果をそのままグラフに：</strong>前のレッスンで保存した <code>summary.json</code> を <code>json</code> で読み直し、費目別の金額を棒グラフにするのが、この章の仕上げの発展課題です。「読む→集める→保存する→見せる」の流れが1本につながります。</p>
+      <p>まとめ：棒は比較、折れ線は変化。平均線と凡例で読みやすくし、<code>savefig()</code> で結果を残すのが型です。対象バージョンは Python 3.15 です。</p>
+      <p>公式ガイド: <a href="https://matplotlib.org/stable/users/explain/quick_start.html" target="_blank" rel="noopener">matplotlib クイックスタート</a></p>
+      <p>公式仕様: <a href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.bar.html" target="_blank" rel="noopener">plt.bar（matplotlib公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.plot.html" target="_blank" rel="noopener">plt.plot（matplotlib公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.savefig.html" target="_blank" rel="noopener">plt.savefig（matplotlib公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-10 matplotlib（グラフ描画）— 得点の棒グラフと月別支出の折れ線グラフ（読むだけ版）</h2>
+    <p><code>matplotlib</code> は、数字をグラフにするライブラリです。カテゴリごとの量を比べるなら棒グラフ、月ごとの変化を追うなら折れ線グラフが向いています。平均の線を1本引くと、全体の水準と比べて高いか低いかが見えてきます。</p>
+    <p>グラフは、画面に表示するだけでなく、画像ファイルに保存できます。画面のない環境でも描けるようにする指定があり、読み込みの順番が決まっているので注意が必要です。また、日本語のタイトルは環境によっては文字化けすることがあり、その場合は英字のラベルに変えるのが簡単な対処です。</p>
+    <p>パソコンでは、棒が伸びて平均の線が引かれる様子を見ながら、グラフを描く前の確かめ方を練習できます。実際の描画の課題は、自分のパソコンで試す形になっています。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'plt.bar(["A", "B", "C", "D", "E"], [82, 65, 90, 74, 58])',
+  tokens: ["plt", ".", "bar", "(", '["A", "B", "C", "D", "E"]', ", ", "[82, 65, 90, 74, 58]", ")"],
+  steps: [
+    { hl: [0], focus: "新しい図を用意する", note: "plt.figure() で新しい図を用意します。描く前のまっさらな画用紙です。", code: "plt.figure()" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7], focus: "棒が5本伸びる", note: "bar() で、AからEまでの5件の得点が棒の高さになります。", code: 'plt.bar(["A", "B", "C", "D", "E"], [82, 65, 90, 74, 58])', bubble: "82, 65, 90, 74, 58" },
+    { hl: [2], focus: "平均線を引く", note: "平均は73.8です。axhline() でその高さに基準線を引くと、各棒が高いか低いかが見えます。", code: "plt.axhline(73.8, color=\"red\", linestyle=\"--\", label=\"平均\")", bubble: "平均 73.8" },
+    { hl: [0], focus: "凡例とタイトルを付ける", note: "legend() で「平均」という凡例を付け、title() と ylabel() で図の意味を書きます。", code: "plt.legend()" },
+    { hl: [0, 1, 2], focus: "画像に保存する", note: "savefig() で scores.png という画像ファイルに保存します。結果がファイルとして残ります。", code: 'plt.savefig("scores.png")', bubble: "scores.png" }
+  ],
+  quiz: [
+    { answer: 0, why: "棒グラフはカテゴリごとの量の比較、折れ線グラフは時間の流れに沿った変化の把握に向いています。" },
+    { answer: 2, why: "legend() は、bar() や plot() に付けた label の名前を凡例として表示します。label を付け忘れると凡例に出ません。" },
+    { answer: 1, why: "savefig() は画像ファイルへの保存、show() は画面への表示です。画面のない環境では show() だけでは何も残りません。" },
+    { answer: 3, why: "Agg は画面を使わない描画の指定です。import matplotlib.pyplot より後に書くと効かないため、前に書きます。" }
+  ],
+  answerCode: 'import matplotlib\nmatplotlib.use("Agg")\nimport matplotlib.pyplot as plt\nimport statistics\n\nscores = [70, 85, 60, 95, 78]\nplt.figure()\nplt.bar(["A", "B", "C", "D", "E"], scores)\nplt.axhline(statistics.mean(scores), color="red", linestyle="--", label="平均")\nplt.title("テストの得点")\nplt.ylabel("点")\nplt.legend()\nplt.savefig("my_scores.png")\nplt.close()\nprint("平均:", statistics.mean(scores))',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "集計した数字は、グラフにすると、ひと目で伝わります。カテゴリごとの量を比べるなら棒グラフ、月ごとの変化を追うなら折れ線グラフが向いています。平均の線をいっぽん引くと、全体の水準と比べて、高いか低いかが見えてきます。グラフは、画面に表示するだけでなく、画像ファイルに保存できます。画面のない環境でも描けるようにする指定があり、読み込みの順番が決まっているので注意が必要です。日本語のタイトルは、環境によっては文字化けすることがあります。その場合は、英字のラベルに変えるのが簡単な対処です。左のステージで、棒が伸びて平均の線が引かれる様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

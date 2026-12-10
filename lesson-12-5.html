@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-5 math と statistics でテスト得点を分析する | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-5 math と statistics でテスト得点を分析する</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>成績表の合計や平均を自分で書けるようになったら、次は標準ライブラリの道具で「数字の集まりを要約する」段階です。題材はテストの得点分析と、乱数で円周率を当てるモンテカルロ法です。中心は4点です。① 平均・中央値・標準偏差で分布を要約する、② 偏差値で集団の中での位置を比べる、③ 切り上げ・切り捨て・四捨五入の使い分け、④ 乱数と数学を組み合わせるモンテカルロ法。</p>
+      <p><strong>要約できる：</strong><code>statistics.mean(scores)</code> が平均、<code>statistics.median(scores)</code> が中央値（並べたときの真ん中。偶数個なら中央2つの平均）、<code>statistics.stdev(scores)</code> が標準偏差（ばらつきの大きさ）です。10人の得点 <code>[82, 65, 90, 74, 58, 93, 71, 88, 69, 77]</code> では、平均76.7、中央値75.5、標準偏差11.47になります。平均と中央値がずれるのは、飛び抜けて高い・低い点があると平均だけが引っ張られるからです。<strong>位置を比べられる：</strong>偏差値は <code>(点数 - 平均) / 標準偏差 * 10 + 50</code> で計算します。平均点の人の偏差値はちょうど50、90点なら61.6、58点なら33.7です。<strong>丸めを使い分ける：</strong><code>math.ceil(76.7)</code> は切り上げで77、<code>math.floor(76.7)</code> は切り捨てで76、<code>round(76.7)</code> は四捨五入で77。どれも戻り値は整数です。</p>
+      <p>モンテカルロ法は、計算の代わりに「乱数でたくさん試して割合から推定する」方法です。1×1の正方形にランダムな点を打ち、原点からの距離が1以下の点の割合は、四分円の面積（π÷4）に近づきます。距離の判定には <code>math.hypot(x, y)</code>（原点からの距離を返す道具）を使い、点の生成には前のレッスンの <code>random.random()</code> を使います。10000点打つと、推定値は3.1352、本物の <code>math.pi</code> との誤差は0.0064まで縮みました。点を増やすほど推定は正確になります。</p>
+      <p>⚠ 先回り1（中心）：<strong>空のリストの平均はエラーです。</strong><code>statistics.mean([])</code> は <code>StatisticsError</code> になります。合計と件数で自分で書いたときとは挙動が違うので、道具に置き換えたら「データが0件のとき」を先に確認します。</p>
+      <p>⚠ 先回り2：<strong>標準偏差はデータ1件では計算できません。</strong><code>stdev</code> も <code>StatisticsError</code> になります。1件だけでは「ばらつき」がそもそも定義できないからです。なお <code>stdev</code> は標本標準偏差（分母は件数−1）で、分母が件数の <code>pstdev</code> とは別物です。このレッスンでは <code>stdev</code> を使います。</p>
+      <p>⚠ 先回り3：<strong>偏差値は「集団の中での位置」であって、点数の良し悪しそのものではありません。</strong>平均点の違うテストでは、同じ90点でも偏差値は変わります。偏差値で比べられるのは「その集団の中でどれくらい上か」だけです。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">得点のリストを用意する</div><div class="arrow">↓</div>
+        <div class="node">mean / median / stdev で要約する</div><div class="arrow">↓</div>
+        <div class="node">偏差値の式で位置に変える</div><div class="arrow">↓</div>
+        <div class="node">結果を表示する</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">数字の集まりは、そのままでは読めません。平均（中心の目安）、中央値（真ん中の人）、標準偏差（ばらつき）の3つに要約すると、集団の姿が見えてきます。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードは得点分析の完成形です。ただし <code>statistics</code> は、このサイト内の実行環境では読み込めません（実行すると読み込みエラーになります）。写経は、自分のパソコンの Python で実行して、「平均: 76.7 中央値: 75.5 標準偏差: 11.47」「90点の偏差値: 61.6」などが出ることを確認しましょう。下の欄のコードは、そのままコピーして使えます。</p>
+      <p><strong>② 穴埋め：</strong>偏差値の式だけなら、サイト内でも実行できます。平均76.7、標準偏差11.47が分かっているものとして、<code>h = (s - ___) / ___ * 10 + 50</code> の2つの <code>___</code> に、平均と標準偏差を入れる変数の名前を入れて、「90点の偏差値: 61.6」「58点の偏差値: 33.7」と表示してみましょう。</p>
+      <p><strong>③ 自力：</strong>モンテカルロ法で円周率を推定しましょう。正方形に点を打ち、四分円の内側に入った割合から推定するプログラムを書き、点の数 <code>N</code> を1000、10000と変えて、誤差がどう変わるか比べてください。解答例は <code>N</code> が10000の完成形です（本物の Python では「内側: 7838 / 10000 推定π: 3.1352 誤差: 0.0064」となります。サイト内環境では乱数の出方が違うため、数字は変わります）。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">import math
+import statistics
+
+scores = [82, 65, 90, 74, 58, 93, 71, 88, 69, 77]
+mean = statistics.mean(scores)
+median = statistics.median(scores)
+sd = statistics.stdev(scores)
+print(f"平均: {mean:.1f}  中央値: {median}  標準偏差: {sd:.2f}  最高: {max(scores)}  最低: {min(scores)}")
+
+for s in [90, 58]:
+    hensachi = (s - mean) / sd * 10 + 50
+    print(f"{s}点の偏差値: {hensachi:.1f}")
+
+print("切り上げ/切り捨て:", math.ceil(76.7), math.floor(76.7), round(76.7))</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. 平均と中央値の違いとして正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0">平均は全員の合計を人数で割ったもの、中央値は並べたときの真ん中</button><button data-opt="1">平均は一番多い値、中央値は一番小さい値</button><button data-opt="2">平均は偶数個専用、中央値は奇数個専用</button><button data-opt="3">違いはない</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. 標準偏差（<code>stdev</code>）が表すのは？</p>
+        <div class="opts">
+          <button data-opt="0">最高点と最低点の差</button><button data-opt="1">データの件数</button><button data-opt="2">平均からどれだけ離れているか（ばらつきの大きさ）</button><button data-opt="3">平均そのもの</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>math.ceil(76.7)</code> と <code>round(76.7)</code> の結果の組み合わせは？</p>
+        <div class="opts">
+          <button data-opt="0">ceil は76、round は76</button><button data-opt="1">ceil は77、round は77</button><button data-opt="2">ceil は76、round は77</button><button data-opt="3">ceil は77、round は76</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. モンテカルロ法で円周率を推定できる理由は？</p>
+        <div class="opts">
+          <button data-opt="0">乱数が円周率を含んでいるから</button><button data-opt="1">点をたくさん打つと、正方形の面積が変わるから</button><button data-opt="2">円の内側に入る点の割合が、四分円の面積の割合に近づくから</button><button data-opt="3">math.pi を乱数で並べ替えるから</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>pstdev と stdev：</strong>標準偏差には2種類あります。<code>pstdev</code> は母標準偏差（分母は件数）、<code>stdev</code> は標本標準偏差（分母は件数−1）です。「手元のデータが集団の全員分か、一部を抜き出した標本か」で使い分けます。テストのクラス全員の分析ならどちらでも大きくは違いませんが、名前が似ているので混同しないこと。</p>
+      <p><strong>最頻値 mode / multimode：</strong>一番よく出る値を返す <code>mode()</code>、同点で複数ある場合に全部返す <code>multimode()</code> もあります。得点より「一番多い回答」のような集計で出番があります。</p>
+      <p><strong>点を増やすと誤差はどうなる：</strong>モンテカルロ法で <code>N</code> を1000、10000、100000と増やすと、誤差はおおよそ「点の数の平方根に反比例」して縮みます。10倍正確にしたいなら、点は100倍必要です。乱数による推定の「効き方」の感覚として覚えておくと、シミュレーション全般で役に立ちます。</p>
+      <p>まとめ：要約する3点セット（平均・中央値・標準偏差）と、位置に直す偏差値、そして乱数で推定するモンテカルロ法が、このレッスンの道具です。対象バージョンは Python 3.15 です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/statistics.html" target="_blank" rel="noopener">statistics（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/math.html" target="_blank" rel="noopener">math（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-5 math と statistics でテスト得点を分析する（読むだけ版）</h2>
+    <p><code>statistics</code> の平均・中央値・標準偏差を使うと、数字の集まりを「中心の目安」「真ん中の人」「ばらつき」の3つに要約できます。飛び抜けた値があると平均は引っ張られますが、中央値は動きにくい、という違いがあります。</p>
+    <p>偏差値は、点数を「集団の中での位置」に変えたものです。平均点の人は50になり、平均が違う集団どうしでも位置を比べられます。ただし、点数の良し悪しそのものではありません。</p>
+    <p>乱数で点をたくさん打って割合から円周率を推定するモンテカルロ法のように、数学の道具と乱数を組み合わせる方法もあります。パソコンでは、得点が数直線に並ぶ様子を見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'hensachi = (s - mean) / sd * 10 + 50',
+  tokens: ["hensachi", " = ", "(", "s", " - ", "mean", ")", " / ", "sd", " * ", "10", " + ", "50"],
+  steps: [
+    { hl: [3], focus: "得点を数直線に並べる", note: "10人の得点が数直線の上に並びます。この集まりの姿を、数字3つで要約します。", code: "scores" },
+    { hl: [5], focus: "平均は 76.7", note: "mean は平均です。全員の合計を人数で割って 76.7。数直線の上に平均の線が立ちます。", code: "statistics.mean(scores)", bubble: "76.7" },
+    { hl: [8], focus: "標準偏差はばらつき", note: "stdev は標準偏差で 11.47。平均からどれだけ散らばっているかを表します。幅が広いほど点数がばらけています。", code: "statistics.stdev(scores)", bubble: "11.47" },
+    { hl: [3, 4, 5, 7, 8], focus: "平均との差を測る", note: "90点なら、平均との差は 13.3 点です。まず「平均からどれだけ離れているか」を出します。", code: "(s - mean)" },
+    { hl: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], focus: "偏差値 61.6", note: "差を標準偏差で割って10倍し、50を足すと偏差値です。90点の偏差値は 61.6、平均点の人は 50 になります。", code: "hensachi = (s - mean) / sd * 10 + 50", bubble: "61.6" },
+    { hl: [8], focus: "モンテカルロ法へ", note: "同じ math の道具は、乱数と組み合わせると円周率の推定にも使えます。点の内側・外側の判定に距離の計算を使います。", code: "math.hypot(x, y)" }
+  ],
+  quiz: [
+    { answer: 0, why: "平均は合計÷人数、中央値は並べたときの真ん中です。飛び抜けた値に引っ張られるのは平均の方です。" },
+    { answer: 2, why: "標準偏差は、平均からの散らばり具合を表す数字です。大きいほど点数がばらけています。" },
+    { answer: 1, why: "ceil は切り上げなので77、round は四捨五入なので77です。切り捨ての floor なら76になります。" },
+    { answer: 2, why: "内側に入る点の割合が、四分円の面積（π÷4）の割合に近づくため、その割合から π を逆算できます。" }
+  ],
+  answerCode: 'import math\nimport random\n\nrandom.seed(0)\nN = 10000\ninside = 0\nfor _ in range(N):\n    x, y = random.random(), random.random()\n    if math.hypot(x, y) <= 1:\n        inside += 1\npi_est = 4 * inside / N\nprint(f"内側: {inside} / {N}  推定π: {pi_est}  本物: {math.pi:.5f}  誤差: {abs(pi_est - math.pi):.4f}")',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "数字の集まりは、そのままでは読めません。平均、中央値、標準偏差の、さんつに要約すると、集団の姿が見えてきます。平均は、中心の目安です。中央値は、並べたときの真ん中の人です。飛び抜けて高い点があると、平均は引っ張られますが、中央値は動きにくい、という違いがあります。標準偏差は、平均からの散らばり具合を表します。偏差値は、点数を、集団の中での位置に変えたものです。平均点の人は、ちょうど五十になります。ただし偏差値は、点数の良し悪しそのものではありません。乱数で点をたくさん打って、割合から円周率を推定する方法もあります。点を増やすほど、推定は正確になります。左のステージで、得点が数直線に並ぶ様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>

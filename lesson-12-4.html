@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12-4 random で抽選ツールとパスワード生成器を作る | Python徹底入門</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+</head>
+<body>
+<header>
+  <a class="home" href="https://dqff.sakura.ne.jp/">← くみたまんのアトリエ</a>
+  <h1>Python徹底入門</h1>
+  <span class="crumb">第12章 応用編 ライブラリとアルゴリズム ／ 12-4 random で抽選ツールとパスワード生成器を作る</span>
+</header>
+<main>
+  <section class="stage">
+    <h2>動きを見てみよう</h2>
+    <canvas id="cv"></canvas>
+    <div class="codebar" id="codebar"></div>
+    <div class="stepnote" id="stepnote"></div>
+    <div class="stepctl">
+      <button class="sub" id="btn-prev">◀ 前へ</button>
+      <button id="btn-play">▶ 再生</button>
+      <button class="sub" id="btn-next">次へ ▶</button>
+    </div>
+  </section>
+
+  <div class="panels" id="panels">
+<section class="panel" id="panel-explain">
+    <h2>解説</h2>
+    <div class="body">
+      <p>おみくじで使った <code>random</code> を、今度は「目的に合わせて使い分ける」道具に育てます。題材は2つ、抽選ツールとパスワード生成器です。中心は4点です。① 重複なしで選ぶ <code>sample()</code>、② 当たりやすさを変える <code>choices()</code>、③ 順番を決める <code>shuffle()</code>、④ 結果を固定する <code>seed()</code>。</p>
+      <p><strong>当選者を選べる：</strong><code>random.sample(members, 3)</code> は、名簿から重複なしで3人を選びます。同じ人が2回当選することはありません。元の名簿は変わりません。<strong>重み付きで引ける：</strong><code>random.choices(prizes, weights=[1, 2, 5, 10], k=8)</code> は、重みに比例した当たりやすさで8回引きます。重みは「相対的な比率」で、合計が100である必要はありません。この例では合計が18なので、特賞の確率は18分の1、参加賞は18分の10です。ただし <code>choices()</code> は重複ありで、同じ賞が何回も出ます。<strong>順番を決められる：</strong><code>random.shuffle(order)</code> はリストそのものを並べ替えます。発表順や席順を決めるのに使います。</p>
+      <p><code>random.seed(2026)</code> は乱数の出発点を決める命令です。同じ seed なら、実行するたびに同じ並びが再現されます。教材やテストで「結果を固定したい」ときの道具で、本物のくじ引きでは seed を決めてはいけません（毎回同じ当選者になってしまいます）。</p>
+      <p>パスワード生成器は、<code>string</code> モジュールとの組み合わせです。<code>string.ascii_letters</code> は英字52文字、<code>string.digits</code> は数字10文字を集めた定数です。使える文字を全部つないで <code>chars</code> を作り、<code>random.choice(chars)</code> を12回繰り返して <code>"".join(...)</code> でつなげると、12文字のパスワードができます。</p>
+      <p>⚠ 先回り1（中心）：<strong>shuffle() の戻り値は None です。</strong><code>order = random.shuffle(members)</code> と書くと、並べ替えは行われますが <code>order</code> の中身は <code>None</code> になってしまいます。さらに <code>shuffle()</code> は渡したリストそのものを変えるので、元の名簿を残したいときは <code>order = members[:]</code> とコピーを作ってから渡します。</p>
+      <p>⚠ 先回り2：<strong>sample() の k は名簿の人数を超えられません。</strong>8人の名簿から9人を重複なしで選ぶことはできず、<code>ValueError</code> になります。重複を許して多く引きたいときは <code>choices()</code> の出番です。</p>
+      <p>⚠ 先回り3：<strong>空のリストから choice() はできません。</strong><code>random.choice([])</code> は <code>IndexError</code> になります。選ぶ前に、中身があるか確認する習慣をつけましょう。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-flow" style="display:none">
+    <h2>フローチャート</h2>
+    <div class="body">
+      <div class="flow">
+        <div class="node">スタート</div><div class="arrow">↓</div>
+        <div class="node">名簿（リスト）を用意する</div><div class="arrow">↓</div>
+        <div class="node">目的で道具を選ぶ</div><div class="arrow">↓</div>
+        <div class="node">sample（重複なし）／ choices（重み付き）／ shuffle（順番）</div><div class="arrow">↓</div>
+        <div class="node">結果を表示する</div><div class="arrow">↓</div>
+        <div class="node">おわり</div>
+      </div>
+      <p style="margin-top:12px">乱数の道具は「何をしたいか」で選びます。人を選ぶなら重複なしの sample、賞を引くなら重み付きの choices、並びを決めるなら shuffle です。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-practice" style="display:none">
+    <h2>練習</h2>
+    <div class="body">
+      <p><strong>① 写経：</strong>下の欄のコードをそのまま実行して、「当選者: ['鈴木', '高橋', '伊藤']」「発表順: ['山本', 'アク', 'クミ', '佐藤', '渡辺', '伊藤', '高橋', '鈴木']」などが出ることを確認しましょう。※ このサイト内の実行環境は、本物の Python と乱数の仕組みが違うため、seed が同じでも当選者や順番は違う値になります。上の表示は本物の Python で実行した結果です。</p>
+      <p><strong>② 穴埋め：</strong>重み付きのくじを完成させます。<code>draw = random.___(prizes, weights=[1, 2, 5, 10], k=8)</code> の <code>___</code> に、重み付きで繰り返し引く命令の名前を入れて、8回分の賞が表示されるようにしましょう。もう1つ、<code>winners = random.___(members, 3)</code> の <code>___</code> には、重複なしで選ぶ命令の名前が入ります。</p>
+      <p><strong>③ 自力：</strong>係決めツールを作りましょう。名簿 <code>members</code> から、重複なしで3人の係を選び、さらに発表順をシャッフルで決めて、両方を表示してください。<code>seed</code> は 7 に固定すること（本物の Python では「係: ['渡辺', '鈴木', 'クミ']」が正解です。サイト内環境では違う値になります）。元の名簿を壊さないよう、シャッフルにはコピーを使うこと。</p>
+      <div class="practice-box">
+      <textarea class="code-input" id="code-input" spellcheck="false">import random
+
+members = ["佐藤", "鈴木", "高橋", "クミ", "伊藤", "渡辺", "山本", "アク"]
+
+random.seed(2026)
+winners = random.sample(members, 3)
+print("当選者:", winners)
+
+random.seed(123)
+prizes = ["特賞", "1等", "2等", "参加賞"]
+draw = random.choices(prizes, weights=[1, 2, 5, 10], k=8)
+print("8回引いた賞:", draw)
+
+random.seed(2026)
+order = members[:]
+random.shuffle(order)
+print("発表順:", order)</textarea>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn-run" id="btn-run">▶ 実行する</button>
+        <button class="sub btn-answer" id="btn-answer">解答例を表示</button>
+      </div>
+      <pre class="out">ここに実行結果が出ます</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" style="display:none">
+    <h2>クイズ</h2>
+    <div class="body">
+      <div class="quiz-q" id="quiz-0" data-q="0">
+        <p>Q1. <code>sample()</code> と <code>choices()</code> の一番の違いは？</p>
+        <div class="opts">
+          <button data-opt="0">sample は文字列専用、choices は数字専用</button><button data-opt="1">sample は重複なし、choices は重複あり</button><button data-opt="2">sample は1個だけ、choices は0個しか選べない</button><button data-opt="3">違いはない</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-1" data-q="1">
+        <p>Q2. <code>order = random.shuffle(members)</code> と書くと、<code>order</code> の中身はどうなる？</p>
+        <div class="opts">
+          <button data-opt="0">並べ替わったリスト</button><button data-opt="1">元のリストのコピー</button><button data-opt="2">None（shuffle の戻り値はない）</button><button data-opt="3">エラーになる</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-2" data-q="2">
+        <p>Q3. <code>weights=[1, 2, 5, 10]</code> の意味として正しいのは？</p>
+        <div class="opts">
+          <button data-opt="0">当たりやすさの比率。合計が100でなくてよい</button><button data-opt="1">確率そのもの。合計は必ず100にする</button><button data-opt="2">賞品の値段（円）</button><button data-opt="3">引く回数の上限</button>
+        </div><div class="fb"></div>
+      </div>
+      <div class="quiz-q" id="quiz-3" data-q="3">
+        <p>Q4. <code>seed()</code> の役割は？</p>
+        <div class="opts">
+          <button data-opt="0">乱数を速くする</button><button data-opt="1">乱数を暗号化する</button><button data-opt="2">乱数の並びを再現できるようにする（教材やテストで結果を固定する）</button><button data-opt="3">当選者を公平にする</button>
+        </div><div class="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-deep" style="display:none">
+    <h2>深掘り</h2>
+    <div class="body">
+      <p><strong>本物のパスワードには secrets：</strong><code>random</code> の乱数は、仕組み上「次の値が予測できてしまう」性質があります。パスワードや認証コードのように、予測できてはいけない用途には、専用の <code>secrets</code> モジュール（<code>secrets.choice()</code> など）を使います。このレッスンの生成器は仕組みを学ぶためのもので、実際のパスワードには <code>secrets</code> 版を使ってください。</p>
+      <p><strong>random.random()：</strong>引数なしで呼ぶと、0以上1未満の小数が返ります。「0〜1の乱数」を材料に、確率のシミュレーションなどへ広げられます。次のレッスンのモンテカルロ法でも使います。</p>
+      <p><strong>さいころのシミュレーション：</strong><code>random.randint(1, 6)</code>（両端を含む整数）を100回振って、出た目の回数を数えると、どの目もだいたい6分の1ずつになることが確かめられます。回数を数える道具は、この先のレッスンで再登場します。</p>
+      <p>まとめ：選ぶ（sample）、引く（choices）、並べる（shuffle）、固定する（seed）。目的から道具を選ぶのが乱数の型です。対象バージョンは Python 3.15 です。</p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/random.html" target="_blank" rel="noopener">random（Python公式ドキュメント）</a></p>
+      <p>公式仕様: <a href="https://docs.python.org/ja/3/library/string.html" target="_blank" rel="noopener">string（Python公式ドキュメント）</a></p>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="digest">
+    <h2>12-4 random で抽選ツールとパスワード生成器を作る（読むだけ版）</h2>
+    <p><code>random.sample()</code> は重複なしで選ぶ抽選、<code>random.choices()</code> は重み付きで繰り返し引く抽選、<code>random.shuffle()</code> はリストの順番を決める道具です。目的によって使い分けます。</p>
+    <p><code>shuffle()</code> の戻り値は <code>None</code> で、渡したリストそのものが並べ替わります。元のリストを残したいときはコピーしてから渡します。<code>seed()</code> は乱数の並びを再現するためのもので、教材やテストで結果を固定するときに使います。</p>
+    <p>文字の種類を集めた <code>string</code> と組み合わせると、パスワード生成器も作れます。ただし、実際のパスワードには予測されにくい専用の道具があります。パソコンでは、くじ引きの動きを見ながら練習もできます。</p>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button id="tab-explain" class="on">解説</button>
+  <button id="tab-flow">フローチャート</button>
+  <button id="tab-practice">練習</button>
+  <button id="tab-quiz">クイズ</button>
+  <button id="tab-deep">深掘り</button>
+  <button class="sub" id="btn-layout-reset" title="パネルの並びと幅を最初の状態に戻す">配置リセット</button>
+  <div class="tts">
+    <label>速さ
+      <select id="tts-rate">
+        <option value="0.8">ゆっくり</option>
+        <option value="1.0" selected>ふつう</option>
+        <option value="1.25">はやい</option>
+      </select>
+    </label>
+    <button id="btn-tts">🔊 読み上げ</button>
+  </div>
+</nav>
+
+<script>
+window.LESSON = {
+  code: 'winners = random.sample(members, 3)',
+  tokens: ["winners", " = ", "random", ".", "sample", "(", "members", ", ", "3", ")"],
+  steps: [
+    { hl: [6], focus: "名簿を用意する", note: "抽選のもとになる名簿です。8人の名前がリストに入っています。", code: "members" },
+    { hl: [2, 3, 4], focus: "seed で並びを固定", note: "まず seed を決めます。同じ seed なら、実行のたびに同じ抽選結果が再現されます（教材用の固定です）。", code: "random.seed(2026)" },
+    { hl: [4, 5, 6, 7, 8], focus: "sample で3人引く", note: "sample は名簿から重複なしで選びます。くじ箱から名前札を3枚引くイメージです。", code: "random.sample(members, 3)" },
+    { hl: [0, 1], focus: "当選者が決まる", note: "当選者は鈴木・高橋・伊藤の3人です。同じ人が2回選ばれることはありません。", code: "winners", bubble: "['鈴木', '高橋', '伊藤']" },
+    { hl: [6], focus: "元の名簿はそのまま", note: "sample は元の名簿を変えません。並べ替えたいときだけ、コピーしてから shuffle に渡します。", code: "members" }
+  ],
+  quiz: [
+    { answer: 1, why: "sample は重複なしで選ぶので当選者がかぶりません。choices は重複ありで、同じ賞が何回も出ます。" },
+    { answer: 2, why: "shuffle はリストそのものを並べ替え、戻り値は None です。order に代入すると None になります。" },
+    { answer: 0, why: "weights は当たりやすさの比率です。合計が18なら、重み1の確率は18分の1になります。" },
+    { answer: 2, why: "seed を決めると乱数の並びが固定され、同じ結果を再現できます。本物のくじでは決めません。" }
+  ],
+  answerCode: 'import random\n\nmembers = ["佐藤", "鈴木", "高橋", "クミ", "伊藤", "渡辺", "山本", "アク"]\n\nrandom.seed(7)\nstaff = random.sample(members, 3)\nprint("係:", staff)\n\norder = members[:]\nrandom.shuffle(order)\nprint("発表順:", order)',
+  /* 読み上げ専用テキスト（表示用とは別。解説だけを読み、数字は言葉に展開する） */
+  speechText: "乱数は、目的に合わせて道具を使い分けます。人を重複なしで選ぶ道具、当たりやすさを変えて繰り返し引く道具、リストの順番を決める道具が、それぞれ用意されています。順番を決める道具は、渡したリストそのものを並べ替えて、戻り値はありません。元の名簿を残したいときは、コピーを作ってから渡すのが決まりです。重みは、当たりやすさの比率で、合計が百である必要はありません。また、乱数の出発点を決めると、同じ並びを再現できます。教材で結果を固定するための道具で、本物のくじでは決めません。文字の種類を集めた道具と組み合わせると、パスワードを作ることもできます。左のステージで、くじ箱から名前札が出てくる様子を見てから、練習に進みましょう。"
+};
+</script>
+<script src="assets/app.js"></script>
+</body>
+</html>
